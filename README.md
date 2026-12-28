@@ -1,21 +1,23 @@
 # PrecioTienda — Lista de Precios Offline (PWA)
 
-Aplicación web progresiva (**PWA 100% offline**) diseñada con la misma estética y experiencia móvil que **FinanzasBI** y **PrestaControl** para gestionar los precios de costo, venta al público y ganancias de tu tienda en soles (`S/`).
+Aplicación web progresiva (**PWA 100% offline**) para gestionar precios de costo, venta al público, ventas del día, cuentas en espera y stock de tu tienda.
 
 ## Características
 
-- **PWA instalable y 100% offline**: incluye `manifest.json`, `icon.svg` y Service Worker (`sw.js`) para instalarla en el celular y usarla sin internet.
-- **Modo noche profundo (Slate Dark)**: alterna entre modo claro y oscuro guardando tu preferencia.
-- **Precio de costo, venta al público y ganancia**:
-  - Calcula ganancia (`S/` y `%`) automáticamente.
-  - Botones rápidos de margen sugerido (`+15%`, `+25%`, `+35%`, `+50%`) al registrar un producto.
-- **3 vistas estilo app móvil** (con barra inferior en celular y pestañas en escritorio):
-  - **Catálogo**: búsqueda instantánea, chips de categorías, tabla en escritorio, tarjetas en móvil y botón para compartir precios al público por **WhatsApp** (sin mostrar tu costo).
-  - **Resumen**: tablero con KPIs, distribución por categorías y alertas de productos con margen bajo (< 15%) o en pérdida.
-  - **Importar / Datos**: carga desde **CSV**, **Excel (`.xlsx` / `.xls`)**, **TXT** o pegando desde **notas**, descarga de plantilla CSV, exportación a CSV y **respaldo/restauración JSON**.
-
-## Publicar en GitHub Pages
-
-1. Ve a **Settings → Pages** en tu repositorio de GitHub.
-2. En **Source**, selecciona **Deploy from a branch**.
-3. Elige la rama `main` y la carpeta `/ (root)`, luego haz clic en **Save**.
+- **Catálogo inteligente**:
+  - Precio de costo, venta al público, ganancia (`S/` y `%`), **precio por mayor automático** y **edición rápida** al tocar el precio.
+  - **Favoritos (`★`)** para priorizar los productos más vendidos.
+  - **Escáner de código de barras** con la cámara del celular (y entrada manual).
+  - **Actualización de precios en lote** por categoría (`%` o monto fijo, con redondeo a `0.10` / `0.50`).
+- **Lista / Cuentita (punto de venta rápido)**:
+  - **Cuentas en espera**: atiende varios clientes al mismo tiempo con pestañas independientes.
+  - **Precio por monto**: ingresa cuánto lleva el cliente en soles (ej. `S/ 2.00` de azúcar) y calcula la cantidad automáticamente.
+  - **Descuentos rápidos** (`S/` o `%`), **método de pago** (`Efectivo`, `Yape`, `Plin`, `Fiado`) y **calculadora de vuelto**.
+  - **Cobrar y guardar venta**: registra la venta en el historial del día y descuenta el stock automáticamente.
+- **Resumen del negocio**:
+  - Total vendido y ganancia de hoy, desglose por método de pago e historial del día.
+  - **Lista de reposición** para productos con stock bajo o agotado, lista para enviar al proveedor por WhatsApp.
+  - Distribución por categorías y alertas de margen configurable.
+- **Importar y Ajustes**:
+  - Importa desde **CSV**, **Excel (`.xlsx` / `.xls`)**, **TXT** o **notas**.
+  - Personaliza nombre de tienda, moneda, alerta de margen, tema (**Claro / Oscuro / Auto**) y respaldo **JSON**.

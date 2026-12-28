@@ -38,7 +38,7 @@
               <h1 id="header-store-name">PrecioTienda</h1>
               <span class="offline-pill">Offline</span>
             </div>
-            <p class="subtitle">Precios, cuentita y ganancias</p>
+            <p class="subtitle">Precios, cuentita y stock</p>
           </div>
         </div>
 
@@ -93,8 +93,8 @@
             <strong id="stat-total">0</strong>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Categorías</span>
-            <strong id="stat-categorias">0</strong>
+            <span class="kpi-label">Stock bajo</span>
+            <strong id="stat-stock-bajo">0</strong>
           </div>
           <button type="button" id="kpi-ir-lista" class="kpi-card kpi-card-action kpi-cuenta-card">
             <span class="kpi-label">Cuenta actual</span>
@@ -104,26 +104,47 @@
 
         <div class="toolbar-card">
           <div class="toolbar-top">
-            <div class="search-box">
-              <svg class="ico search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <input
-                type="search"
-                id="busqueda"
-                placeholder="Buscar producto o categoría..."
-                autocomplete="off"
-              />
+            <div class="search-row">
+              <div class="search-box">
+                <svg class="ico search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input
+                  type="search"
+                  id="busqueda"
+                  placeholder="Buscar producto o código..."
+                  autocomplete="off"
+                />
+              </div>
+              <button
+                id="btn-scan-catalogo"
+                type="button"
+                class="btn btn-secondary btn-scan-icon"
+                title="Escanear código de barras"
+                aria-label="Escanear código de barras"
+              >
+                <svg class="ico" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8"/><path d="M11 8v8"/><path d="M15 8v8"/><path d="M17 8v8"/></svg>
+              </button>
             </div>
 
             <div class="toolbar-right">
               <select id="ordenar" aria-label="Ordenar productos">
+                <option value="favoritos">Favoritos primero</option>
                 <option value="nombre-asc">A - Z</option>
                 <option value="nombre-desc">Z - A</option>
                 <option value="venta-asc">Venta ↑</option>
                 <option value="venta-desc">Venta ↓</option>
                 <option value="costo-asc">Costo ↑</option>
-                <option value="costo-desc">Costo ↓</option>
                 <option value="ganancia-desc">Mayor ganancia</option>
               </select>
+
+              <button
+                id="btn-lote-precios"
+                type="button"
+                class="btn btn-secondary"
+                title="Actualizar precios en lote por categoría"
+              >
+                <svg class="ico" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="m18 14-6-6-6 6"/><path d="M4 4h16"/></svg>
+                En lote
+              </button>
 
               <button
                 id="btn-whatsapp-lista"
@@ -147,7 +168,7 @@
               <tr>
                 <th>Producto</th>
                 <th>Categoría</th>
-                <th>Unidad</th>
+                <th>Stock</th>
                 <th class="text-right">Costo</th>
                 <th class="text-right">Venta público</th>
                 <th class="text-right">Ganancia</th>
@@ -178,11 +199,20 @@
               <svg class="ico ico-md" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
               Lista / Cuentita
             </h2>
-            <p class="subtitle">Registra lo que lleva el cliente y calcula el total</p>
+            <p class="subtitle">Atiende varios clientes a la vez y guarda tus ventas del día</p>
           </div>
           <button id="btn-limpiar-cuenta" type="button" class="btn btn-danger-outline">
             <svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-            Nueva cuenta
+            Limpiar cuenta
+          </button>
+        </div>
+
+        <!-- Pestañas de cuentas en espera -->
+        <div class="accounts-bar">
+          <div id="cuentas-tabs" class="accounts-tabs" role="tablist" aria-label="Cuentas abiertas"></div>
+          <button id="btn-nueva-cuenta-tab" type="button" class="btn btn-secondary btn-sm">
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Otra cuenta
           </button>
         </div>
 
@@ -200,13 +230,24 @@
                   />
                 </div>
                 <div class="form-group">
-                  <label for="cuenta-buscar">Agregar del catálogo</label>
-                  <input
-                    type="search"
-                    id="cuenta-buscar"
-                    placeholder="Buscar producto..."
-                    autocomplete="off"
-                  />
+                  <label for="cuenta-buscar">Agregar por nombre o código</label>
+                  <div class="search-row">
+                    <input
+                      type="search"
+                      id="cuenta-buscar"
+                      placeholder="Buscar o escanear..."
+                      autocomplete="off"
+                    />
+                    <button
+                      id="btn-scan-lista"
+                      type="button"
+                      class="btn btn-secondary btn-scan-icon"
+                      title="Escanear código y sumar a la cuenta"
+                      aria-label="Escanear código y sumar a la cuenta"
+                    >
+                      <svg class="ico" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8"/><path d="M11 8v8"/><path d="M15 8v8"/><path d="M17 8v8"/></svg>
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -224,8 +265,8 @@
                   <input
                     type="number"
                     id="manual-cantidad"
-                    min="0.1"
-                    step="0.1"
+                    min="0.01"
+                    step="0.01"
                     value="1"
                     placeholder="Cant."
                     required
@@ -252,9 +293,9 @@
               <div id="cuenta-items" class="cuenta-items"></div>
 
               <div id="cuenta-vacia" class="empty-inline">
-                <p>Todavía no agregas productos a la cuenta.</p>
+                <p>Todavía no agregas productos a esta cuenta.</p>
                 <p class="help-text">
-                  Toca un producto arriba o pulsa <strong>+ Lista</strong> desde el catálogo.
+                  Toca un producto arriba, escanea su código o pulsa <strong>+ Lista</strong> desde el catálogo.
                 </p>
               </div>
             </div>
@@ -263,6 +304,29 @@
           <aside class="cuenta-sidebar">
             <div class="panel-card receipt-card">
               <h3>Resumen de cuenta</h3>
+
+              <div class="receipt-meta-row">
+                <span>Subtotal</span>
+                <strong id="cuenta-subtotal-bruto">S/ 0.00</strong>
+              </div>
+
+              <!-- Descuento rápido -->
+              <div class="discount-row">
+                <label for="cuenta-descuento-valor">Descuento</label>
+                <div class="discount-inputs">
+                  <select id="cuenta-descuento-tipo" aria-label="Tipo de descuento">
+                    <option value="monto" class="currency-opt">S/</option>
+                    <option value="pct">%</option>
+                  </select>
+                  <input
+                    type="number"
+                    id="cuenta-descuento-valor"
+                    min="0"
+                    step="0.10"
+                    placeholder="0.00"
+                  />
+                </div>
+              </div>
 
               <div class="receipt-total-box">
                 <span>Total a cobrar</span>
@@ -280,6 +344,17 @@
 
               <hr class="divider" />
 
+              <!-- Método de pago -->
+              <div class="payment-group">
+                <span class="field-mini-label">Método de pago</span>
+                <div class="payment-chips" id="cuenta-metodos" role="group" aria-label="Método de pago">
+                  <button type="button" class="pay-chip active" data-pay="Efectivo">Efectivo</button>
+                  <button type="button" class="pay-chip" data-pay="Yape">Yape</button>
+                  <button type="button" class="pay-chip" data-pay="Plin">Plin</button>
+                  <button type="button" class="pay-chip" data-pay="Fiado">Fiado</button>
+                </div>
+              </div>
+
               <div class="vuelto-box">
                 <label for="cuenta-pago-con">Paga con (<span class="currency-symbol">S/</span>)</label>
                 <input
@@ -296,6 +371,10 @@
               </div>
 
               <div class="action-stack">
+                <button id="btn-cobrar-venta" type="button" class="btn btn-primary btn-block">
+                  <svg class="ico" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                  Cobrar y guardar venta
+                </button>
                 <button id="btn-cuenta-whatsapp" type="button" class="btn btn-whatsapp btn-block">
                   <svg class="ico" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
                   Enviar por WhatsApp
@@ -310,41 +389,66 @@
         </div>
       </section>
 
-      <!-- VISTA 3: RESUMEN / TABLERO -->
+      <!-- VISTA 3: RESUMEN (VENTAS DEL DÍA, REPOSICIÓN Y MÁRGENES) -->
       <section id="view-resumen" class="view-section hidden">
         <div class="section-head">
           <h2 class="title-with-ico">
             <svg class="ico ico-md" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-            Resumen del catálogo
+            Resumen del negocio
           </h2>
-          <p class="subtitle">Distribución por categorías y control de márgenes</p>
+          <p class="subtitle">Ventas de hoy, reposición de stock y control de márgenes</p>
         </div>
 
         <div class="kpi-strip">
           <div class="kpi-card">
-            <span class="kpi-label">Total catálogo</span>
-            <strong id="res-total">0</strong>
+            <span class="kpi-label">Vendido hoy</span>
+            <strong id="res-vendido-hoy" class="accent-value">S/ 0.00</strong>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Categorías</span>
-            <strong id="res-categorias">0</strong>
+            <span class="kpi-label">Ganancia hoy</span>
+            <strong id="res-ganancia-hoy" class="profit-positive">S/ 0.00</strong>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label" id="res-label-sanos">Margen sano (≥15%)</span>
-            <strong id="res-sanos" class="profit-positive">0</strong>
+            <span class="kpi-label">Ventas hoy</span>
+            <strong id="res-ventas-count">0</strong>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Margen bajo / pérdida</span>
-            <strong id="res-alertas-count" class="profit-negative">0</strong>
+            <span class="kpi-label">Stock por reponer</span>
+            <strong id="res-stock-bajo" class="profit-negative">0</strong>
           </div>
         </div>
 
         <div class="dashboard-grid">
+          <!-- Panel Ventas de Hoy -->
+          <div class="panel-card">
+            <div class="panel-header-row">
+              <h3>Ventas de hoy</h3>
+              <button id="btn-limpiar-ventas-hoy" type="button" class="btn-link">Limpiar historial</button>
+            </div>
+            <div id="resumen-metodos-hoy" class="methods-strip"></div>
+            <div id="resumen-ventas-lista" class="sales-list"></div>
+          </div>
+
+          <!-- Panel Lista de Reposición (Stock Bajo) -->
+          <div class="panel-card">
+            <div class="panel-header-row">
+              <h3>Lista de reposición</h3>
+              <button id="btn-reponer-whatsapp" type="button" class="btn btn-whatsapp btn-sm">
+                <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+                Pedido
+              </button>
+            </div>
+            <p class="help-text">Productos con control de stock que están agotados o en su mínimo.</p>
+            <div id="resumen-reposicion" class="alert-list"></div>
+          </div>
+
+          <!-- Panel Categorías -->
           <div class="panel-card">
             <h3>Productos por categoría</h3>
             <div id="resumen-categorias-lista" class="category-bars"></div>
           </div>
 
+          <!-- Panel Alertas de Margen -->
           <div class="panel-card">
             <h3>Alertas de margen</h3>
             <p class="help-text" id="res-alerta-desc">Productos con margen menor al 15% o con pérdida.</p>
@@ -392,7 +496,7 @@
                   <label for="input-archivo">Selecciona archivo (.csv, .xlsx, .xls, .txt)</label>
                   <input type="file" id="input-archivo" accept=".csv,.xlsx,.xls,.txt" />
                   <small class="help-text">
-                    Columnas recomendadas: <code>Producto, Categoría, Unidad, Precio Costo, Precio Venta</code>
+                    Columnas recomendadas: <code>Producto, Categoría, Unidad, Precio Costo, Precio Venta, Precio Mayor, Stock, Código</code>
                   </small>
                 </div>
               </div>
@@ -436,7 +540,7 @@
           <div class="panel-card">
             <h3>Plantilla y exportación</h3>
             <p class="help-text">
-              Descarga una plantilla lista para Excel o exporta tu catálogo actual para editarlo y volverlo a subir.
+              Descarga una plantilla lista para Excel o exporta tu catálogo actual con precios, stock y códigos.
             </p>
 
             <div class="action-stack">
@@ -532,7 +636,7 @@
           <div class="panel-card">
             <h3>Copia de seguridad</h3>
             <p class="help-text">
-              Tus datos se guardan 100% en este dispositivo sin servidores externos. Descarga un respaldo JSON para mover tus precios a otro equipo.
+              Tus datos se guardan 100% en este dispositivo (productos, stock, ventas y ajustes). Descarga un respaldo JSON para mover todo a otro equipo.
             </p>
 
             <div class="action-stack">
@@ -579,7 +683,7 @@
       <svg class="ico ico-md" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
     </button>
 
-    <!-- Navegación inferior móvil (5 pestañas limpias) -->
+    <!-- Navegación inferior móvil -->
     <nav class="bottom-nav mobile-only" aria-label="Navegación móvil">
       <button type="button" class="bottom-nav-item active" data-view="catalogo">
         <svg class="ico nav-svg" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>
@@ -682,6 +786,83 @@
           Ganancia estimada: <strong>S/ 0.00 (0%)</strong>
         </div>
 
+        <!-- Opcionales: Por mayor, Stock y Código de barras -->
+        <details class="modal-extra-box">
+          <summary>Opciones avanzadas (por mayor, stock y código)</summary>
+          <div class="modal-extra-content">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="producto-mayor">Precio por mayor (<span class="currency-symbol">S/</span>)</label>
+                <input
+                  type="number"
+                  id="producto-mayor"
+                  min="0"
+                  step="0.01"
+                  placeholder="Opcional"
+                />
+              </div>
+              <div class="form-group">
+                <label for="producto-cant-mayor">Desde cuántas unid.</label>
+                <input
+                  type="number"
+                  id="producto-cant-mayor"
+                  min="2"
+                  step="1"
+                  placeholder="Ej. 6"
+                />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="producto-stock">Stock actual (opcional)</label>
+                <input
+                  type="number"
+                  id="producto-stock"
+                  min="0"
+                  step="0.1"
+                  placeholder="Vacío = sin control"
+                />
+              </div>
+              <div class="form-group">
+                <label for="producto-stock-min">Avisar si baja de</label>
+                <input
+                  type="number"
+                  id="producto-stock-min"
+                  min="0"
+                  step="1"
+                  value="5"
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="producto-codigo">Código de barras (opcional)</label>
+              <div class="search-row">
+                <input
+                  type="text"
+                  id="producto-codigo"
+                  placeholder="Ej. 7750243001234"
+                  autocomplete="off"
+                />
+                <button
+                  id="btn-scan-modal"
+                  type="button"
+                  class="btn btn-secondary btn-scan-icon"
+                  title="Escanear código con cámara"
+                >
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8"/><path d="M11 8v8"/><path d="M15 8v8"/><path d="M17 8v8"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="producto-favorito" />
+              <span>Marcar como producto favorito / más vendido</span>
+            </label>
+          </div>
+        </details>
+
         <div class="modal-actions">
           <button type="button" id="btn-cancelar" class="btn btn-secondary">Cancelar</button>
           <button type="submit" class="btn btn-primary">Guardar</button>
@@ -689,7 +870,137 @@
       </form>
     </dialog>
 
-    <!-- Toast (arriba, sin tapar controles inferiores) -->
+    <!-- Modal Edición Rápida de Precio y Stock -->
+    <dialog id="modal-rapido" class="modal modal-compact">
+      <form id="form-rapido" method="dialog">
+        <div class="modal-header">
+          <h2 id="rapido-titulo">Edición rápida</h2>
+          <button type="button" id="btn-cerrar-rapido" class="btn-close" aria-label="Cerrar">&times;</button>
+        </div>
+        <input type="hidden" id="rapido-id" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="rapido-costo">Costo (<span class="currency-symbol">S/</span>)</label>
+            <input type="number" id="rapido-costo" min="0" step="0.01" required />
+          </div>
+          <div class="form-group">
+            <label for="rapido-venta">Venta (<span class="currency-symbol">S/</span>)</label>
+            <input type="number" id="rapido-venta" min="0" step="0.01" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="rapido-stock">Stock actual (vacío = sin control)</label>
+          <input type="number" id="rapido-stock" min="0" step="0.1" placeholder="Sin control" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-cancelar-rapido" class="btn btn-secondary">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Actualizar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Modal Actualización de Precios en Lote -->
+    <dialog id="modal-lote" class="modal">
+      <form id="form-lote" method="dialog">
+        <div class="modal-header">
+          <h2>Actualizar precios en lote</h2>
+          <button type="button" id="btn-cerrar-lote" class="btn-close" aria-label="Cerrar">&times;</button>
+        </div>
+
+        <div class="form-group">
+          <label for="lote-categoria">Categoría a actualizar</label>
+          <select id="lote-categoria">
+            <option value="todas">Todas las categorías</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="lote-campo">Aplicar sobre</label>
+            <select id="lote-campo">
+              <option value="venta">Solo precio venta</option>
+              <option value="costo">Solo precio costo</option>
+              <option value="ambos">Costo y venta</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="lote-tipo">Tipo de ajuste</label>
+            <select id="lote-tipo">
+              <option value="pct">Porcentaje (%)</option>
+              <option value="monto">Monto fijo</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="lote-valor">Variación (ej. 5 o -5)</label>
+            <input type="number" id="lote-valor" step="0.1" required placeholder="Ej. 5" />
+          </div>
+          <div class="form-group">
+            <label for="lote-redondeo">Redondeo</label>
+            <select id="lote-redondeo">
+              <option value="0.10">A 0.10 (ej. 4.30)</option>
+              <option value="0.01">Exacto (0.01)</option>
+              <option value="0.50">A 0.50 (ej. 4.50)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="lote-preview" class="profit-preview">
+          Ingresa una variación positiva para subir o negativa para bajar precios.
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-cancelar-lote" class="btn btn-secondary">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Aplicar cambios</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Modal Venta por Monto (ej. "S/ 2 de azúcar") -->
+    <dialog id="modal-monto" class="modal modal-compact">
+      <form id="form-monto" method="dialog">
+        <div class="modal-header">
+          <h2>Calcular por monto</h2>
+          <button type="button" id="btn-cerrar-monto" class="btn-close" aria-label="Cerrar">&times;</button>
+        </div>
+        <input type="hidden" id="monto-item-id" />
+        <p id="monto-producto-info" class="help-text"></p>
+        <div class="form-group">
+          <label for="monto-valor">¿Cuánto lleva en <span class="currency-symbol">S/</span>?</label>
+          <input type="number" id="monto-valor" min="0.10" step="0.10" required placeholder="Ej. 2.00" />
+        </div>
+        <div id="monto-preview" class="profit-preview">
+          Cantidad calculada: <strong>0</strong>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-cancelar-monto" class="btn btn-secondary">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Aplicar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Modal Escáner de Código de Barras -->
+    <dialog id="modal-scanner" class="modal">
+      <div class="scanner-body">
+        <div class="modal-header">
+          <h2>Escanear código de barras</h2>
+          <button type="button" id="btn-cerrar-scanner" class="btn-close" aria-label="Cerrar">&times;</button>
+        </div>
+        <div class="scanner-viewport">
+          <video id="scanner-video" autoplay playsinline muted></video>
+          <div class="scanner-guide" aria-hidden="true"></div>
+        </div>
+        <p id="scanner-estado" class="help-text scanner-status">Iniciando cámara...</p>
+        <div class="scanner-manual-row">
+          <input type="text" id="scanner-manual-input" placeholder="O escribe el código manualmente..." />
+          <button type="button" id="btn-scanner-manual" class="btn btn-primary">Usar</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Toast -->
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
