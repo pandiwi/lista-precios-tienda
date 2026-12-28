@@ -1,0 +1,20 @@
+{
+  "name": "PrecioTienda — Lista de Precios Offline",
+  "short_name": "PrecioTienda",
+  "description": "PWA 100% offline para gestionar precios de costo, venta al público, ganancias e importar desde CSV, Excel o notas.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#020617",
+  "theme_color": "#d97706",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

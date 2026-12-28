@@ -15,19 +15,41 @@ const PRODUCTOS_EJEMPLO = [
 ];
 
 let productos = cargarProductos();
+let categoriaSeleccionada = "todas";
+let vistaActual = "catalogo";
 let productosPendientesImportar = [];
+let toastTimer = null;
 
-// Elementos principales
+// Navegación y vistas
+const elNavBtns = document.querySelectorAll("[data-view]");
+const elViews = {
+  catalogo: document.getElementById("view-catalogo"),
+  resumen: document.getElementById("view-resumen"),
+  datos: document.getElementById("view-datos")
+};
+
+// Header y controles catálogo
 const elBtnTema = document.getElementById("btn-tema");
 const elBusqueda = document.getElementById("busqueda");
-const elFiltroCategoria = document.getElementById("filtro-categoria");
 const elOrdenar = document.getElementById("ordenar");
-const elLista = document.getElementById("lista-productos");
+const elChipsCategorias = document.getElementById("chips-categorias");
+const elListaTabla = document.getElementById("lista-productos");
+const elListaCards = document.getElementById("lista-cards");
 const elSinResultados = document.getElementById("sin-resultados");
+
+// KPIs catálogo
 const elStatTotal = document.getElementById("stat-total");
-const elStatCategorias = document.getElementById("stat-categorias");
 const elStatPromedioVenta = document.getElementById("stat-promedio-venta");
 const elStatPromedioGanancia = document.getElementById("stat-promedio-ganancia");
+const elStatMargenPromedio = document.getElementById("stat-margen-promedio");
+
+// Resumen
+const elResTotal = document.getElementById("res-total");
+const elResCategorias = document.getElementById("res-categorias");
+const elResCostoProm = document.getElementById("res-costo-prom");
+const elResMargenGlobal = document.getElementById("res-margen-global");
+const elResumenCategoriasLista = document.getElementById("resumen-categorias-lista");
+const elResumenAlertas = document.getElementById("resumen-alertas");
 
 // Modal producto
 const elModal = document.getElementById("modal-producto");
@@ -41,9 +63,9 @@ const elInputCosto = document.getElementById("producto-costo");
 const elInputVenta = document.getElementById("producto-venta");
 const elPreviewGanancia = document.getElementById("preview-ganancia");
 const elDatalistCategorias = document.getElementById("categorias-sugeridas");
+const elMarginChips = document.querySelectorAll(".margin-chip");
 
-// Modal importar
-const elModalImportar = document.getElementById("modal-importar");
+// Importar / Respaldo
 const elFormImportar = document.getElementById("form-importar");
 const elInputArchivo = document.getElementById("input-archivo");
 const elInputNotas = document.getElementById("input-notas");
@@ -54,6 +76,19 @@ const elBtnConfirmarImportar = document.getElementById("btn-confirmar-importar")
 const elTabBtns = document.querySelectorAll(".tab-btn");
 const elTabArchivo = document.getElementById("tab-archivo");
 const elTabNotas = document.getElementById("tab-notas");
+const elInputRespaldoJson = document.getElementById("input-respaldo-json");
+
+// Toast
+const elToast = document.getElementById("toast");
+
+function mostrarToast(mensaje) {
+  elToast.textContent = mensaje;
+  elToast.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    elToast.classList.add("hidden");
+  }, 2800);
+}
 
 function generarId() {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
@@ -101,10 +136,11 @@ function guardarProductos() {
   }
 }
 
-// --- Modo noche ---
+// --- Tema (Modo noche) ---
 function actualizarBotonTema() {
   const esOscuro = document.documentElement.getAttribute("data-theme") === "dark";
-  elBtnTema.textContent = esOscuro ? "☀️ Modo día" : "🌙 Modo noche";
+  elBtnTema.textContent = esOscuro ? "☀️" : "🌙";
+  elBtnTema.title = esOscuro ? "Cambiar a modo día" : "Cambiar a modo noche";
   elBtnTema.setAttribute("aria-pressed", String(esOscuro));
 }
 
@@ -118,10 +154,26 @@ function alternarTema() {
   }
   try {
     localStorage.setItem(THEME_KEY, nuevoTema);
-  } catch (err) {
-    console.error("No se pudo guardar el tema:", err);
-  }
+  } catch (err) {}
   actualizarBotonTema();
+}
+
+// --- Navegación de vistas ---
+function cambiarVista(nombreVista) {
+  if (!elViews[nombreVista]) return;
+  vistaActual = nombreVista;
+
+  Object.entries(elViews).forEach(([key, section]) => {
+    section.classList.toggle("hidden", key !== nombreVista);
+  });
+
+  elNavBtns.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.view === nombreVista);
+  });
+
+  if (nombreVista === "resumen") {
+    renderizarResumen();
+  }
 }
 
 // --- Utilidades de precios ---
@@ -157,21 +209,26 @@ function obtenerCategoriasUnicas() {
   );
 }
 
-function actualizarSelectCategorias() {
-  const seleccionActual = elFiltroCategoria.value;
+function renderizarChipsCategorias() {
   const categorias = obtenerCategoriasUnicas();
-
-  elFiltroCategoria.innerHTML = '<option value="todas">Todas las categorías</option>';
-  categorias.forEach((cat) => {
-    const option = document.createElement("option");
-    option.value = cat;
-    option.textContent = cat;
-    elFiltroCategoria.appendChild(option);
-  });
-
-  if (categorias.includes(seleccionActual)) {
-    elFiltroCategoria.value = seleccionActual;
+  if (categoriaSeleccionada !== "todas" && !categorias.includes(categoriaSeleccionada)) {
+    categoriaSeleccionada = "todas";
   }
+
+  elChipsCategorias.innerHTML = "";
+  const listaChips = ["todas", ...categorias];
+
+  listaChips.forEach((cat) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `chip ${categoriaSeleccionada === cat ? "active" : ""}`;
+    btn.textContent = cat === "todas" ? `Todas (${productos.length})` : cat;
+    btn.addEventListener("click", () => {
+      categoriaSeleccionada = cat;
+      renderizarCatalogo();
+    });
+    elChipsCategorias.appendChild(btn);
+  });
 
   elDatalistCategorias.innerHTML = "";
   categorias.forEach((cat) => {
@@ -183,7 +240,6 @@ function actualizarSelectCategorias() {
 
 function obtenerProductosFiltrados() {
   const texto = elBusqueda.value.trim().toLowerCase();
-  const categoria = elFiltroCategoria.value;
   const orden = elOrdenar.value;
 
   const filtrados = productos.filter((p) => {
@@ -192,7 +248,8 @@ function obtenerProductosFiltrados() {
       p.nombre.toLowerCase().includes(texto) ||
       p.categoria.toLowerCase().includes(texto) ||
       p.unidad.toLowerCase().includes(texto);
-    const coincideCategoria = categoria === "todas" || p.categoria === categoria;
+    const coincideCategoria =
+      categoriaSeleccionada === "todas" || p.categoria === categoriaSeleccionada;
     return coincideTexto && coincideCategoria;
   });
 
@@ -219,17 +276,22 @@ function obtenerProductosFiltrados() {
   return filtrados;
 }
 
-function renderizar() {
-  actualizarSelectCategorias();
+function renderizarCatalogo() {
+  renderizarChipsCategorias();
   const filtrados = obtenerProductosFiltrados();
 
-  elLista.innerHTML = "";
+  elListaTabla.innerHTML = "";
+  elListaCards.innerHTML = "";
 
   if (filtrados.length === 0) {
     elSinResultados.classList.remove("hidden");
   } else {
     elSinResultados.classList.add("hidden");
+
     filtrados.forEach((producto) => {
+      const infoGanancia = formatearGanancia(producto);
+
+      // Fila escritorio
       const tr = document.createElement("tr");
 
       const tdNombre = document.createElement("td");
@@ -253,7 +315,6 @@ function renderizar() {
       tdVenta.textContent = formatearPrecio(producto.precioVenta);
 
       const tdGanancia = document.createElement("td");
-      const infoGanancia = formatearGanancia(producto);
       tdGanancia.className = `text-right profit-cell ${infoGanancia.clase}`;
       tdGanancia.textContent = infoGanancia.texto;
 
@@ -275,32 +336,170 @@ function renderizar() {
       tdAcciones.appendChild(btnEditar);
       tdAcciones.appendChild(btnEliminar);
 
-      tr.appendChild(tdNombre);
-      tr.appendChild(tdCategoria);
-      tr.appendChild(tdUnidad);
-      tr.appendChild(tdCosto);
-      tr.appendChild(tdVenta);
-      tr.appendChild(tdGanancia);
-      tr.appendChild(tdAcciones);
-      elLista.appendChild(tr);
+      tr.append(tdNombre, tdCategoria, tdUnidad, tdCosto, tdVenta, tdGanancia, tdAcciones);
+      elListaTabla.appendChild(tr);
+
+      // Tarjeta móvil
+      const card = document.createElement("article");
+      card.className = "product-card";
+
+      const top = document.createElement("div");
+      top.className = "product-card-top";
+
+      const info = document.createElement("div");
+      const title = document.createElement("div");
+      title.className = "product-card-title";
+      title.textContent = producto.nombre;
+
+      const meta = document.createElement("div");
+      meta.className = "product-card-meta";
+      const badgeMob = document.createElement("span");
+      badgeMob.className = "badge";
+      badgeMob.textContent = producto.categoria;
+      const unidadMob = document.createElement("span");
+      unidadMob.textContent = `· ${producto.unidad}`;
+      meta.append(badgeMob, unidadMob);
+      info.append(title, meta);
+
+      top.appendChild(info);
+
+      const prices = document.createElement("div");
+      prices.className = "product-card-prices";
+      prices.innerHTML = `
+        <div class="price-col">
+          <span>Costo</span>
+          <strong class="cost-cell">${formatearPrecio(producto.precioCosto)}</strong>
+        </div>
+        <div class="price-col">
+          <span>Venta</span>
+          <strong class="price-cell">${formatearPrecio(producto.precioVenta)}</strong>
+        </div>
+        <div class="price-col">
+          <span>Ganancia</span>
+          <strong class="${infoGanancia.clase}">${infoGanancia.texto}</strong>
+        </div>
+      `;
+
+      const actions = document.createElement("div");
+      actions.className = "product-card-actions";
+
+      const btnWaMob = document.createElement("button");
+      btnWaMob.type = "button";
+      btnWaMob.className = "btn-icon";
+      btnWaMob.textContent = "💬 Compartir";
+      btnWaMob.addEventListener("click", () => compartirProductoWhatsApp(producto));
+
+      const btnEditMob = document.createElement("button");
+      btnEditMob.type = "button";
+      btnEditMob.className = "btn-icon";
+      btnEditMob.textContent = "Editar";
+      btnEditMob.addEventListener("click", () => abrirModalEditar(producto));
+
+      const btnDelMob = document.createElement("button");
+      btnDelMob.type = "button";
+      btnDelMob.className = "btn-icon delete";
+      btnDelMob.textContent = "Eliminar";
+      btnDelMob.addEventListener("click", () => eliminarProducto(producto.id, producto.nombre));
+
+      actions.append(btnWaMob, btnEditMob, btnDelMob);
+      card.append(top, prices, actions);
+      elListaCards.appendChild(card);
     });
   }
 
-  const totalCategorias = obtenerCategoriasUnicas().length;
-  const promedioVenta =
-    filtrados.length > 0
-      ? filtrados.reduce((acc, item) => acc + Number(item.precioVenta), 0) / filtrados.length
-      : 0;
-  const promedioGanancia =
-    filtrados.length > 0
-      ? filtrados.reduce((acc, item) => acc + (Number(item.precioVenta) - Number(item.precioCosto)), 0) /
-        filtrados.length
-      : 0;
+  // KPIs
+  const sumaVenta = filtrados.reduce((acc, p) => acc + p.precioVenta, 0);
+  const sumaCosto = filtrados.reduce((acc, p) => acc + p.precioCosto, 0);
+  const sumaGanancia = sumaVenta - sumaCosto;
+
+  const promedioVenta = filtrados.length ? sumaVenta / filtrados.length : 0;
+  const promedioGanancia = filtrados.length ? sumaGanancia / filtrados.length : 0;
+  const margenPromedio = sumaCosto > 0 ? (sumaGanancia / sumaCosto) * 100 : 0;
 
   elStatTotal.textContent = String(filtrados.length);
-  elStatCategorias.textContent = String(totalCategorias);
   elStatPromedioVenta.textContent = formatearPrecio(promedioVenta);
   elStatPromedioGanancia.textContent = formatearPrecio(promedioGanancia);
+  elStatMargenPromedio.textContent = `${margenPromedio.toFixed(0)}%`;
+}
+
+// --- Vista Resumen / Tablero ---
+function renderizarResumen() {
+  const categorias = obtenerCategoriasUnicas();
+  const total = productos.length;
+  const sumaCosto = productos.reduce((acc, p) => acc + p.precioCosto, 0);
+  const sumaVenta = productos.reduce((acc, p) => acc + p.precioVenta, 0);
+  const costoProm = total ? sumaCosto / total : 0;
+  const margenGlobal = sumaCosto > 0 ? ((sumaVenta - sumaCosto) / sumaCosto) * 100 : 0;
+
+  elResTotal.textContent = String(total);
+  elResCategorias.textContent = String(categorias.length);
+  elResCostoProm.textContent = formatearPrecio(costoProm);
+  elResMargenGlobal.textContent = `${margenGlobal.toFixed(1)}%`;
+
+  // Barras por categoría
+  elResumenCategoriasLista.innerHTML = "";
+  if (total === 0) {
+    elResumenCategoriasLista.innerHTML = '<p class="help-text">Aún no hay productos registrados.</p>';
+  } else {
+    const conteo = categorias
+      .map((cat) => {
+        const items = productos.filter((p) => p.categoria === cat);
+        const sCosto = items.reduce((a, p) => a + p.precioCosto, 0);
+        const sVenta = items.reduce((a, p) => a + p.precioVenta, 0);
+        const margen = sCosto > 0 ? ((sVenta - sCosto) / sCosto) * 100 : 0;
+        return { cat, cantidad: items.length, margen };
+      })
+      .sort((a, b) => b.cantidad - a.cantidad);
+
+    conteo.forEach(({ cat, cantidad, margen }) => {
+      const pct = Math.round((cantidad / total) * 100);
+      const row = document.createElement("div");
+      row.className = "bar-row";
+      row.innerHTML = `
+        <div class="bar-header">
+          <strong>${cat}</strong>
+          <span class="help-text">${cantidad} prod. (${pct}%) · Margen ${margen.toFixed(0)}%</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width: ${pct}%"></div>
+        </div>
+      `;
+      elResumenCategoriasLista.appendChild(row);
+    });
+  }
+
+  // Alertas de margen (< 15% o pérdida)
+  elResumenAlertas.innerHTML = "";
+  const alertas = productos
+    .map((p) => ({ p, ...calcularGanancia(p) }))
+    .filter(({ ganancia, porcentaje }) => ganancia <= 0 || (porcentaje !== null && porcentaje < 15))
+    .sort((a, b) => (a.porcentaje ?? -999) - (b.porcentaje ?? -999));
+
+  if (alertas.length === 0) {
+    elResumenAlertas.innerHTML =
+      '<div class="import-preview">✅ Todos tus productos tienen un margen saludable (15% o más).</div>';
+  } else {
+    alertas.forEach(({ p, ganancia, porcentaje }) => {
+      const div = document.createElement("div");
+      div.className = `alert-item ${ganancia <= 0 ? "is-loss" : ""}`;
+      const margenTxt = porcentaje !== null ? `${porcentaje.toFixed(0)}%` : "0%";
+      div.innerHTML = `
+        <div>
+          <strong>${p.nombre}</strong>
+          <div class="help-text">Costo ${formatearPrecio(p.precioCosto)} → Venta ${formatearPrecio(p.precioVenta)}</div>
+        </div>
+        <strong class="${ganancia <= 0 ? "profit-negative" : "profit-neutral"}">${margenTxt}</strong>
+      `;
+      elResumenAlertas.appendChild(div);
+    });
+  }
+}
+
+function renderizarTodo() {
+  renderizarCatalogo();
+  if (vistaActual === "resumen") {
+    renderizarResumen();
+  }
 }
 
 // --- Modal Crear / Editar ---
@@ -309,6 +508,18 @@ function actualizarPreviewGanancia() {
   const venta = parseFloat(elInputVenta.value) || 0;
   const info = formatearGanancia({ precioCosto: costo, precioVenta: venta });
   elPreviewGanancia.innerHTML = `Ganancia estimada: <strong class="${info.clase}">${info.texto}</strong>`;
+}
+
+function aplicarMargenSugerido(porcentaje) {
+  const costo = parseFloat(elInputCosto.value);
+  if (Number.isNaN(costo) || costo <= 0) {
+    mostrarToast("Ingresa primero el precio de costo");
+    elInputCosto.focus();
+    return;
+  }
+  const sugerido = costo * (1 + porcentaje / 100);
+  elInputVenta.value = sugerido.toFixed(2);
+  actualizarPreviewGanancia();
 }
 
 function abrirModalNuevo() {
@@ -337,7 +548,8 @@ function eliminarProducto(id, nombre) {
   if (!confirm(`¿Seguro que deseas eliminar "${nombre}"?`)) return;
   productos = productos.filter((p) => p.id !== id);
   guardarProductos();
-  renderizar();
+  renderizarTodo();
+  mostrarToast(`"${nombre}" eliminado`);
 }
 
 function guardarDesdeFormulario(event) {
@@ -366,6 +578,7 @@ function guardarDesdeFormulario(event) {
     productos = productos.map((p) =>
       p.id === id ? { ...p, nombre, categoria, unidad, precioCosto, precioVenta } : p
     );
+    mostrarToast("Producto actualizado");
   } else {
     productos.push({
       id: generarId(),
@@ -375,18 +588,62 @@ function guardarDesdeFormulario(event) {
       precioCosto,
       precioVenta
     });
+    mostrarToast("Producto agregado");
   }
 
   guardarProductos();
   elModal.close();
-  renderizar();
+  renderizarTodo();
 }
 
 function restaurarEjemplos() {
   if (!confirm("¿Restaurar la lista original de productos de ejemplo?")) return;
   productos = structuredClone(PRODUCTOS_EJEMPLO);
   guardarProductos();
-  renderizar();
+  renderizarTodo();
+  mostrarToast("Lista de ejemplo restaurada");
+}
+
+// --- WhatsApp (solo precios al público, sin costo) ---
+function construirTextoListaPublica(lista) {
+  const titulo =
+    categoriaSeleccionada === "todas"
+      ? "🛒 *Lista de Precios*"
+      : `🛒 *Lista de Precios — ${categoriaSeleccionada}*`;
+
+  const lineas = lista.map(
+    (p) => `• ${p.nombre} (${p.unidad}): *${formatearPrecio(p.precioVenta)}*`
+  );
+  return `${titulo}\n\n${lineas.join("\n")}`;
+}
+
+function compartirListaWhatsApp() {
+  const filtrados = obtenerProductosFiltrados();
+  if (filtrados.length === 0) {
+    mostrarToast("No hay productos para compartir");
+    return;
+  }
+  const texto = construirTextoListaPublica(filtrados);
+  window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+}
+
+function compartirProductoWhatsApp(producto) {
+  const texto = `🏷️ *${producto.nombre}* (${producto.unidad})\nPrecio: *${formatearPrecio(producto.precioVenta)}*`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+}
+
+async function copiarListaPublica() {
+  if (productos.length === 0) {
+    mostrarToast("No hay productos para copiar");
+    return;
+  }
+  const texto = construirTextoListaPublica(productos);
+  try {
+    await navigator.clipboard.writeText(texto);
+    mostrarToast("Lista copiada al portapapeles");
+  } catch (err) {
+    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+  }
 }
 
 // --- Importar CSV / XLSX / Notas ---
@@ -401,11 +658,9 @@ function limpiarNumero(valor) {
 
   if (!texto) return NaN;
 
-  // Si usa coma decimal y no tiene punto (ej: 4,50 -> 4.50)
   if (texto.includes(",") && !texto.includes(".")) {
     texto = texto.replace(",", ".");
   } else if (texto.includes(",") && texto.includes(".")) {
-    // Si la coma es separador de miles (ej: 1,250.50)
     if (texto.lastIndexOf(".") > texto.lastIndexOf(",")) {
       texto = texto.replace(/,/g, "");
     } else {
@@ -486,13 +741,7 @@ function textoAFilas(texto) {
 
 function detectarMapaColumnas(fila) {
   const headers = fila.map(normalizarEncabezado);
-  const mapa = {
-    nombre: -1,
-    categoria: -1,
-    unidad: -1,
-    costo: -1,
-    venta: -1
-  };
+  const mapa = { nombre: -1, categoria: -1, unidad: -1, costo: -1, venta: -1 };
 
   headers.forEach((h, idx) => {
     if (mapa.nombre === -1 && /(producto|nombre|descripcion|item|articulo)/.test(h)) {
@@ -518,7 +767,11 @@ function convertirFilasAProductos(filas) {
   if (!Array.isArray(filas) || filas.length === 0) return [];
 
   const filasLimpias = filas
-    .map((f) => (Array.isArray(f) ? f.map((c) => (c === null || c === undefined ? "" : String(c).trim())) : []))
+    .map((f) =>
+      Array.isArray(f)
+        ? f.map((c) => (c === null || c === undefined ? "" : String(c).trim()))
+        : []
+    )
     .filter((f) => f.some((c) => c !== ""));
 
   if (filasLimpias.length === 0) return [];
@@ -597,10 +850,13 @@ function actualizarEstadoImportacion(lista, errorTexto = "") {
   if (lista.length > 0) {
     const ejemplos = lista
       .slice(0, 3)
-      .map((p) => `${p.nombre} (Costo ${formatearPrecio(p.precioCosto)} → Venta ${formatearPrecio(p.precioVenta)})`)
+      .map(
+        (p) =>
+          `${p.nombre} (${formatearPrecio(p.precioCosto)} → ${formatearPrecio(p.precioVenta)})`
+      )
       .join(" · ");
     const extra = lista.length > 3 ? ` y ${lista.length - 3} más` : "";
-    elImportPreview.textContent = `Se detectaron ${lista.length} producto(s): ${ejemplos}${extra}.`;
+    elImportPreview.textContent = `Listo para importar ${lista.length} producto(s): ${ejemplos}${extra}.`;
     elImportPreview.classList.remove("hidden");
     elBtnConfirmarImportar.disabled = false;
   } else {
@@ -625,7 +881,7 @@ async function manejarArchivoImportar(event) {
       if (typeof XLSX === "undefined") {
         actualizarEstadoImportacion(
           [],
-          "No se pudo cargar la librería para leer archivos Excel (.xlsx). Verifica tu conexión o guarda el archivo como CSV."
+          "Para archivos .xlsx se necesita conexión la primera vez. También puedes importar como CSV o pegar desde notas."
         );
         return;
       }
@@ -696,22 +952,15 @@ function cambiarTabImportar(tabNombre) {
   }
 }
 
-function abrirModalImportar() {
-  elFormImportar.reset();
-  elInputArchivo.value = "";
-  elInputNotas.value = "";
-  actualizarEstadoImportacion([]);
-  cambiarTabImportar("archivo");
-  elModalImportar.showModal();
-}
-
 function confirmarImportacion(event) {
   event.preventDefault();
   if (productosPendientesImportar.length === 0) return;
 
+  const cantidad = productosPendientesImportar.length;
   const modo = elModoImportar.value;
+
   if (modo === "reemplazar") {
-    if (!confirm(`¿Reemplazar tu lista actual por los ${productosPendientesImportar.length} productos importados?`)) {
+    if (!confirm(`¿Reemplazar tu lista actual por los ${cantidad} productos importados?`)) {
       return;
     }
     productos = productosPendientesImportar;
@@ -720,11 +969,16 @@ function confirmarImportacion(event) {
   }
 
   guardarProductos();
-  elModalImportar.close();
-  renderizar();
+  elFormImportar.reset();
+  elInputArchivo.value = "";
+  elInputNotas.value = "";
+  actualizarEstadoImportacion([]);
+  renderizarTodo();
+  cambiarVista("catalogo");
+  mostrarToast(`Se importaron ${cantidad} producto(s)`);
 }
 
-// --- Exportar / Plantilla CSV ---
+// --- Exportar CSV / Respaldo JSON ---
 function escaparCSV(valor) {
   const texto = String(valor ?? "");
   if (/[",\n;]/.test(texto)) {
@@ -733,8 +987,8 @@ function escaparCSV(valor) {
   return texto;
 }
 
-function descargarArchivo(contenido, nombreArchivo, tipoMime) {
-  const blob = new Blob(["\uFEFF" + contenido], { type: tipoMime });
+function descargarArchivo(contenido, nombreArchivo, tipoMime, conBOM = false) {
+  const blob = new Blob([conBOM ? "\uFEFF" + contenido : contenido], { type: tipoMime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -760,7 +1014,8 @@ function exportarCSV() {
   });
 
   const csv = [encabezados.join(","), ...filas].join("\n");
-  descargarArchivo(csv, "lista-precios-tienda.csv", "text/csv;charset=utf-8;");
+  descargarArchivo(csv, "preciotienda-catalogo.csv", "text/csv;charset=utf-8;", true);
+  mostrarToast("Catálogo exportado a CSV");
 }
 
 function descargarPlantillaCSV() {
@@ -770,22 +1025,88 @@ function descargarPlantillaCSV() {
     "Leche evaporada Gloria 400g,Lácteos,Lata,3.40,4.20",
     "Gaseosa Inca Kola 1.5L,Bebidas,Botella,5.50,7.00"
   ].join("\n");
-  descargarArchivo(ejemplo, "plantilla-productos.csv", "text/csv;charset=utf-8;");
+  descargarArchivo(ejemplo, "plantilla-preciotienda.csv", "text/csv;charset=utf-8;", true);
+}
+
+function exportarJSON() {
+  const respaldo = {
+    app: "PrecioTienda",
+    version: 1,
+    fecha: new Date().toISOString(),
+    productos
+  };
+  descargarArchivo(
+    JSON.stringify(respaldo, null, 2),
+    `preciotienda-respaldo-${new Date().toISOString().slice(0, 10)}.json`,
+    "application/json;charset=utf-8;"
+  );
+  mostrarToast("Respaldo JSON descargado");
+}
+
+async function restaurarRespaldoJSON(event) {
+  const archivo = event.target.files && event.target.files[0];
+  if (!archivo) return;
+
+  try {
+    const texto = await archivo.text();
+    const data = JSON.parse(texto);
+    const lista = Array.isArray(data) ? data : data.productos;
+    if (!Array.isArray(lista)) {
+      mostrarToast("Archivo JSON no válido");
+      return;
+    }
+    const normalizados = lista.map(normalizarProducto).filter((p) => p.nombre);
+    if (normalizados.length === 0) {
+      mostrarToast("El respaldo no contiene productos");
+      return;
+    }
+    if (!confirm(`¿Restaurar ${normalizados.length} producto(s) desde este respaldo?`)) return;
+    productos = normalizados;
+    guardarProductos();
+    renderizarTodo();
+    cambiarVista("catalogo");
+    mostrarToast(`Respaldo restaurado (${normalizados.length} productos)`);
+  } catch (err) {
+    console.error("Error al restaurar JSON:", err);
+    mostrarToast("No se pudo leer el respaldo JSON");
+  } finally {
+    elInputRespaldoJson.value = "";
+  }
 }
 
 // --- Eventos ---
 elBtnTema.addEventListener("click", alternarTema);
+elNavBtns.forEach((btn) => {
+  btn.addEventListener("click", () => cambiarVista(btn.dataset.view));
+});
+
 document.getElementById("btn-nuevo").addEventListener("click", abrirModalNuevo);
+document.getElementById("btn-fab-nuevo").addEventListener("click", abrirModalNuevo);
 document.getElementById("btn-cerrar-modal").addEventListener("click", () => elModal.close());
 document.getElementById("btn-cancelar").addEventListener("click", () => elModal.close());
 elInputCosto.addEventListener("input", actualizarPreviewGanancia);
 elInputVenta.addEventListener("input", actualizarPreviewGanancia);
+elMarginChips.forEach((chip) => {
+  chip.addEventListener("click", () => aplicarMargenSugerido(Number(chip.dataset.margin)));
+});
 elForm.addEventListener("submit", guardarDesdeFormulario);
 
-document.getElementById("btn-importar").addEventListener("click", abrirModalImportar);
-document.getElementById("btn-cerrar-importar").addEventListener("click", () => elModalImportar.close());
-document.getElementById("btn-cancelar-importar").addEventListener("click", () => elModalImportar.close());
+elBusqueda.addEventListener("input", renderizarCatalogo);
+elOrdenar.addEventListener("change", renderizarCatalogo);
+document.getElementById("btn-limpiar-filtros").addEventListener("click", () => {
+  elBusqueda.value = "";
+  categoriaSeleccionada = "todas";
+  renderizarCatalogo();
+});
+
+document.getElementById("btn-whatsapp-lista").addEventListener("click", compartirListaWhatsApp);
+document.getElementById("btn-copiar-lista").addEventListener("click", copiarListaPublica);
 document.getElementById("btn-plantilla-csv").addEventListener("click", descargarPlantillaCSV);
+document.getElementById("btn-exportar-csv").addEventListener("click", exportarCSV);
+document.getElementById("btn-exportar-json").addEventListener("click", exportarJSON);
+document.getElementById("btn-restaurar").addEventListener("click", restaurarEjemplos);
+elInputRespaldoJson.addEventListener("change", restaurarRespaldoJSON);
+
 elInputArchivo.addEventListener("change", manejarArchivoImportar);
 elInputNotas.addEventListener("input", manejarNotasImportar);
 elFormImportar.addEventListener("submit", confirmarImportacion);
@@ -793,11 +1114,14 @@ elTabBtns.forEach((btn) => {
   btn.addEventListener("click", () => cambiarTabImportar(btn.dataset.tab));
 });
 
-document.getElementById("btn-exportar-csv").addEventListener("click", exportarCSV);
-document.getElementById("btn-restaurar").addEventListener("click", restaurarEjemplos);
-elBusqueda.addEventListener("input", renderizar);
-elFiltroCategoria.addEventListener("change", renderizar);
-elOrdenar.addEventListener("change", renderizar);
+// Registro de Service Worker PWA
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((err) => {
+      console.warn("No se pudo registrar el Service Worker:", err);
+    });
+  });
+}
 
 actualizarBotonTema();
-renderizar();
+renderizarTodo();

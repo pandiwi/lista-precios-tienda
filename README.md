@@ -1,43 +1,21 @@
-# Lista de Precios - Mi Tienda
+# PrecioTienda — Lista de Precios Offline (PWA)
 
-Aplicación web estática (HTML, CSS y JavaScript) para consultar, filtrar y gestionar la lista de precios de una tienda en soles (`S/`).
+Aplicación web progresiva (**PWA 100% offline**) diseñada con la misma estética y experiencia móvil que **FinanzasBI** y **PrestaControl** para gestionar los precios de costo, venta al público y ganancias de tu tienda en soles (`S/`).
 
 ## Características
 
-- **Precio de costo y precio de venta al público**: registra ambos valores y calcula automáticamente la **ganancia** (`S/` y `%`).
-- **Modo noche (Dark Mode)**: alterna entre tema claro y oscuro, recordando tu preferencia en el navegador.
-- **Importación flexible**: agrega o reemplaza productos desde archivos **CSV**, **Excel (`.xlsx` / `.xls`)**, **TXT** o pegando directamente desde tus **notas** (acepta comas, punto y coma, tabulaciones de Excel o barras `|`).
-- **Exportación y plantilla CSV**: descarga tu lista actual o una plantilla de ejemplo en CSV.
-- **Búsqueda, filtros y ordenamiento**: filtra por texto o categoría y ordena por nombre, precio de venta, precio de costo o ganancia.
-- **Persistencia local**: los cambios se guardan automáticamente en `localStorage`.
-
-## Formato para importar (CSV / XLSX / Notas)
-
-Columnas recomendadas:
-
-```csv
-Producto,Categoría,Unidad,Precio Costo,Precio Venta
-Arroz extra Costeño,Abarrotes,Kg,3.80,4.80
-Leche evaporada Gloria 400g,Lácteos,Lata,3.40,4.20
-```
-
-Al pegar notas rápidas también puedes usar solo 3 columnas (`Nombre, Costo, Venta`), por ejemplo:
-
-```text
-Galleta soda, 0.80, 1.20
-Agua mineral 625ml; 1.20; 2.00
-```
-
-## Uso local
-
-Abre `index.html` en tu navegador o levanta un servidor estático:
-
-```bash
-python3 -m http.server 8000
-```
+- **PWA instalable y 100% offline**: incluye `manifest.json`, `icon.svg` y Service Worker (`sw.js`) para instalarla en el celular y usarla sin internet.
+- **Modo noche profundo (Slate Dark)**: alterna entre modo claro y oscuro guardando tu preferencia.
+- **Precio de costo, venta al público y ganancia**:
+  - Calcula ganancia (`S/` y `%`) automáticamente.
+  - Botones rápidos de margen sugerido (`+15%`, `+25%`, `+35%`, `+50%`) al registrar un producto.
+- **3 vistas estilo app móvil** (con barra inferior en celular y pestañas en escritorio):
+  - **Catálogo**: búsqueda instantánea, chips de categorías, tabla en escritorio, tarjetas en móvil y botón para compartir precios al público por **WhatsApp** (sin mostrar tu costo).
+  - **Resumen**: tablero con KPIs, distribución por categorías y alertas de productos con margen bajo (< 15%) o en pérdida.
+  - **Importar / Datos**: carga desde **CSV**, **Excel (`.xlsx` / `.xls`)**, **TXT** o pegando desde **notas**, descarga de plantilla CSV, exportación a CSV y **respaldo/restauración JSON**.
 
 ## Publicar en GitHub Pages
 
-1. Ve a **Settings > Pages** en tu repositorio de GitHub.
+1. Ve a **Settings → Pages** en tu repositorio de GitHub.
 2. En **Source**, selecciona **Deploy from a branch**.
 3. Elige la rama `main` y la carpeta `/ (root)`, luego haz clic en **Save**.

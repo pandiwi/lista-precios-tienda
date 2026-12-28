@@ -1,260 +1,431 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lista de Precios - Mi Tienda</title>
-  <script>
-    (function () {
-      try {
-        const temaGuardado = localStorage.getItem("lista_precios_tema");
-        const prefiereOscuro = window.matchMedia("(prefers-color-scheme: dark)").matches;
-        if (temaGuardado === "dark" || (!temaGuardado && prefiereOscuro)) {
-          document.documentElement.setAttribute("data-theme", "dark");
-        }
-      } catch (e) {}
-    })();
-  </script>
-  <link rel="stylesheet" href="styles.css" />
-</head>
-<body>
-  <header class="header">
-    <div class="container header-content">
-      <div>
-        <h1>Lista de Precios</h1>
-        <p class="subtitle">Controla precio de costo, venta al público y ganancias de tu tienda</p>
-      </div>
-      <div class="header-actions">
-        <button id="btn-tema" class="btn btn-secondary" type="button" aria-label="Cambiar modo noche">
-          🌙 Modo noche
-        </button>
-        <button id="btn-importar" class="btn btn-secondary" type="button">
-          📥 Importar
-        </button>
-        <button id="btn-nuevo" class="btn btn-primary" type="button">
-          + Nuevo producto
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <main class="container">
-    <section class="controls" aria-label="Filtros y búsqueda">
-      <div class="control-group search-group">
-        <label for="busqueda">Buscar producto</label>
-        <input
-          type="search"
-          id="busqueda"
-          placeholder="Ej. arroz, leche, detergente..."
-          autocomplete="off"
-        />
-      </div>
-
-      <div class="control-group">
-        <label for="filtro-categoria">Categoría</label>
-        <select id="filtro-categoria">
-          <option value="todas">Todas las categorías</option>
-        </select>
-      </div>
-
-      <div class="control-group">
-        <label for="ordenar">Ordenar por</label>
-        <select id="ordenar">
-          <option value="nombre-asc">Nombre (A - Z)</option>
-          <option value="nombre-desc">Nombre (Z - A)</option>
-          <option value="venta-asc">Precio venta (menor a mayor)</option>
-          <option value="venta-desc">Precio venta (mayor a menor)</option>
-          <option value="costo-asc">Precio costo (menor a mayor)</option>
-          <option value="costo-desc">Precio costo (mayor a menor)</option>
-          <option value="ganancia-desc">Ganancia (mayor a menor)</option>
-        </select>
-      </div>
-    </section>
-
-    <section class="stats" aria-label="Resumen">
-      <div class="stat-card">
-        <span class="stat-label">Productos mostrados</span>
-        <strong id="stat-total">0</strong>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">Categorías</span>
-        <strong id="stat-categorias">0</strong>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">Venta promedio</span>
-        <strong id="stat-promedio-venta">S/ 0.00</strong>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">Ganancia promedio</span>
-        <strong id="stat-promedio-ganancia">S/ 0.00</strong>
-      </div>
-    </section>
-
-    <section class="table-wrapper" aria-label="Tabla de precios">
-      <table class="price-table">
-        <thead>
-          <tr>
-            <th>Producto</th>
-            <th>Categoría</th>
-            <th>Unidad</th>
-            <th class="text-right">Costo (S/)</th>
-            <th class="text-right">Venta público (S/)</th>
-            <th class="text-right">Ganancia</th>
-            <th class="text-center">Acciones</th>
-          </tr>
-        </thead>
-        <tbody id="lista-productos"></tbody>
-      </table>
-      <div id="sin-resultados" class="empty-state hidden">
-        No se encontraron productos que coincidan con tu búsqueda.
-      </div>
-    </section>
-
-    <footer class="footer">
-      <p>Los cambios se guardan automáticamente en este navegador.</p>
-      <div class="footer-actions">
-        <button id="btn-exportar-csv" class="btn-link" type="button">Exportar CSV</button>
-        <span class="footer-sep">·</span>
-        <button id="btn-restaurar" class="btn-link" type="button">Restaurar productos de ejemplo</button>
-      </div>
-    </footer>
-  </main>
-
-  <!-- Modal Crear / Editar Producto -->
-  <dialog id="modal-producto" class="modal">
-    <form id="form-producto" method="dialog">
-      <div class="modal-header">
-        <h2 id="modal-titulo">Nuevo producto</h2>
-        <button type="button" id="btn-cerrar-modal" class="btn-close" aria-label="Cerrar">&times;</button>
-      </div>
-
-      <input type="hidden" id="producto-id" />
-
-      <div class="form-group">
-        <label for="producto-nombre">Nombre del producto *</label>
-        <input type="text" id="producto-nombre" required placeholder="Ej. Aceite vegetal 1L" />
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label for="producto-categoria">Categoría *</label>
-          <input
-            type="text"
-            id="producto-categoria"
-            list="categorias-sugeridas"
-            required
-            placeholder="Ej. Abarrotes"
-          />
-          <datalist id="categorias-sugeridas"></datalist>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#d97706" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="apple-touch-icon" href="./icon.svg" />
+    <title>PrecioTienda — Lista de Precios Offline</title>
+    <script>
+      (function () {
+        try {
+          const temaGuardado = localStorage.getItem("lista_precios_tema");
+          const prefiereOscuro = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (temaGuardado === "dark" || (!temaGuardado && prefiereOscuro)) {
+            document.documentElement.setAttribute("data-theme", "dark");
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- App Bar -->
+    <header class="app-header">
+      <div class="container header-inner">
+        <div class="brand">
+          <img src="./icon.svg" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <div>
+            <div class="brand-title-row">
+              <h1>PrecioTienda</h1>
+              <span class="offline-pill">100% Offline</span>
+            </div>
+            <p class="subtitle">Costo, venta al público y ganancias</p>
+          </div>
         </div>
 
-        <div class="form-group">
-          <label for="producto-unidad">Unidad *</label>
-          <input type="text" id="producto-unidad" required placeholder="Ej. Unidad, Kg, Litro" />
+        <nav class="desktop-nav" aria-label="Navegación principal">
+          <button type="button" class="nav-pill active" data-view="catalogo">Catálogo</button>
+          <button type="button" class="nav-pill" data-view="resumen">Resumen</button>
+          <button type="button" class="nav-pill" data-view="datos">Importar / Datos</button>
+        </nav>
+
+        <div class="header-actions">
+          <button
+            id="btn-tema"
+            class="btn-icon-round"
+            type="button"
+            aria-label="Cambiar modo noche"
+            title="Cambiar modo noche"
+          >
+            🌙
+          </button>
+          <button id="btn-nuevo" class="btn btn-primary desktop-only" type="button">
+            + Nuevo
+          </button>
         </div>
       </div>
+    </header>
 
-      <div class="form-row">
-        <div class="form-group">
-          <label for="producto-costo">Precio de costo (S/) *</label>
-          <input
-            type="number"
-            id="producto-costo"
-            required
-            min="0"
-            step="0.01"
-            placeholder="0.00"
-          />
+    <main class="container app-main">
+      <!-- VISTA 1: CATÁLOGO -->
+      <section id="view-catalogo" class="view-section">
+        <div class="kpi-strip">
+          <div class="kpi-card">
+            <span class="kpi-label">Productos</span>
+            <strong id="stat-total">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Venta prom.</span>
+            <strong id="stat-promedio-venta">S/ 0.00</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Ganancia prom.</span>
+            <strong id="stat-promedio-ganancia" class="profit-positive">S/ 0.00</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Margen prom.</span>
+            <strong id="stat-margen-promedio">0%</strong>
+          </div>
         </div>
 
-        <div class="form-group">
-          <label for="producto-venta">Precio venta público (S/) *</label>
-          <input
-            type="number"
-            id="producto-venta"
-            required
-            min="0"
-            step="0.01"
-            placeholder="0.00"
-          />
+        <div class="toolbar-card">
+          <div class="toolbar-top">
+            <div class="search-box">
+              <span class="search-icon" aria-hidden="true">🔍</span>
+              <input
+                type="search"
+                id="busqueda"
+                placeholder="Buscar producto, categoría o unidad..."
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="toolbar-right">
+              <select id="ordenar" aria-label="Ordenar productos">
+                <option value="nombre-asc">A - Z</option>
+                <option value="nombre-desc">Z - A</option>
+                <option value="venta-asc">Venta ↑</option>
+                <option value="venta-desc">Venta ↓</option>
+                <option value="costo-asc">Costo ↑</option>
+                <option value="costo-desc">Costo ↓</option>
+                <option value="ganancia-desc">Mayor ganancia</option>
+              </select>
+
+              <button
+                id="btn-whatsapp-lista"
+                type="button"
+                class="btn btn-whatsapp"
+                title="Enviar lista de precios al público por WhatsApp"
+              >
+                💬 WhatsApp
+              </button>
+            </div>
+          </div>
+
+          <div id="chips-categorias" class="category-chips" aria-label="Filtrar por categoría"></div>
         </div>
-      </div>
 
-      <div id="preview-ganancia" class="profit-preview">
-        Ganancia estimada: <strong>S/ 0.00 (0%)</strong>
-      </div>
-
-      <div class="modal-actions">
-        <button type="button" id="btn-cancelar" class="btn btn-secondary">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Guardar</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Modal Importar CSV / XLSX / Notas -->
-  <dialog id="modal-importar" class="modal modal-wide">
-    <form id="form-importar" method="dialog">
-      <div class="modal-header">
-        <h2>Importar productos</h2>
-        <button type="button" id="btn-cerrar-importar" class="btn-close" aria-label="Cerrar">&times;</button>
-      </div>
-
-      <div class="tabs" role="tablist">
-        <button type="button" class="tab-btn active" data-tab="archivo" role="tab" aria-selected="true">
-          Archivo (CSV / XLSX / TXT)
-        </button>
-        <button type="button" class="tab-btn" data-tab="notas" role="tab" aria-selected="false">
-          Pegar desde notas
-        </button>
-      </div>
-
-      <div id="tab-archivo" class="tab-panel">
-        <div class="form-group">
-          <label for="input-archivo">Selecciona un archivo .csv, .xlsx, .xls o .txt</label>
-          <input type="file" id="input-archivo" accept=".csv,.xlsx,.xls,.txt" />
-          <small class="help-text">
-            Columnas recomendadas: <code>Producto, Categoría, Unidad, Precio Costo, Precio Venta</code>.
-            <button type="button" id="btn-plantilla-csv" class="btn-link">Descargar plantilla CSV</button>
-          </small>
+        <!-- Tabla (Escritorio) -->
+        <div class="table-card desktop-table-wrap">
+          <table class="price-table">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Categoría</th>
+                <th>Unidad</th>
+                <th class="text-right">Costo (S/)</th>
+                <th class="text-right">Venta público (S/)</th>
+                <th class="text-right">Ganancia</th>
+                <th class="text-center">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="lista-productos"></tbody>
+          </table>
         </div>
-      </div>
 
-      <div id="tab-notas" class="tab-panel hidden">
-        <div class="form-group">
-          <label for="input-notas">Pega tus notas (una línea por producto)</label>
-          <textarea
-            id="input-notas"
-            rows="6"
-            placeholder="Ejemplos válidos:&#10;Arroz extra, Abarrotes, Kg, 3.80, 4.80&#10;Leche Gloria; Lácteos; Lata; 3.40; 4.20&#10;Galleta soda, 0.80, 1.20"
-          ></textarea>
-          <small class="help-text">
-            Acepta separadores por coma (<code>,</code>), punto y coma (<code>;</code>), tabulación (Excel) o barra (<code>|</code>).
-            Formatos: <em>Nombre, Costo, Venta</em> o <em>Nombre, Categoría, Unidad, Costo, Venta</em>.
-          </small>
+        <!-- Tarjetas (Móvil) -->
+        <div id="lista-cards" class="mobile-cards"></div>
+
+        <div id="sin-resultados" class="empty-card hidden">
+          <div class="empty-emoji">📦</div>
+          <p>No se encontraron productos con ese filtro.</p>
+          <button id="btn-limpiar-filtros" type="button" class="btn btn-secondary">
+            Limpiar filtros
+          </button>
         </div>
-      </div>
+      </section>
 
-      <div class="form-group">
-        <label for="modo-importar">¿Cómo deseas importar?</label>
-        <select id="modo-importar">
-          <option value="agregar">Agregar a la lista actual</option>
-          <option value="reemplazar">Reemplazar toda la lista actual</option>
-        </select>
-      </div>
+      <!-- VISTA 2: RESUMEN / TABLERO -->
+      <section id="view-resumen" class="view-section hidden">
+        <div class="section-head">
+          <h2>Resumen de tienda</h2>
+          <p class="subtitle">Análisis de precios de costo, venta y márgenes por categoría</p>
+        </div>
 
-      <div id="import-preview" class="import-preview hidden"></div>
-      <div id="import-error" class="import-error hidden"></div>
+        <div class="kpi-strip">
+          <div class="kpi-card">
+            <span class="kpi-label">Total catálogo</span>
+            <strong id="res-total">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Categorías</span>
+            <strong id="res-categorias">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Costo prom.</span>
+            <strong id="res-costo-prom">S/ 0.00</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Margen global</span>
+            <strong id="res-margen-global" class="profit-positive">0%</strong>
+          </div>
+        </div>
 
-      <div class="modal-actions">
-        <button type="button" id="btn-cancelar-importar" class="btn btn-secondary">Cancelar</button>
-        <button type="submit" id="btn-confirmar-importar" class="btn btn-primary" disabled>
-          Importar productos
-        </button>
-      </div>
-    </form>
-  </dialog>
+        <div class="dashboard-grid">
+          <div class="panel-card">
+            <h3>Productos por categoría</h3>
+            <div id="resumen-categorias-lista" class="category-bars"></div>
+          </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-  <script src="app.js" defer></script>
-</body>
+          <div class="panel-card">
+            <h3>Alertas de margen</h3>
+            <p class="help-text">Productos con margen menor al 15% o con pérdida.</p>
+            <div id="resumen-alertas" class="alert-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 3: IMPORTAR Y RESPALDO -->
+      <section id="view-datos" class="view-section hidden">
+        <div class="section-head">
+          <h2>Importar y respaldo</h2>
+          <p class="subtitle">Carga productos desde Excel, CSV o notas, y guarda copias de seguridad</p>
+        </div>
+
+        <div class="dashboard-grid">
+          <!-- Panel Importar -->
+          <div class="panel-card">
+            <h3>📥 Importar productos</h3>
+            <div class="tabs" role="tablist">
+              <button
+                type="button"
+                class="tab-btn active"
+                data-tab="archivo"
+                role="tab"
+                aria-selected="true"
+              >
+                Archivo (CSV / XLSX / TXT)
+              </button>
+              <button
+                type="button"
+                class="tab-btn"
+                data-tab="notas"
+                role="tab"
+                aria-selected="false"
+              >
+                Pegar desde notas
+              </button>
+            </div>
+
+            <form id="form-importar">
+              <div id="tab-archivo" class="tab-panel">
+                <div class="form-group">
+                  <label for="input-archivo">Archivo .csv, .xlsx, .xls o .txt</label>
+                  <input type="file" id="input-archivo" accept=".csv,.xlsx,.xls,.txt" />
+                  <small class="help-text">
+                    Columnas: <code>Producto, Categoría, Unidad, Precio Costo, Precio Venta</code>.
+                    <button type="button" id="btn-plantilla-csv" class="btn-link">
+                      Descargar plantilla CSV
+                    </button>
+                  </small>
+                </div>
+              </div>
+
+              <div id="tab-notas" class="tab-panel hidden">
+                <div class="form-group">
+                  <label for="input-notas">Pega tus notas o filas de Excel / WhatsApp</label>
+                  <textarea
+                    id="input-notas"
+                    rows="6"
+                    placeholder="Ejemplos:&#10;Arroz extra, Abarrotes, Kg, 3.80, 4.80&#10;Leche Gloria; Lácteos; Lata; 3.40; 4.20&#10;Galleta soda, 0.80, 1.20"
+                  ></textarea>
+                  <small class="help-text">
+                    Acepta <code>,</code>, <code>;</code>, tabulación, <code>|</code> o <code> - </code>.
+                    Formatos: <em>Nombre, Costo, Venta</em> o <em>Nombre, Categoría, Unidad, Costo, Venta</em>.
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="modo-importar">Acción al importar</label>
+                <select id="modo-importar">
+                  <option value="agregar">Agregar a la lista actual</option>
+                  <option value="reemplazar">Reemplazar toda la lista actual</option>
+                </select>
+              </div>
+
+              <div id="import-preview" class="import-preview hidden"></div>
+              <div id="import-error" class="import-error hidden"></div>
+
+              <button
+                type="submit"
+                id="btn-confirmar-importar"
+                class="btn btn-primary btn-block"
+                disabled
+              >
+                Importar productos
+              </button>
+            </form>
+          </div>
+
+          <!-- Panel Exportar y Respaldo -->
+          <div class="panel-card">
+            <h3>💾 Exportar y copia de seguridad</h3>
+            <p class="help-text">
+              Tus datos viven 100% en este dispositivo. Exporta tu catálogo en cualquier momento para compartirlo o migrarlo.
+            </p>
+
+            <div class="action-stack">
+              <button id="btn-exportar-csv" type="button" class="btn btn-secondary btn-block">
+                📊 Exportar a CSV (Excel)
+              </button>
+              <button id="btn-exportar-json" type="button" class="btn btn-secondary btn-block">
+                📦 Descargar respaldo JSON
+              </button>
+              <label class="btn btn-secondary btn-block file-btn-label">
+                ♻️ Restaurar respaldo JSON
+                <input type="file" id="input-respaldo-json" accept=".json" class="hidden" />
+              </label>
+              <button id="btn-copiar-lista" type="button" class="btn btn-whatsapp btn-block">
+                📋 Copiar lista pública para WhatsApp
+              </button>
+            </div>
+
+            <hr class="divider" />
+
+            <div class="danger-zone">
+              <p class="help-text">Restablecer catálogo de demostración:</p>
+              <button id="btn-restaurar" type="button" class="btn btn-danger-outline btn-block">
+                Restaurar productos de ejemplo
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FAB móvil -->
+    <button
+      id="btn-fab-nuevo"
+      class="fab mobile-only"
+      type="button"
+      aria-label="Agregar nuevo producto"
+    >
+      +
+    </button>
+
+    <!-- Navegación inferior móvil -->
+    <nav class="bottom-nav mobile-only" aria-label="Navegación móvil">
+      <button type="button" class="bottom-nav-item active" data-view="catalogo">
+        <span class="nav-ico">🏷️</span>
+        <span>Catálogo</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-view="resumen">
+        <span class="nav-ico">📊</span>
+        <span>Resumen</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-view="datos">
+        <span class="nav-ico">📥</span>
+        <span>Importar</span>
+      </button>
+    </nav>
+
+    <!-- Modal Crear / Editar Producto -->
+    <dialog id="modal-producto" class="modal">
+      <form id="form-producto" method="dialog">
+        <div class="modal-header">
+          <h2 id="modal-titulo">Nuevo producto</h2>
+          <button type="button" id="btn-cerrar-modal" class="btn-close" aria-label="Cerrar">
+            &times;
+          </button>
+        </div>
+
+        <input type="hidden" id="producto-id" />
+
+        <div class="form-group">
+          <label for="producto-nombre">Nombre del producto *</label>
+          <input type="text" id="producto-nombre" required placeholder="Ej. Aceite vegetal 1L" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="producto-categoria">Categoría *</label>
+            <input
+              type="text"
+              id="producto-categoria"
+              list="categorias-sugeridas"
+              required
+              placeholder="Ej. Abarrotes"
+            />
+            <datalist id="categorias-sugeridas"></datalist>
+          </div>
+
+          <div class="form-group">
+            <label for="producto-unidad">Unidad *</label>
+            <input type="text" id="producto-unidad" required placeholder="Ej. Unidad, Kg, Lata" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="producto-costo">Precio de costo (S/) *</label>
+            <input
+              type="number"
+              id="producto-costo"
+              required
+              min="0"
+              step="0.01"
+              placeholder="0.00"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="producto-venta">Venta al público (S/) *</label>
+            <input
+              type="number"
+              id="producto-venta"
+              required
+              min="0"
+              step="0.01"
+              placeholder="0.00"
+            />
+          </div>
+        </div>
+
+        <div class="quick-margins">
+          <span class="help-text">Sugerir venta desde costo:</span>
+          <div class="margin-chips">
+            <button type="button" class="margin-chip" data-margin="15">+15%</button>
+            <button type="button" class="margin-chip" data-margin="25">+25%</button>
+            <button type="button" class="margin-chip" data-margin="35">+35%</button>
+            <button type="button" class="margin-chip" data-margin="50">+50%</button>
+          </div>
+        </div>
+
+        <div id="preview-ganancia" class="profit-preview">
+          Ganancia estimada: <strong>S/ 0.00 (0%)</strong>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-cancelar" class="btn btn-secondary">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Toast -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+    <script src="./app.js" defer></script>
+  </body>
 </html>
