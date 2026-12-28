@@ -4,16 +4,33 @@ Aplicación web estática (HTML, CSS y JavaScript) para consultar, filtrar y ges
 
 ## Características
 
-- **Búsqueda en tiempo real** por nombre, categoría o unidad.
-- **Filtro por categoría** y **ordenamiento** por nombre o precio.
-- **Gestión completa (CRUD)**: agrega, edita y elimina productos desde un modal sencillo.
-- **Persistencia local**: los cambios se guardan automáticamente en `localStorage` del navegador.
-- **Lista de ejemplo**: incluye productos precargados y opción para restaurarlos.
-- **Diseño responsivo**: se adapta a escritorio y móvil.
+- **Precio de costo y precio de venta al público**: registra ambos valores y calcula automáticamente la **ganancia** (`S/` y `%`).
+- **Modo noche (Dark Mode)**: alterna entre tema claro y oscuro, recordando tu preferencia en el navegador.
+- **Importación flexible**: agrega o reemplaza productos desde archivos **CSV**, **Excel (`.xlsx` / `.xls`)**, **TXT** o pegando directamente desde tus **notas** (acepta comas, punto y coma, tabulaciones de Excel o barras `|`).
+- **Exportación y plantilla CSV**: descarga tu lista actual o una plantilla de ejemplo en CSV.
+- **Búsqueda, filtros y ordenamiento**: filtra por texto o categoría y ordena por nombre, precio de venta, precio de costo o ganancia.
+- **Persistencia local**: los cambios se guardan automáticamente en `localStorage`.
+
+## Formato para importar (CSV / XLSX / Notas)
+
+Columnas recomendadas:
+
+```csv
+Producto,Categoría,Unidad,Precio Costo,Precio Venta
+Arroz extra Costeño,Abarrotes,Kg,3.80,4.80
+Leche evaporada Gloria 400g,Lácteos,Lata,3.40,4.20
+```
+
+Al pegar notas rápidas también puedes usar solo 3 columnas (`Nombre, Costo, Venta`), por ejemplo:
+
+```text
+Galleta soda, 0.80, 1.20
+Agua mineral 625ml; 1.20; 2.00
+```
 
 ## Uso local
 
-Solo abre `index.html` en tu navegador o levanta un servidor estático:
+Abre `index.html` en tu navegador o levanta un servidor estático:
 
 ```bash
 python3 -m http.server 8000

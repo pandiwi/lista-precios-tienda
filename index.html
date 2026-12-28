@@ -4,6 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lista de Precios - Mi Tienda</title>
+  <script>
+    (function () {
+      try {
+        const temaGuardado = localStorage.getItem("lista_precios_tema");
+        const prefiereOscuro = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (temaGuardado === "dark" || (!temaGuardado && prefiereOscuro)) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -11,9 +22,19 @@
     <div class="container header-content">
       <div>
         <h1>Lista de Precios</h1>
-        <p class="subtitle">Consulta, filtra y gestiona los precios de tu tienda</p>
+        <p class="subtitle">Controla precio de costo, venta al público y ganancias de tu tienda</p>
       </div>
-      <button id="btn-nuevo" class="btn btn-primary">+ Nuevo producto</button>
+      <div class="header-actions">
+        <button id="btn-tema" class="btn btn-secondary" type="button" aria-label="Cambiar modo noche">
+          🌙 Modo noche
+        </button>
+        <button id="btn-importar" class="btn btn-secondary" type="button">
+          📥 Importar
+        </button>
+        <button id="btn-nuevo" class="btn btn-primary" type="button">
+          + Nuevo producto
+        </button>
+      </div>
     </div>
   </header>
 
@@ -41,8 +62,11 @@
         <select id="ordenar">
           <option value="nombre-asc">Nombre (A - Z)</option>
           <option value="nombre-desc">Nombre (Z - A)</option>
-          <option value="precio-asc">Precio (menor a mayor)</option>
-          <option value="precio-desc">Precio (mayor a menor)</option>
+          <option value="venta-asc">Precio venta (menor a mayor)</option>
+          <option value="venta-desc">Precio venta (mayor a menor)</option>
+          <option value="costo-asc">Precio costo (menor a mayor)</option>
+          <option value="costo-desc">Precio costo (mayor a menor)</option>
+          <option value="ganancia-desc">Ganancia (mayor a menor)</option>
         </select>
       </div>
     </section>
@@ -57,8 +81,12 @@
         <strong id="stat-categorias">0</strong>
       </div>
       <div class="stat-card">
-        <span class="stat-label">Precio promedio</span>
-        <strong id="stat-promedio">S/ 0.00</strong>
+        <span class="stat-label">Venta promedio</span>
+        <strong id="stat-promedio-venta">S/ 0.00</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Ganancia promedio</span>
+        <strong id="stat-promedio-ganancia">S/ 0.00</strong>
       </div>
     </section>
 
@@ -69,7 +97,9 @@
             <th>Producto</th>
             <th>Categoría</th>
             <th>Unidad</th>
-            <th class="text-right">Precio (S/)</th>
+            <th class="text-right">Costo (S/)</th>
+            <th class="text-right">Venta público (S/)</th>
+            <th class="text-right">Ganancia</th>
             <th class="text-center">Acciones</th>
           </tr>
         </thead>
@@ -82,10 +112,15 @@
 
     <footer class="footer">
       <p>Los cambios se guardan automáticamente en este navegador.</p>
-      <button id="btn-restaurar" class="btn-link">Restaurar productos de ejemplo</button>
+      <div class="footer-actions">
+        <button id="btn-exportar-csv" class="btn-link" type="button">Exportar CSV</button>
+        <span class="footer-sep">·</span>
+        <button id="btn-restaurar" class="btn-link" type="button">Restaurar productos de ejemplo</button>
+      </div>
     </footer>
   </main>
 
+  <!-- Modal Crear / Editar Producto -->
   <dialog id="modal-producto" class="modal">
     <form id="form-producto" method="dialog">
       <div class="modal-header">
@@ -119,16 +154,34 @@
         </div>
       </div>
 
-      <div class="form-group">
-        <label for="producto-precio">Precio (S/) *</label>
-        <input
-          type="number"
-          id="producto-precio"
-          required
-          min="0"
-          step="0.01"
-          placeholder="0.00"
-        />
+      <div class="form-row">
+        <div class="form-group">
+          <label for="producto-costo">Precio de costo (S/) *</label>
+          <input
+            type="number"
+            id="producto-costo"
+            required
+            min="0"
+            step="0.01"
+            placeholder="0.00"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="producto-venta">Precio venta público (S/) *</label>
+          <input
+            type="number"
+            id="producto-venta"
+            required
+            min="0"
+            step="0.01"
+            placeholder="0.00"
+          />
+        </div>
+      </div>
+
+      <div id="preview-ganancia" class="profit-preview">
+        Ganancia estimada: <strong>S/ 0.00 (0%)</strong>
       </div>
 
       <div class="modal-actions">
@@ -138,6 +191,70 @@
     </form>
   </dialog>
 
-  <script src="app.js"></script>
+  <!-- Modal Importar CSV / XLSX / Notas -->
+  <dialog id="modal-importar" class="modal modal-wide">
+    <form id="form-importar" method="dialog">
+      <div class="modal-header">
+        <h2>Importar productos</h2>
+        <button type="button" id="btn-cerrar-importar" class="btn-close" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="archivo" role="tab" aria-selected="true">
+          Archivo (CSV / XLSX / TXT)
+        </button>
+        <button type="button" class="tab-btn" data-tab="notas" role="tab" aria-selected="false">
+          Pegar desde notas
+        </button>
+      </div>
+
+      <div id="tab-archivo" class="tab-panel">
+        <div class="form-group">
+          <label for="input-archivo">Selecciona un archivo .csv, .xlsx, .xls o .txt</label>
+          <input type="file" id="input-archivo" accept=".csv,.xlsx,.xls,.txt" />
+          <small class="help-text">
+            Columnas recomendadas: <code>Producto, Categoría, Unidad, Precio Costo, Precio Venta</code>.
+            <button type="button" id="btn-plantilla-csv" class="btn-link">Descargar plantilla CSV</button>
+          </small>
+        </div>
+      </div>
+
+      <div id="tab-notas" class="tab-panel hidden">
+        <div class="form-group">
+          <label for="input-notas">Pega tus notas (una línea por producto)</label>
+          <textarea
+            id="input-notas"
+            rows="6"
+            placeholder="Ejemplos válidos:&#10;Arroz extra, Abarrotes, Kg, 3.80, 4.80&#10;Leche Gloria; Lácteos; Lata; 3.40; 4.20&#10;Galleta soda, 0.80, 1.20"
+          ></textarea>
+          <small class="help-text">
+            Acepta separadores por coma (<code>,</code>), punto y coma (<code>;</code>), tabulación (Excel) o barra (<code>|</code>).
+            Formatos: <em>Nombre, Costo, Venta</em> o <em>Nombre, Categoría, Unidad, Costo, Venta</em>.
+          </small>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="modo-importar">¿Cómo deseas importar?</label>
+        <select id="modo-importar">
+          <option value="agregar">Agregar a la lista actual</option>
+          <option value="reemplazar">Reemplazar toda la lista actual</option>
+        </select>
+      </div>
+
+      <div id="import-preview" class="import-preview hidden"></div>
+      <div id="import-error" class="import-error hidden"></div>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-cancelar-importar" class="btn btn-secondary">Cancelar</button>
+        <button type="submit" id="btn-confirmar-importar" class="btn btn-primary" disabled>
+          Importar productos
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script src="app.js" defer></script>
 </body>
 </html>
