@@ -17,9 +17,9 @@
     <script>
       (function () {
         try {
-          const temaGuardado = localStorage.getItem("lista_precios_tema");
+          const temaGuardado = localStorage.getItem("lista_precios_tema") || "system";
           const prefiereOscuro = window.matchMedia("(prefers-color-scheme: dark)").matches;
-          if (temaGuardado === "dark" || (!temaGuardado && prefiereOscuro)) {
+          if (temaGuardado === "dark" || (temaGuardado === "system" && prefiereOscuro)) {
             document.documentElement.setAttribute("data-theme", "dark");
           }
         } catch (e) {}
@@ -33,9 +33,9 @@
       <div class="container header-inner">
         <div class="brand">
           <img src="./icon.svg" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
-          <div>
+          <div class="brand-text">
             <div class="brand-title-row">
-              <h1>PrecioTienda</h1>
+              <h1 id="header-store-name">PrecioTienda</h1>
               <span class="offline-pill">Offline</span>
             </div>
             <p class="subtitle">Precios, cuentita y ganancias</p>
@@ -58,6 +58,10 @@
           <button type="button" class="nav-pill" data-view="datos">
             <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             Importar
+          </button>
+          <button type="button" class="nav-pill" data-view="ajustes">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+            Ajustes
           </button>
         </nav>
 
@@ -83,7 +87,7 @@
     <main class="container app-main">
       <!-- VISTA 1: CATÁLOGO -->
       <section id="view-catalogo" class="view-section">
-        <div class="kpi-strip kpi-strip-3">
+        <div class="kpi-strip kpi-catalogo">
           <div class="kpi-card">
             <span class="kpi-label">Productos</span>
             <strong id="stat-total">0</strong>
@@ -92,7 +96,7 @@
             <span class="kpi-label">Categorías</span>
             <strong id="stat-categorias">0</strong>
           </div>
-          <button type="button" id="kpi-ir-lista" class="kpi-card kpi-card-action">
+          <button type="button" id="kpi-ir-lista" class="kpi-card kpi-card-action kpi-cuenta-card">
             <span class="kpi-label">Cuenta actual</span>
             <strong id="stat-cuenta-total" class="accent-value">S/ 0.00</strong>
           </button>
@@ -105,7 +109,7 @@
               <input
                 type="search"
                 id="busqueda"
-                placeholder="Buscar producto, categoría o unidad..."
+                placeholder="Buscar producto o categoría..."
                 autocomplete="off"
               />
             </div>
@@ -144,8 +148,8 @@
                 <th>Producto</th>
                 <th>Categoría</th>
                 <th>Unidad</th>
-                <th class="text-right">Costo (S/)</th>
-                <th class="text-right">Venta público (S/)</th>
+                <th class="text-right">Costo</th>
+                <th class="text-right">Venta público</th>
                 <th class="text-right">Ganancia</th>
                 <th class="text-center">Acciones</th>
               </tr>
@@ -174,7 +178,7 @@
               <svg class="ico ico-md" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
               Lista / Cuentita
             </h2>
-            <p class="subtitle">Registra lo que lleva el cliente y calcula el total al instante</p>
+            <p class="subtitle">Registra lo que lleva el cliente y calcula el total</p>
           </div>
           <button id="btn-limpiar-cuenta" type="button" class="btn btn-danger-outline">
             <svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
@@ -200,16 +204,16 @@
                   <input
                     type="search"
                     id="cuenta-buscar"
-                    placeholder="Escribe para buscar y tocar..."
+                    placeholder="Buscar producto..."
                     autocomplete="off"
                   />
                 </div>
               </div>
 
-              <div id="cuenta-sugerencias" class="quick-pick-list"></div>
+              <div id="cuenta-sugerencias" class="quick-pick-grid"></div>
 
               <details class="manual-item-box">
-                <summary>+ Agregar producto rápido (no está en el catálogo)</summary>
+                <summary>+ Producto rápido fuera del catálogo</summary>
                 <form id="form-item-manual" class="manual-item-form">
                   <input
                     type="text"
@@ -231,7 +235,7 @@
                     id="manual-precio"
                     min="0"
                     step="0.01"
-                    placeholder="Precio S/"
+                    placeholder="Precio"
                     required
                   />
                   <button type="submit" class="btn btn-primary">Agregar</button>
@@ -250,7 +254,7 @@
               <div id="cuenta-vacia" class="empty-inline">
                 <p>Todavía no agregas productos a la cuenta.</p>
                 <p class="help-text">
-                  Usa el buscador de arriba o toca <strong>+ Lista</strong> en cualquier producto del catálogo.
+                  Toca un producto arriba o pulsa <strong>+ Lista</strong> desde el catálogo.
                 </p>
               </div>
             </div>
@@ -277,7 +281,7 @@
               <hr class="divider" />
 
               <div class="vuelto-box">
-                <label for="cuenta-pago-con">Paga con (S/)</label>
+                <label for="cuenta-pago-con">Paga con (<span class="currency-symbol">S/</span>)</label>
                 <input
                   type="number"
                   id="cuenta-pago-con"
@@ -294,7 +298,7 @@
               <div class="action-stack">
                 <button id="btn-cuenta-whatsapp" type="button" class="btn btn-whatsapp btn-block">
                   <svg class="ico" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
-                  Enviar cuentita por WhatsApp
+                  Enviar por WhatsApp
                 </button>
                 <button id="btn-cuenta-copiar" type="button" class="btn btn-secondary btn-block">
                   <svg class="ico" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
@@ -326,7 +330,7 @@
             <strong id="res-categorias">0</strong>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Margen sano (≥15%)</span>
+            <span class="kpi-label" id="res-label-sanos">Margen sano (≥15%)</span>
             <strong id="res-sanos" class="profit-positive">0</strong>
           </div>
           <div class="kpi-card">
@@ -343,28 +347,24 @@
 
           <div class="panel-card">
             <h3>Alertas de margen</h3>
-            <p class="help-text">Productos con margen menor al 15% o con pérdida.</p>
+            <p class="help-text" id="res-alerta-desc">Productos con margen menor al 15% o con pérdida.</p>
             <div id="resumen-alertas" class="alert-list"></div>
           </div>
         </div>
       </section>
 
-      <!-- VISTA 4: IMPORTAR Y RESPALDO -->
+      <!-- VISTA 4: IMPORTAR -->
       <section id="view-datos" class="view-section hidden">
         <div class="section-head">
           <h2 class="title-with-ico">
             <svg class="ico ico-md" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            Importar y respaldo
+            Importar productos
           </h2>
-          <p class="subtitle">Carga productos desde Excel, CSV o notas, y guarda copias de seguridad</p>
+          <p class="subtitle">Agrega productos masivamente desde CSV, Excel o tus notas</p>
         </div>
 
         <div class="dashboard-grid">
           <div class="panel-card">
-            <h3 class="title-with-ico">
-              <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              Importar productos
-            </h3>
             <div class="tabs" role="tablist">
               <button
                 type="button"
@@ -373,7 +373,7 @@
                 role="tab"
                 aria-selected="true"
               >
-                Archivo (CSV / XLSX / TXT)
+                Archivo CSV / Excel
               </button>
               <button
                 type="button"
@@ -382,35 +382,31 @@
                 role="tab"
                 aria-selected="false"
               >
-                Pegar desde notas
+                Desde notas
               </button>
             </div>
 
             <form id="form-importar">
               <div id="tab-archivo" class="tab-panel">
                 <div class="form-group">
-                  <label for="input-archivo">Archivo .csv, .xlsx, .xls o .txt</label>
+                  <label for="input-archivo">Selecciona archivo (.csv, .xlsx, .xls, .txt)</label>
                   <input type="file" id="input-archivo" accept=".csv,.xlsx,.xls,.txt" />
                   <small class="help-text">
-                    Columnas: <code>Producto, Categoría, Unidad, Precio Costo, Precio Venta</code>.
-                    <button type="button" id="btn-plantilla-csv" class="btn-link">
-                      Descargar plantilla CSV
-                    </button>
+                    Columnas recomendadas: <code>Producto, Categoría, Unidad, Precio Costo, Precio Venta</code>
                   </small>
                 </div>
               </div>
 
               <div id="tab-notas" class="tab-panel hidden">
                 <div class="form-group">
-                  <label for="input-notas">Pega tus notas o filas de Excel / WhatsApp</label>
+                  <label for="input-notas">Pega tus notas o filas de Excel</label>
                   <textarea
                     id="input-notas"
                     rows="6"
                     placeholder="Ejemplos:&#10;Arroz extra, Abarrotes, Kg, 3.80, 4.80&#10;Leche Gloria; Lácteos; Lata; 3.40; 4.20&#10;Galleta soda, 0.80, 1.20"
                   ></textarea>
                   <small class="help-text">
-                    Acepta <code>,</code>, <code>;</code>, tabulación, <code>|</code> o <code> - </code>.
-                    Formatos: <em>Nombre, Costo, Venta</em> o <em>Nombre, Categoría, Unidad, Costo, Venta</em>.
+                    Acepta separadores <code>,</code>, <code>;</code>, <code>|</code> o tabulación. Formatos: <em>Nombre, Costo, Venta</em> o <em>Nombre, Categoría, Unidad, Costo, Venta</em>.
                   </small>
                 </div>
               </div>
@@ -438,19 +434,108 @@
           </div>
 
           <div class="panel-card">
-            <h3 class="title-with-ico">
-              <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Exportar y copia de seguridad
-            </h3>
+            <h3>Plantilla y exportación</h3>
             <p class="help-text">
-              Tus datos viven 100% en este dispositivo. Exporta tu catálogo en cualquier momento para compartirlo o migrarlo.
+              Descarga una plantilla lista para Excel o exporta tu catálogo actual para editarlo y volverlo a subir.
             </p>
 
             <div class="action-stack">
-              <button id="btn-exportar-csv" type="button" class="btn btn-secondary btn-block">
+              <button id="btn-plantilla-csv" type="button" class="btn btn-secondary btn-block">
                 <svg class="ico" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
-                Exportar a CSV (Excel)
+                Descargar plantilla CSV
               </button>
+              <button id="btn-exportar-csv" type="button" class="btn btn-secondary btn-block">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Exportar catálogo CSV
+              </button>
+              <button id="btn-copiar-lista" type="button" class="btn btn-whatsapp btn-block">
+                <svg class="ico" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                Copiar catálogo WhatsApp
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 5: AJUSTES -->
+      <section id="view-ajustes" class="view-section hidden">
+        <div class="section-head">
+          <h2 class="title-with-ico">
+            <svg class="ico ico-md" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+            Ajustes
+          </h2>
+          <p class="subtitle">Personaliza tu tienda, tema y copias de seguridad</p>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="panel-card">
+            <h3>Datos de la tienda</h3>
+            <form id="form-ajustes" class="settings-form">
+              <div class="form-group">
+                <label for="ajuste-nombre-tienda">Nombre de tu tienda</label>
+                <input
+                  type="text"
+                  id="ajuste-nombre-tienda"
+                  placeholder="Ej. Bodega Mi Tienda"
+                  maxlength="40"
+                />
+                <small class="help-text">Aparece en el encabezado y al compartir precios o cuentitas por WhatsApp.</small>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="ajuste-moneda">Moneda</label>
+                  <select id="ajuste-moneda">
+                    <option value="S/">Soles (S/)</option>
+                    <option value="$">Dólares ($)</option>
+                    <option value="€">Euros (€)</option>
+                    <option value="MX$">Pesos MX (MX$)</option>
+                    <option value="COP">Pesos CO (COP)</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="ajuste-margen-alerta">Alerta margen mínimo (%)</label>
+                  <input
+                    type="number"
+                    id="ajuste-margen-alerta"
+                    min="0"
+                    max="200"
+                    step="1"
+                    value="15"
+                  />
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-block">Guardar ajustes</button>
+            </form>
+
+            <hr class="divider" />
+
+            <h3>Apariencia</h3>
+            <div class="theme-segmented" role="group" aria-label="Selector de tema">
+              <button type="button" class="theme-opt" data-theme-choice="light">
+                <svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                Claro
+              </button>
+              <button type="button" class="theme-opt" data-theme-choice="dark">
+                <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                Oscuro
+              </button>
+              <button type="button" class="theme-opt" data-theme-choice="system">
+                <svg class="ico ico-sm" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+                Auto
+              </button>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h3>Copia de seguridad</h3>
+            <p class="help-text">
+              Tus datos se guardan 100% en este dispositivo sin servidores externos. Descarga un respaldo JSON para mover tus precios a otro equipo.
+            </p>
+
+            <div class="action-stack">
               <button id="btn-exportar-json" type="button" class="btn btn-secondary btn-block">
                 <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 Descargar respaldo JSON
@@ -460,26 +545,31 @@
                 Restaurar respaldo JSON
                 <input type="file" id="input-respaldo-json" accept=".json" class="hidden" />
               </label>
-              <button id="btn-copiar-lista" type="button" class="btn btn-whatsapp btn-block">
-                <svg class="ico" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-                Copiar catálogo público para WhatsApp
-              </button>
             </div>
 
             <hr class="divider" />
 
-            <div class="danger-zone">
-              <p class="help-text">Restablecer catálogo de demostración:</p>
-              <button id="btn-restaurar" type="button" class="btn btn-danger-outline btn-block">
+            <h3>Mantenimiento</h3>
+            <div class="action-stack">
+              <button id="btn-restaurar" type="button" class="btn btn-secondary btn-block">
                 Restaurar productos de ejemplo
               </button>
+              <button id="btn-vaciar-catalogo" type="button" class="btn btn-danger-outline btn-block">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                Vaciar todo el catálogo
+              </button>
+            </div>
+
+            <div class="app-info-box">
+              <span>PrecioTienda PWA · 100% Offline</span>
+              <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- FAB móvil -->
+    <!-- FAB móvil (solo visible en Catálogo) -->
     <button
       id="btn-fab-nuevo"
       class="fab mobile-only"
@@ -489,7 +579,7 @@
       <svg class="ico ico-md" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
     </button>
 
-    <!-- Navegación inferior móvil (4 pestañas con íconos SVG limpios) -->
+    <!-- Navegación inferior móvil (5 pestañas limpias) -->
     <nav class="bottom-nav mobile-only" aria-label="Navegación móvil">
       <button type="button" class="bottom-nav-item active" data-view="catalogo">
         <svg class="ico nav-svg" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>
@@ -509,6 +599,10 @@
       <button type="button" class="bottom-nav-item" data-view="datos">
         <svg class="ico nav-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         <span>Importar</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-view="ajustes">
+        <svg class="ico nav-svg" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Ajustes</span>
       </button>
     </nav>
 
@@ -550,7 +644,7 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label for="producto-costo">Precio de costo (S/) *</label>
+            <label for="producto-costo">Precio de costo (<span class="currency-symbol">S/</span>) *</label>
             <input
               type="number"
               id="producto-costo"
@@ -562,7 +656,7 @@
           </div>
 
           <div class="form-group">
-            <label for="producto-venta">Venta al público (S/) *</label>
+            <label for="producto-venta">Venta al público (<span class="currency-symbol">S/</span>) *</label>
             <input
               type="number"
               id="producto-venta"
@@ -595,7 +689,7 @@
       </form>
     </dialog>
 
-    <!-- Toast -->
+    <!-- Toast (arriba, sin tapar controles inferiores) -->
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>

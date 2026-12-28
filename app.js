@@ -1,6 +1,13 @@
 const STORAGE_KEY = "lista_precios_tienda_v1";
 const CUENTA_KEY = "lista_precios_cuenta_v1";
+const SETTINGS_KEY = "lista_precios_ajustes_v1";
 const THEME_KEY = "lista_precios_tema";
+
+const DEFAULT_SETTINGS = {
+  nombreTienda: "PrecioTienda",
+  moneda: "S/",
+  margenAlerta: 15
+};
 
 const SVG_PLUS =
   '<svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
@@ -24,6 +31,7 @@ const PRODUCTOS_EJEMPLO = [
   { id: "10", nombre: "Jabón líquido para platos 500ml", categoria: "Limpieza", unidad: "Botella", precioCosto: 4.10, precioVenta: 5.50 }
 ];
 
+let ajustes = cargarAjustes();
 let productos = cargarProductos();
 let cuenta = cargarCuenta();
 let categoriaSeleccionada = "todas";
@@ -37,15 +45,19 @@ const elViews = {
   catalogo: document.getElementById("view-catalogo"),
   lista: document.getElementById("view-lista"),
   resumen: document.getElementById("view-resumen"),
-  datos: document.getElementById("view-datos")
+  datos: document.getElementById("view-datos"),
+  ajustes: document.getElementById("view-ajustes")
 };
 const elBadgeDesktop = document.getElementById("badge-lista-desktop");
 const elBadgeMobile = document.getElementById("badge-lista-mobile");
+const elFabNuevo = document.getElementById("btn-fab-nuevo");
 
 // Header y tema
+const elHeaderStoreName = document.getElementById("header-store-name");
 const elBtnTema = document.getElementById("btn-tema");
 const elIcoLuna = document.getElementById("ico-luna");
 const elIcoSol = document.getElementById("ico-sol");
+const elThemeOpts = document.querySelectorAll("[data-theme-choice]");
 
 // Catálogo
 const elBusqueda = document.getElementById("busqueda");
@@ -79,9 +91,18 @@ const elManualPrecio = document.getElementById("manual-precio");
 const elResTotal = document.getElementById("res-total");
 const elResCategorias = document.getElementById("res-categorias");
 const elResSanos = document.getElementById("res-sanos");
+const elResLabelSanos = document.getElementById("res-label-sanos");
+const elResAlertaDesc = document.getElementById("res-alerta-desc");
 const elResAlertasCount = document.getElementById("res-alertas-count");
 const elResumenCategoriasLista = document.getElementById("resumen-categorias-lista");
 const elResumenAlertas = document.getElementById("resumen-alertas");
+
+// Ajustes
+const elFormAjustes = document.getElementById("form-ajustes");
+const elAjusteNombre = document.getElementById("ajuste-nombre-tienda");
+const elAjusteMoneda = document.getElementById("ajuste-moneda");
+const elAjusteMargen = document.getElementById("ajuste-margen-alerta");
+const elAjusteConteoInfo = document.getElementById("ajuste-conteo-info");
 
 // Modal producto
 const elModal = document.getElementById("modal-producto");
@@ -119,7 +140,7 @@ function mostrarToast(mensaje) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     elToast.classList.add("hidden");
-  }, 2600);
+  }, 2400);
 }
 
 function generarId() {
@@ -129,6 +150,68 @@ function generarId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+// --- Ajustes ---
+function cargarAjustes() {
+  try {
+    const guardado = localStorage.getItem(SETTINGS_KEY);
+    if (guardado) {
+      const parsed = JSON.parse(guardado);
+      return {
+        nombreTienda: String(parsed.nombreTienda || DEFAULT_SETTINGS.nombreTienda).trim() || DEFAULT_SETTINGS.nombreTienda,
+        moneda: String(parsed.moneda || DEFAULT_SETTINGS.moneda).trim() || DEFAULT_SETTINGS.moneda,
+        margenAlerta:
+          Number.isFinite(Number(parsed.margenAlerta)) && Number(parsed.margenAlerta) >= 0
+            ? Number(parsed.margenAlerta)
+            : DEFAULT_SETTINGS.margenAlerta
+      };
+    }
+  } catch (err) {
+    console.error("Error al leer ajustes:", err);
+  }
+  return { ...DEFAULT_SETTINGS };
+}
+
+function guardarAjustesStorage() {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(ajustes));
+  } catch (err) {
+    console.error("Error al guardar ajustes:", err);
+  }
+}
+
+function aplicarAjustesUI() {
+  elHeaderStoreName.textContent = ajustes.nombreTienda;
+  document.title = `${ajustes.nombreTienda} — Lista de Precios Offline`;
+  document.querySelectorAll(".currency-symbol").forEach((el) => {
+    el.textContent = ajustes.moneda;
+  });
+  elResLabelSanos.textContent = `Margen sano (≥${ajustes.margenAlerta}%)`;
+  elResAlertaDesc.textContent = `Productos con margen menor al ${ajustes.margenAlerta}% o con pérdida.`;
+  elAjusteNombre.value = ajustes.nombreTienda;
+  elAjusteMoneda.value = ajustes.moneda;
+  elAjusteMargen.value = String(ajustes.margenAlerta);
+  elAjusteConteoInfo.textContent = `${productos.length} ${productos.length === 1 ? "producto" : "productos"}`;
+}
+
+function guardarAjustesFormulario(event) {
+  event.preventDefault();
+  const nombre = elAjusteNombre.value.trim() || DEFAULT_SETTINGS.nombreTienda;
+  const moneda = elAjusteMoneda.value || DEFAULT_SETTINGS.moneda;
+  const margen = parseFloat(elAjusteMargen.value);
+
+  ajustes = {
+    nombreTienda: nombre,
+    moneda,
+    margenAlerta: Number.isFinite(margen) && margen >= 0 ? margen : DEFAULT_SETTINGS.margenAlerta
+  };
+
+  guardarAjustesStorage();
+  aplicarAjustesUI();
+  renderizarTodo();
+  mostrarToast("Ajustes guardados");
+}
+
+// --- Productos y Cuenta ---
 function normalizarProducto(item) {
   const precioVenta = Number(
     item.precioVenta !== undefined ? item.precioVenta : item.precio ?? 0
@@ -205,26 +288,41 @@ function guardarCuenta() {
 }
 
 // --- Tema ---
-function actualizarBotonTema() {
-  const esOscuro = document.documentElement.getAttribute("data-theme") === "dark";
-  elIcoLuna.classList.toggle("hidden", esOscuro);
-  elIcoSol.classList.toggle("hidden", !esOscuro);
-  elBtnTema.title = esOscuro ? "Cambiar a modo día" : "Cambiar a modo noche";
-  elBtnTema.setAttribute("aria-pressed", String(esOscuro));
+function obtenerPreferenciaTema() {
+  try {
+    return localStorage.getItem(THEME_KEY) || "system";
+  } catch (e) {
+    return "system";
+  }
 }
 
-function alternarTema() {
-  const esOscuro = document.documentElement.getAttribute("data-theme") === "dark";
-  const nuevoTema = esOscuro ? "light" : "dark";
-  if (nuevoTema === "dark") {
+function aplicarTema(preferencia) {
+  const prefiereOscuro = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const esOscuro = preferencia === "dark" || (preferencia === "system" && prefiereOscuro);
+
+  if (esOscuro) {
     document.documentElement.setAttribute("data-theme", "dark");
   } else {
     document.documentElement.removeAttribute("data-theme");
   }
+
   try {
-    localStorage.setItem(THEME_KEY, nuevoTema);
+    localStorage.setItem(THEME_KEY, preferencia);
   } catch (err) {}
-  actualizarBotonTema();
+
+  elIcoLuna.classList.toggle("hidden", esOscuro);
+  elIcoSol.classList.toggle("hidden", !esOscuro);
+  elBtnTema.title = esOscuro ? "Cambiar a modo día" : "Cambiar a modo noche";
+  elBtnTema.setAttribute("aria-pressed", String(esOscuro));
+
+  elThemeOpts.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.themeChoice === preferencia);
+  });
+}
+
+function alternarTema() {
+  const esOscuro = document.documentElement.getAttribute("data-theme") === "dark";
+  aplicarTema(esOscuro ? "light" : "dark");
 }
 
 // --- Navegación ---
@@ -240,16 +338,21 @@ function cambiarVista(nombreVista) {
     btn.classList.toggle("active", btn.dataset.view === nombreVista);
   });
 
+  // Mostrar el botón flotante "+" solo en la vista Catálogo
+  elFabNuevo.classList.toggle("hidden", nombreVista !== "catalogo");
+
   if (nombreVista === "resumen") {
     renderizarResumen();
   } else if (nombreVista === "lista") {
     renderizarListaCuenta();
+  } else if (nombreVista === "ajustes") {
+    aplicarAjustesUI();
   }
 }
 
 // --- Utilidades de precios ---
 function formatearPrecio(valor) {
-  return `S/ ${Number(valor || 0).toFixed(2)}`;
+  return `${ajustes.moneda} ${Number(valor || 0).toFixed(2)}`;
 }
 
 function formatearCantidad(valor) {
@@ -641,7 +744,7 @@ function actualizarVuelto() {
   const pagoCon = parseFloat(elCuentaPagoCon.value);
 
   if (Number.isNaN(pagoCon) || pagoCon <= 0) {
-    elCuentaVuelto.textContent = "S/ 0.00";
+    elCuentaVuelto.textContent = formatearPrecio(0);
     elCuentaVuelto.className = "";
     return;
   }
@@ -665,14 +768,17 @@ function renderizarSugerenciasCuenta() {
         p.nombre.toLowerCase().includes(q) ||
         p.categoria.toLowerCase().includes(q)
     )
-    .slice(0, 8);
+    .slice(0, 6);
 
   elCuentaSugerencias.innerHTML = "";
   coincidencias.forEach((prod) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "quick-pick-btn";
-    btn.innerHTML = `${SVG_PLUS}<span>${prod.nombre}</span><span class="quick-pick-price">${formatearPrecio(prod.precioVenta)}</span>`;
+    btn.innerHTML = `
+      <span class="quick-pick-left">${SVG_PLUS}<span class="quick-pick-name">${prod.nombre}</span></span>
+      <span class="quick-pick-price">${formatearPrecio(prod.precioVenta)}</span>
+    `;
     btn.addEventListener("click", () => {
       agregarProductoACuenta(prod);
       elCuentaBuscar.value = "";
@@ -776,9 +882,10 @@ function renderizarListaCuenta() {
 
 function construirTextoCuentita() {
   const { totalVenta } = calcularTotalesCuenta();
+  const prefijo = ajustes.nombreTienda ? `*${ajustes.nombreTienda}* — ` : "";
   const encabezado = cuenta.cliente.trim()
-    ? `*Cuenta — ${cuenta.cliente.trim()}*`
-    : "*Cuenta de compra*";
+    ? `${prefijo}Cuenta de *${cuenta.cliente.trim()}*`
+    : `${prefijo}Cuenta de compra`;
 
   const lineas = cuenta.items.map((it) => {
     const sub = it.precioVenta * it.cantidad;
@@ -815,10 +922,11 @@ async function copiarCuenta() {
 function renderizarResumen() {
   const categorias = obtenerCategoriasUnicas();
   const total = productos.length;
+  const umbral = ajustes.margenAlerta;
 
   const alertas = productos
     .map((p) => ({ p, ...calcularGanancia(p) }))
-    .filter(({ ganancia, porcentaje }) => ganancia <= 0 || (porcentaje !== null && porcentaje < 15))
+    .filter(({ ganancia, porcentaje }) => ganancia <= 0 || (porcentaje !== null && porcentaje < umbral))
     .sort((a, b) => (a.porcentaje ?? -999) - (b.porcentaje ?? -999));
 
   const sanos = total - alertas.length;
@@ -858,8 +966,7 @@ function renderizarResumen() {
 
   elResumenAlertas.innerHTML = "";
   if (alertas.length === 0) {
-    elResumenAlertas.innerHTML =
-      '<div class="import-preview">Todos tus productos tienen un margen saludable (15% o más).</div>';
+    elResumenAlertas.innerHTML = `<div class="import-preview">Todos tus productos tienen un margen saludable (${umbral}% o más).</div>`;
   } else {
     alertas.forEach(({ p, ganancia, porcentaje }) => {
       const div = document.createElement("div");
@@ -878,6 +985,7 @@ function renderizarResumen() {
 }
 
 function renderizarTodo() {
+  aplicarAjustesUI();
   renderizarCatalogo();
   if (vistaActual === "resumen") renderizarResumen();
   if (vistaActual === "lista") renderizarListaCuenta();
@@ -984,12 +1092,27 @@ function restaurarEjemplos() {
   mostrarToast("Lista de ejemplo restaurada");
 }
 
+function vaciarCatalogo() {
+  if (productos.length === 0) {
+    mostrarToast("El catálogo ya está vacío");
+    return;
+  }
+  if (!confirm("¿Eliminar TODOS los productos del catálogo? Esta acción no se puede deshacer.")) {
+    return;
+  }
+  productos = [];
+  guardarProductos();
+  renderizarTodo();
+  mostrarToast("Catálogo vaciado");
+}
+
 // --- WhatsApp Catálogo Público ---
 function construirTextoListaPublica(lista) {
+  const nombre = ajustes.nombreTienda ? `${ajustes.nombreTienda} — ` : "";
   const titulo =
     categoriaSeleccionada === "todas"
-      ? "*Lista de Precios*"
-      : `*Lista de Precios — ${categoriaSeleccionada}*`;
+      ? `*${nombre}Lista de Precios*`
+      : `*${nombre}Lista de Precios (${categoriaSeleccionada})*`;
 
   const lineas = lista.map(
     (p) => `• ${p.nombre} (${p.unidad}): *${formatearPrecio(p.precioVenta)}*`
@@ -1411,8 +1534,9 @@ function descargarPlantillaCSV() {
 function exportarJSON() {
   const respaldo = {
     app: "PrecioTienda",
-    version: 1,
+    version: 2,
     fecha: new Date().toISOString(),
+    ajustes,
     productos
   };
   descargarArchivo(
@@ -1442,6 +1566,17 @@ async function restaurarRespaldoJSON(event) {
     }
     if (!confirm(`¿Restaurar ${normalizados.length} producto(s) desde este respaldo?`)) return;
     productos = normalizados;
+    if (data.ajustes && typeof data.ajustes === "object") {
+      ajustes = {
+        nombreTienda: String(data.ajustes.nombreTienda || ajustes.nombreTienda).trim() || DEFAULT_SETTINGS.nombreTienda,
+        moneda: String(data.ajustes.moneda || ajustes.moneda).trim() || DEFAULT_SETTINGS.moneda,
+        margenAlerta:
+          Number.isFinite(Number(data.ajustes.margenAlerta))
+            ? Number(data.ajustes.margenAlerta)
+            : ajustes.margenAlerta
+      };
+      guardarAjustesStorage();
+    }
     guardarProductos();
     renderizarTodo();
     cambiarVista("catalogo");
@@ -1456,13 +1591,20 @@ async function restaurarRespaldoJSON(event) {
 
 // --- Eventos ---
 elBtnTema.addEventListener("click", alternarTema);
+elThemeOpts.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    aplicarTema(btn.dataset.themeChoice);
+    mostrarToast("Tema actualizado");
+  });
+});
+
 elNavBtns.forEach((btn) => {
   btn.addEventListener("click", () => cambiarVista(btn.dataset.view));
 });
 document.getElementById("kpi-ir-lista").addEventListener("click", () => cambiarVista("lista"));
 
 document.getElementById("btn-nuevo").addEventListener("click", abrirModalNuevo);
-document.getElementById("btn-fab-nuevo").addEventListener("click", abrirModalNuevo);
+elFabNuevo.addEventListener("click", abrirModalNuevo);
 document.getElementById("btn-cerrar-modal").addEventListener("click", () => elModal.close());
 document.getElementById("btn-cancelar").addEventListener("click", () => elModal.close());
 elInputCosto.addEventListener("input", actualizarPreviewGanancia);
@@ -1492,13 +1634,15 @@ document.getElementById("btn-limpiar-cuenta").addEventListener("click", limpiarC
 document.getElementById("btn-cuenta-whatsapp").addEventListener("click", compartirCuentaWhatsApp);
 document.getElementById("btn-cuenta-copiar").addEventListener("click", copiarCuenta);
 
-// Eventos Compartir / Importar / Respaldo
+// Eventos Ajustes, Compartir, Importar y Respaldo
+elFormAjustes.addEventListener("submit", guardarAjustesFormulario);
 document.getElementById("btn-whatsapp-lista").addEventListener("click", compartirListaWhatsApp);
 document.getElementById("btn-copiar-lista").addEventListener("click", copiarListaPublica);
 document.getElementById("btn-plantilla-csv").addEventListener("click", descargarPlantillaCSV);
 document.getElementById("btn-exportar-csv").addEventListener("click", exportarCSV);
 document.getElementById("btn-exportar-json").addEventListener("click", exportarJSON);
 document.getElementById("btn-restaurar").addEventListener("click", restaurarEjemplos);
+document.getElementById("btn-vaciar-catalogo").addEventListener("click", vaciarCatalogo);
 elInputRespaldoJson.addEventListener("change", restaurarRespaldoJSON);
 
 elInputArchivo.addEventListener("change", manejarArchivoImportar);
@@ -1517,5 +1661,5 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-actualizarBotonTema();
+aplicarTema(obtenerPreferenciaTema());
 renderizarTodo();
