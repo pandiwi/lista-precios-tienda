@@ -1,5 +1,15 @@
 const STORAGE_KEY = "lista_precios_tienda_v1";
+const CUENTA_KEY = "lista_precios_cuenta_v1";
 const THEME_KEY = "lista_precios_tema";
+
+const SVG_PLUS =
+  '<svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+const SVG_EDIT =
+  '<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
+const SVG_TRASH =
+  '<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>';
+const SVG_MSG =
+  '<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>';
 
 const PRODUCTOS_EJEMPLO = [
   { id: "1", nombre: "Arroz extra Costeño", categoria: "Abarrotes", unidad: "Kg", precioCosto: 3.80, precioVenta: 4.80 },
@@ -15,6 +25,7 @@ const PRODUCTOS_EJEMPLO = [
 ];
 
 let productos = cargarProductos();
+let cuenta = cargarCuenta();
 let categoriaSeleccionada = "todas";
 let vistaActual = "catalogo";
 let productosPendientesImportar = [];
@@ -24,30 +35,51 @@ let toastTimer = null;
 const elNavBtns = document.querySelectorAll("[data-view]");
 const elViews = {
   catalogo: document.getElementById("view-catalogo"),
+  lista: document.getElementById("view-lista"),
   resumen: document.getElementById("view-resumen"),
   datos: document.getElementById("view-datos")
 };
+const elBadgeDesktop = document.getElementById("badge-lista-desktop");
+const elBadgeMobile = document.getElementById("badge-lista-mobile");
 
-// Header y controles catálogo
+// Header y tema
 const elBtnTema = document.getElementById("btn-tema");
+const elIcoLuna = document.getElementById("ico-luna");
+const elIcoSol = document.getElementById("ico-sol");
+
+// Catálogo
 const elBusqueda = document.getElementById("busqueda");
 const elOrdenar = document.getElementById("ordenar");
 const elChipsCategorias = document.getElementById("chips-categorias");
 const elListaTabla = document.getElementById("lista-productos");
 const elListaCards = document.getElementById("lista-cards");
 const elSinResultados = document.getElementById("sin-resultados");
-
-// KPIs catálogo
 const elStatTotal = document.getElementById("stat-total");
-const elStatPromedioVenta = document.getElementById("stat-promedio-venta");
-const elStatPromedioGanancia = document.getElementById("stat-promedio-ganancia");
-const elStatMargenPromedio = document.getElementById("stat-margen-promedio");
+const elStatCategorias = document.getElementById("stat-categorias");
+const elStatCuentaTotal = document.getElementById("stat-cuenta-total");
+
+// Lista / Cuentita
+const elCuentaCliente = document.getElementById("cuenta-cliente");
+const elCuentaBuscar = document.getElementById("cuenta-buscar");
+const elCuentaSugerencias = document.getElementById("cuenta-sugerencias");
+const elCuentaItems = document.getElementById("cuenta-items");
+const elCuentaVacia = document.getElementById("cuenta-vacia");
+const elCuentaContadorItems = document.getElementById("cuenta-contador-items");
+const elCuentaTotalCobrar = document.getElementById("cuenta-total-cobrar");
+const elCuentaTotalUnidades = document.getElementById("cuenta-total-unidades");
+const elCuentaTotalGanancia = document.getElementById("cuenta-total-ganancia");
+const elCuentaPagoCon = document.getElementById("cuenta-pago-con");
+const elCuentaVuelto = document.getElementById("cuenta-vuelto");
+const elFormItemManual = document.getElementById("form-item-manual");
+const elManualNombre = document.getElementById("manual-nombre");
+const elManualCantidad = document.getElementById("manual-cantidad");
+const elManualPrecio = document.getElementById("manual-precio");
 
 // Resumen
 const elResTotal = document.getElementById("res-total");
 const elResCategorias = document.getElementById("res-categorias");
-const elResCostoProm = document.getElementById("res-costo-prom");
-const elResMargenGlobal = document.getElementById("res-margen-global");
+const elResSanos = document.getElementById("res-sanos");
+const elResAlertasCount = document.getElementById("res-alertas-count");
 const elResumenCategoriasLista = document.getElementById("resumen-categorias-lista");
 const elResumenAlertas = document.getElementById("resumen-alertas");
 
@@ -87,7 +119,7 @@ function mostrarToast(mensaje) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     elToast.classList.add("hidden");
-  }, 2800);
+  }, 2600);
 }
 
 function generarId() {
@@ -132,14 +164,51 @@ function guardarProductos() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(productos));
   } catch (err) {
-    console.error("Error al guardar en localStorage:", err);
+    console.error("Error al guardar productos:", err);
   }
 }
 
-// --- Tema (Modo noche) ---
+function cargarCuenta() {
+  try {
+    const guardado = localStorage.getItem(CUENTA_KEY);
+    if (guardado) {
+      const parsed = JSON.parse(guardado);
+      if (parsed && Array.isArray(parsed.items)) {
+        return {
+          cliente: String(parsed.cliente || ""),
+          items: parsed.items
+            .map((it) => ({
+              id: String(it.id || generarId()),
+              productoId: it.productoId ? String(it.productoId) : null,
+              nombre: String(it.nombre || "").trim(),
+              unidad: String(it.unidad || "Unidad").trim(),
+              precioCosto: Number(it.precioCosto) || 0,
+              precioVenta: Number(it.precioVenta) || 0,
+              cantidad: Number(it.cantidad) > 0 ? Number(it.cantidad) : 1
+            }))
+            .filter((it) => it.nombre)
+        };
+      }
+    }
+  } catch (err) {
+    console.error("Error al leer cuenta:", err);
+  }
+  return { cliente: "", items: [] };
+}
+
+function guardarCuenta() {
+  try {
+    localStorage.setItem(CUENTA_KEY, JSON.stringify(cuenta));
+  } catch (err) {
+    console.error("Error al guardar cuenta:", err);
+  }
+}
+
+// --- Tema ---
 function actualizarBotonTema() {
   const esOscuro = document.documentElement.getAttribute("data-theme") === "dark";
-  elBtnTema.textContent = esOscuro ? "☀️" : "🌙";
+  elIcoLuna.classList.toggle("hidden", esOscuro);
+  elIcoSol.classList.toggle("hidden", !esOscuro);
   elBtnTema.title = esOscuro ? "Cambiar a modo día" : "Cambiar a modo noche";
   elBtnTema.setAttribute("aria-pressed", String(esOscuro));
 }
@@ -158,7 +227,7 @@ function alternarTema() {
   actualizarBotonTema();
 }
 
-// --- Navegación de vistas ---
+// --- Navegación ---
 function cambiarVista(nombreVista) {
   if (!elViews[nombreVista]) return;
   vistaActual = nombreVista;
@@ -173,12 +242,19 @@ function cambiarVista(nombreVista) {
 
   if (nombreVista === "resumen") {
     renderizarResumen();
+  } else if (nombreVista === "lista") {
+    renderizarListaCuenta();
   }
 }
 
 // --- Utilidades de precios ---
 function formatearPrecio(valor) {
   return `S/ ${Number(valor || 0).toFixed(2)}`;
+}
+
+function formatearCantidad(valor) {
+  const num = Number(valor || 0);
+  return Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, "");
 }
 
 function calcularGanancia(producto) {
@@ -209,6 +285,33 @@ function obtenerCategoriasUnicas() {
   );
 }
 
+function calcularTotalesCuenta() {
+  const totalVenta = cuenta.items.reduce((acc, it) => acc + it.precioVenta * it.cantidad, 0);
+  const totalCosto = cuenta.items.reduce((acc, it) => acc + it.precioCosto * it.cantidad, 0);
+  const totalUnidades = cuenta.items.reduce((acc, it) => acc + it.cantidad, 0);
+  return {
+    totalVenta,
+    totalGanancia: totalVenta - totalCosto,
+    totalUnidades,
+    cantidadLineas: cuenta.items.length
+  };
+}
+
+function actualizarBadgesCuenta() {
+  const { totalVenta, cantidadLineas } = calcularTotalesCuenta();
+  elStatCuentaTotal.textContent = formatearPrecio(totalVenta);
+
+  [elBadgeDesktop, elBadgeMobile].forEach((badge) => {
+    if (cantidadLineas > 0) {
+      badge.textContent = String(cantidadLineas);
+      badge.classList.remove("hidden");
+    } else {
+      badge.classList.add("hidden");
+    }
+  });
+}
+
+// --- Vista Catálogo ---
 function renderizarChipsCategorias() {
   const categorias = obtenerCategoriasUnicas();
   if (categoriaSeleccionada !== "todas" && !categorias.includes(categoriaSeleccionada)) {
@@ -276,6 +379,11 @@ function obtenerProductosFiltrados() {
   return filtrados;
 }
 
+function cantidadEnCuentaDeProducto(productoId) {
+  const encontrado = cuenta.items.find((it) => it.productoId === productoId);
+  return encontrado ? encontrado.cantidad : 0;
+}
+
 function renderizarCatalogo() {
   renderizarChipsCategorias();
   const filtrados = obtenerProductosFiltrados();
@@ -290,6 +398,9 @@ function renderizarCatalogo() {
 
     filtrados.forEach((producto) => {
       const infoGanancia = formatearGanancia(producto);
+      const cantEnCuenta = cantidadEnCuentaDeProducto(producto.id);
+      const etiquetaLista =
+        cantEnCuenta > 0 ? `Lista (${formatearCantidad(cantEnCuenta)})` : "Lista";
 
       // Fila escritorio
       const tr = document.createElement("tr");
@@ -320,21 +431,34 @@ function renderizarCatalogo() {
 
       const tdAcciones = document.createElement("td");
       tdAcciones.className = "text-center";
+      const wrapAcc = document.createElement("div");
+      wrapAcc.className = "actions-inline";
+
+      const btnAgregarLista = document.createElement("button");
+      btnAgregarLista.type = "button";
+      btnAgregarLista.className = "btn-icon add-lista";
+      btnAgregarLista.innerHTML = `${SVG_PLUS}<span>${etiquetaLista}</span>`;
+      btnAgregarLista.title = "Agregar a la cuentita";
+      btnAgregarLista.addEventListener("click", () => agregarProductoACuenta(producto));
 
       const btnEditar = document.createElement("button");
       btnEditar.type = "button";
       btnEditar.className = "btn-icon";
-      btnEditar.textContent = "Editar";
+      btnEditar.innerHTML = SVG_EDIT;
+      btnEditar.title = "Editar";
+      btnEditar.setAttribute("aria-label", `Editar ${producto.nombre}`);
       btnEditar.addEventListener("click", () => abrirModalEditar(producto));
 
       const btnEliminar = document.createElement("button");
       btnEliminar.type = "button";
       btnEliminar.className = "btn-icon delete";
-      btnEliminar.textContent = "Eliminar";
+      btnEliminar.innerHTML = SVG_TRASH;
+      btnEliminar.title = "Eliminar";
+      btnEliminar.setAttribute("aria-label", `Eliminar ${producto.nombre}`);
       btnEliminar.addEventListener("click", () => eliminarProducto(producto.id, producto.nombre));
 
-      tdAcciones.appendChild(btnEditar);
-      tdAcciones.appendChild(btnEliminar);
+      wrapAcc.append(btnAgregarLista, btnEditar, btnEliminar);
+      tdAcciones.appendChild(wrapAcc);
 
       tr.append(tdNombre, tdCategoria, tdUnidad, tdCosto, tdVenta, tdGanancia, tdAcciones);
       elListaTabla.appendChild(tr);
@@ -360,7 +484,6 @@ function renderizarCatalogo() {
       unidadMob.textContent = `· ${producto.unidad}`;
       meta.append(badgeMob, unidadMob);
       info.append(title, meta);
-
       top.appendChild(info);
 
       const prices = document.createElement("div");
@@ -383,60 +506,328 @@ function renderizarCatalogo() {
       const actions = document.createElement("div");
       actions.className = "product-card-actions";
 
+      const btnAddMob = document.createElement("button");
+      btnAddMob.type = "button";
+      btnAddMob.className = "btn-icon add-lista";
+      btnAddMob.innerHTML = `${SVG_PLUS}<span>${etiquetaLista}</span>`;
+      btnAddMob.addEventListener("click", () => agregarProductoACuenta(producto));
+
+      const rightMob = document.createElement("div");
+      rightMob.className = "product-card-actions-right";
+
       const btnWaMob = document.createElement("button");
       btnWaMob.type = "button";
       btnWaMob.className = "btn-icon";
-      btnWaMob.textContent = "💬 Compartir";
+      btnWaMob.innerHTML = SVG_MSG;
+      btnWaMob.title = "Compartir por WhatsApp";
       btnWaMob.addEventListener("click", () => compartirProductoWhatsApp(producto));
 
       const btnEditMob = document.createElement("button");
       btnEditMob.type = "button";
       btnEditMob.className = "btn-icon";
-      btnEditMob.textContent = "Editar";
+      btnEditMob.innerHTML = SVG_EDIT;
+      btnEditMob.title = "Editar";
       btnEditMob.addEventListener("click", () => abrirModalEditar(producto));
 
       const btnDelMob = document.createElement("button");
       btnDelMob.type = "button";
       btnDelMob.className = "btn-icon delete";
-      btnDelMob.textContent = "Eliminar";
+      btnDelMob.innerHTML = SVG_TRASH;
+      btnDelMob.title = "Eliminar";
       btnDelMob.addEventListener("click", () => eliminarProducto(producto.id, producto.nombre));
 
-      actions.append(btnWaMob, btnEditMob, btnDelMob);
+      rightMob.append(btnWaMob, btnEditMob, btnDelMob);
+      actions.append(btnAddMob, rightMob);
       card.append(top, prices, actions);
       elListaCards.appendChild(card);
     });
   }
 
-  // KPIs
-  const sumaVenta = filtrados.reduce((acc, p) => acc + p.precioVenta, 0);
-  const sumaCosto = filtrados.reduce((acc, p) => acc + p.precioCosto, 0);
-  const sumaGanancia = sumaVenta - sumaCosto;
-
-  const promedioVenta = filtrados.length ? sumaVenta / filtrados.length : 0;
-  const promedioGanancia = filtrados.length ? sumaGanancia / filtrados.length : 0;
-  const margenPromedio = sumaCosto > 0 ? (sumaGanancia / sumaCosto) * 100 : 0;
-
   elStatTotal.textContent = String(filtrados.length);
-  elStatPromedioVenta.textContent = formatearPrecio(promedioVenta);
-  elStatPromedioGanancia.textContent = formatearPrecio(promedioGanancia);
-  elStatMargenPromedio.textContent = `${margenPromedio.toFixed(0)}%`;
+  elStatCategorias.textContent = String(obtenerCategoriasUnicas().length);
+  actualizarBadgesCuenta();
 }
 
-// --- Vista Resumen / Tablero ---
+// --- Vista Lista / Cuentita ---
+function agregarProductoACuenta(producto) {
+  const existente = cuenta.items.find((it) => it.productoId === producto.id);
+  if (existente) {
+    existente.cantidad = Number((existente.cantidad + 1).toFixed(2));
+    existente.precioVenta = producto.precioVenta;
+    existente.precioCosto = producto.precioCosto;
+  } else {
+    cuenta.items.push({
+      id: generarId(),
+      productoId: producto.id,
+      nombre: producto.nombre,
+      unidad: producto.unidad,
+      precioCosto: producto.precioCosto,
+      precioVenta: producto.precioVenta,
+      cantidad: 1
+    });
+  }
+
+  guardarCuenta();
+  renderizarCatalogo();
+  if (vistaActual === "lista") {
+    renderizarListaCuenta();
+  }
+  mostrarToast(`+1 ${producto.nombre} en la lista`);
+}
+
+function agregarItemManualACuenta(event) {
+  event.preventDefault();
+  const nombre = elManualNombre.value.trim();
+  const cantidad = parseFloat(elManualCantidad.value);
+  const precioVenta = parseFloat(elManualPrecio.value);
+
+  if (!nombre || Number.isNaN(cantidad) || cantidad <= 0 || Number.isNaN(precioVenta) || precioVenta < 0) {
+    return;
+  }
+
+  cuenta.items.push({
+    id: generarId(),
+    productoId: null,
+    nombre,
+    unidad: "Unidad",
+    precioCosto: 0,
+    precioVenta,
+    cantidad
+  });
+
+  guardarCuenta();
+  elFormItemManual.reset();
+  elManualCantidad.value = "1";
+  renderizarListaCuenta();
+  actualizarBadgesCuenta();
+  mostrarToast(`Agregado: ${nombre}`);
+}
+
+function actualizarCantidadItem(itemId, nuevaCantidad) {
+  const cant = Number(nuevaCantidad);
+  if (Number.isNaN(cant) || cant <= 0) {
+    eliminarItemDeCuenta(itemId);
+    return;
+  }
+  cuenta.items = cuenta.items.map((it) =>
+    it.id === itemId ? { ...it, cantidad: Number(cant.toFixed(2)) } : it
+  );
+  guardarCuenta();
+  renderizarListaCuenta();
+  renderizarCatalogo();
+}
+
+function eliminarItemDeCuenta(itemId) {
+  cuenta.items = cuenta.items.filter((it) => it.id !== itemId);
+  guardarCuenta();
+  renderizarListaCuenta();
+  renderizarCatalogo();
+}
+
+function limpiarCuenta() {
+  if (cuenta.items.length === 0 && !cuenta.cliente) return;
+  if (!confirm("¿Limpiar toda la cuentita para iniciar una nueva?")) return;
+  cuenta = { cliente: "", items: [] };
+  elCuentaCliente.value = "";
+  elCuentaPagoCon.value = "";
+  guardarCuenta();
+  renderizarListaCuenta();
+  renderizarCatalogo();
+  mostrarToast("Nueva cuenta lista");
+}
+
+function actualizarVuelto() {
+  const { totalVenta } = calcularTotalesCuenta();
+  const pagoCon = parseFloat(elCuentaPagoCon.value);
+
+  if (Number.isNaN(pagoCon) || pagoCon <= 0) {
+    elCuentaVuelto.textContent = "S/ 0.00";
+    elCuentaVuelto.className = "";
+    return;
+  }
+
+  const diferencia = pagoCon - totalVenta;
+  if (diferencia >= 0) {
+    elCuentaVuelto.textContent = formatearPrecio(diferencia);
+    elCuentaVuelto.className = "profit-positive";
+  } else {
+    elCuentaVuelto.textContent = `Falta ${formatearPrecio(Math.abs(diferencia))}`;
+    elCuentaVuelto.className = "profit-negative";
+  }
+}
+
+function renderizarSugerenciasCuenta() {
+  const q = elCuentaBuscar.value.trim().toLowerCase();
+  const coincidencias = productos
+    .filter(
+      (p) =>
+        !q ||
+        p.nombre.toLowerCase().includes(q) ||
+        p.categoria.toLowerCase().includes(q)
+    )
+    .slice(0, 8);
+
+  elCuentaSugerencias.innerHTML = "";
+  coincidencias.forEach((prod) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "quick-pick-btn";
+    btn.innerHTML = `${SVG_PLUS}<span>${prod.nombre}</span><span class="quick-pick-price">${formatearPrecio(prod.precioVenta)}</span>`;
+    btn.addEventListener("click", () => {
+      agregarProductoACuenta(prod);
+      elCuentaBuscar.value = "";
+      renderizarSugerenciasCuenta();
+    });
+    elCuentaSugerencias.appendChild(btn);
+  });
+}
+
+function renderizarListaCuenta() {
+  elCuentaCliente.value = cuenta.cliente;
+  renderizarSugerenciasCuenta();
+
+  elCuentaItems.innerHTML = "";
+
+  if (cuenta.items.length === 0) {
+    elCuentaVacia.classList.remove("hidden");
+  } else {
+    elCuentaVacia.classList.add("hidden");
+
+    cuenta.items.forEach((item) => {
+      const subtotal = item.precioVenta * item.cantidad;
+      const row = document.createElement("div");
+      row.className = "cuenta-item";
+
+      const info = document.createElement("div");
+      info.className = "cuenta-item-info";
+      const name = document.createElement("div");
+      name.className = "cuenta-item-name";
+      name.textContent = item.nombre;
+      const unit = document.createElement("div");
+      unit.className = "cuenta-item-unit";
+      unit.textContent = `${formatearPrecio(item.precioVenta)} c/u · ${item.unidad}`;
+      info.append(name, unit);
+
+      const controls = document.createElement("div");
+      controls.className = "cuenta-item-controls";
+
+      const qtyBox = document.createElement("div");
+      qtyBox.className = "qty-control";
+
+      const btnMenos = document.createElement("button");
+      btnMenos.type = "button";
+      btnMenos.className = "qty-btn";
+      btnMenos.textContent = "−";
+      btnMenos.setAttribute("aria-label", "Disminuir cantidad");
+      btnMenos.addEventListener("click", () =>
+        actualizarCantidadItem(item.id, item.cantidad - 1)
+      );
+
+      const inputQty = document.createElement("input");
+      inputQty.type = "number";
+      inputQty.className = "qty-input";
+      inputQty.min = "0.1";
+      inputQty.step = "0.1";
+      inputQty.value = formatearCantidad(item.cantidad);
+      inputQty.setAttribute("aria-label", "Cantidad");
+      inputQty.addEventListener("change", () =>
+        actualizarCantidadItem(item.id, parseFloat(inputQty.value))
+      );
+
+      const btnMas = document.createElement("button");
+      btnMas.type = "button";
+      btnMas.className = "qty-btn";
+      btnMas.textContent = "+";
+      btnMas.setAttribute("aria-label", "Aumentar cantidad");
+      btnMas.addEventListener("click", () =>
+        actualizarCantidadItem(item.id, item.cantidad + 1)
+      );
+
+      qtyBox.append(btnMenos, inputQty, btnMas);
+
+      const elSub = document.createElement("div");
+      elSub.className = "cuenta-subtotal";
+      elSub.textContent = formatearPrecio(subtotal);
+
+      const btnQuitar = document.createElement("button");
+      btnQuitar.type = "button";
+      btnQuitar.className = "btn-icon delete";
+      btnQuitar.innerHTML = SVG_TRASH;
+      btnQuitar.title = "Quitar de la lista";
+      btnQuitar.addEventListener("click", () => eliminarItemDeCuenta(item.id));
+
+      controls.append(qtyBox, elSub, btnQuitar);
+      row.append(info, controls);
+      elCuentaItems.appendChild(row);
+    });
+  }
+
+  const { totalVenta, totalGanancia, totalUnidades, cantidadLineas } = calcularTotalesCuenta();
+  elCuentaContadorItems.textContent = `${cantidadLineas} ${cantidadLineas === 1 ? "item" : "items"}`;
+  elCuentaTotalCobrar.textContent = formatearPrecio(totalVenta);
+  elCuentaTotalUnidades.textContent = formatearCantidad(totalUnidades);
+  elCuentaTotalGanancia.textContent = formatearPrecio(totalGanancia);
+  elCuentaTotalGanancia.className =
+    totalGanancia >= 0 ? "profit-positive" : "profit-negative";
+
+  actualizarVuelto();
+  actualizarBadgesCuenta();
+}
+
+function construirTextoCuentita() {
+  const { totalVenta } = calcularTotalesCuenta();
+  const encabezado = cuenta.cliente.trim()
+    ? `*Cuenta — ${cuenta.cliente.trim()}*`
+    : "*Cuenta de compra*";
+
+  const lineas = cuenta.items.map((it) => {
+    const sub = it.precioVenta * it.cantidad;
+    return `• ${formatearCantidad(it.cantidad)} x ${it.nombre} (${formatearPrecio(it.precioVenta)}) = *${formatearPrecio(sub)}*`;
+  });
+
+  return `${encabezado}\n\n${lineas.join("\n")}\n\n*Total a pagar: ${formatearPrecio(totalVenta)}*`;
+}
+
+function compartirCuentaWhatsApp() {
+  if (cuenta.items.length === 0) {
+    mostrarToast("Agrega productos a la cuenta primero");
+    return;
+  }
+  const texto = construirTextoCuentita();
+  window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+}
+
+async function copiarCuenta() {
+  if (cuenta.items.length === 0) {
+    mostrarToast("Agrega productos a la cuenta primero");
+    return;
+  }
+  const texto = construirTextoCuentita();
+  try {
+    await navigator.clipboard.writeText(texto);
+    mostrarToast("Cuentita copiada al portapapeles");
+  } catch (err) {
+    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+  }
+}
+
+// --- Vista Resumen ---
 function renderizarResumen() {
   const categorias = obtenerCategoriasUnicas();
   const total = productos.length;
-  const sumaCosto = productos.reduce((acc, p) => acc + p.precioCosto, 0);
-  const sumaVenta = productos.reduce((acc, p) => acc + p.precioVenta, 0);
-  const costoProm = total ? sumaCosto / total : 0;
-  const margenGlobal = sumaCosto > 0 ? ((sumaVenta - sumaCosto) / sumaCosto) * 100 : 0;
+
+  const alertas = productos
+    .map((p) => ({ p, ...calcularGanancia(p) }))
+    .filter(({ ganancia, porcentaje }) => ganancia <= 0 || (porcentaje !== null && porcentaje < 15))
+    .sort((a, b) => (a.porcentaje ?? -999) - (b.porcentaje ?? -999));
+
+  const sanos = total - alertas.length;
 
   elResTotal.textContent = String(total);
   elResCategorias.textContent = String(categorias.length);
-  elResCostoProm.textContent = formatearPrecio(costoProm);
-  elResMargenGlobal.textContent = `${margenGlobal.toFixed(1)}%`;
+  elResSanos.textContent = String(sanos);
+  elResAlertasCount.textContent = String(alertas.length);
 
-  // Barras por categoría
   elResumenCategoriasLista.innerHTML = "";
   if (total === 0) {
     elResumenCategoriasLista.innerHTML = '<p class="help-text">Aún no hay productos registrados.</p>';
@@ -444,21 +835,18 @@ function renderizarResumen() {
     const conteo = categorias
       .map((cat) => {
         const items = productos.filter((p) => p.categoria === cat);
-        const sCosto = items.reduce((a, p) => a + p.precioCosto, 0);
-        const sVenta = items.reduce((a, p) => a + p.precioVenta, 0);
-        const margen = sCosto > 0 ? ((sVenta - sCosto) / sCosto) * 100 : 0;
-        return { cat, cantidad: items.length, margen };
+        return { cat, cantidad: items.length };
       })
       .sort((a, b) => b.cantidad - a.cantidad);
 
-    conteo.forEach(({ cat, cantidad, margen }) => {
+    conteo.forEach(({ cat, cantidad }) => {
       const pct = Math.round((cantidad / total) * 100);
       const row = document.createElement("div");
       row.className = "bar-row";
       row.innerHTML = `
         <div class="bar-header">
           <strong>${cat}</strong>
-          <span class="help-text">${cantidad} prod. (${pct}%) · Margen ${margen.toFixed(0)}%</span>
+          <span class="help-text">${cantidad} prod. (${pct}%)</span>
         </div>
         <div class="bar-track">
           <div class="bar-fill" style="width: ${pct}%"></div>
@@ -468,16 +856,10 @@ function renderizarResumen() {
     });
   }
 
-  // Alertas de margen (< 15% o pérdida)
   elResumenAlertas.innerHTML = "";
-  const alertas = productos
-    .map((p) => ({ p, ...calcularGanancia(p) }))
-    .filter(({ ganancia, porcentaje }) => ganancia <= 0 || (porcentaje !== null && porcentaje < 15))
-    .sort((a, b) => (a.porcentaje ?? -999) - (b.porcentaje ?? -999));
-
   if (alertas.length === 0) {
     elResumenAlertas.innerHTML =
-      '<div class="import-preview">✅ Todos tus productos tienen un margen saludable (15% o más).</div>';
+      '<div class="import-preview">Todos tus productos tienen un margen saludable (15% o más).</div>';
   } else {
     alertas.forEach(({ p, ganancia, porcentaje }) => {
       const div = document.createElement("div");
@@ -497,12 +879,11 @@ function renderizarResumen() {
 
 function renderizarTodo() {
   renderizarCatalogo();
-  if (vistaActual === "resumen") {
-    renderizarResumen();
-  }
+  if (vistaActual === "resumen") renderizarResumen();
+  if (vistaActual === "lista") renderizarListaCuenta();
 }
 
-// --- Modal Crear / Editar ---
+// --- Modal Crear / Editar Producto ---
 function actualizarPreviewGanancia() {
   const costo = parseFloat(elInputCosto.value) || 0;
   const venta = parseFloat(elInputVenta.value) || 0;
@@ -517,8 +898,7 @@ function aplicarMargenSugerido(porcentaje) {
     elInputCosto.focus();
     return;
   }
-  const sugerido = costo * (1 + porcentaje / 100);
-  elInputVenta.value = sugerido.toFixed(2);
+  elInputVenta.value = (costo * (1 + porcentaje / 100)).toFixed(2);
   actualizarPreviewGanancia();
 }
 
@@ -604,12 +984,12 @@ function restaurarEjemplos() {
   mostrarToast("Lista de ejemplo restaurada");
 }
 
-// --- WhatsApp (solo precios al público, sin costo) ---
+// --- WhatsApp Catálogo Público ---
 function construirTextoListaPublica(lista) {
   const titulo =
     categoriaSeleccionada === "todas"
-      ? "🛒 *Lista de Precios*"
-      : `🛒 *Lista de Precios — ${categoriaSeleccionada}*`;
+      ? "*Lista de Precios*"
+      : `*Lista de Precios — ${categoriaSeleccionada}*`;
 
   const lineas = lista.map(
     (p) => `• ${p.nombre} (${p.unidad}): *${formatearPrecio(p.precioVenta)}*`
@@ -628,7 +1008,7 @@ function compartirListaWhatsApp() {
 }
 
 function compartirProductoWhatsApp(producto) {
-  const texto = `🏷️ *${producto.nombre}* (${producto.unidad})\nPrecio: *${formatearPrecio(producto.precioVenta)}*`;
+  const texto = `*${producto.nombre}* (${producto.unidad})\nPrecio: *${formatearPrecio(producto.precioVenta)}*`;
   window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
 }
 
@@ -640,7 +1020,7 @@ async function copiarListaPublica() {
   const texto = construirTextoListaPublica(productos);
   try {
     await navigator.clipboard.writeText(texto);
-    mostrarToast("Lista copiada al portapapeles");
+    mostrarToast("Catálogo copiado al portapapeles");
   } catch (err) {
     window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
   }
@@ -1079,6 +1459,7 @@ elBtnTema.addEventListener("click", alternarTema);
 elNavBtns.forEach((btn) => {
   btn.addEventListener("click", () => cambiarVista(btn.dataset.view));
 });
+document.getElementById("kpi-ir-lista").addEventListener("click", () => cambiarVista("lista"));
 
 document.getElementById("btn-nuevo").addEventListener("click", abrirModalNuevo);
 document.getElementById("btn-fab-nuevo").addEventListener("click", abrirModalNuevo);
@@ -1099,6 +1480,19 @@ document.getElementById("btn-limpiar-filtros").addEventListener("click", () => {
   renderizarCatalogo();
 });
 
+// Eventos Lista / Cuentita
+elCuentaCliente.addEventListener("input", () => {
+  cuenta.cliente = elCuentaCliente.value;
+  guardarCuenta();
+});
+elCuentaBuscar.addEventListener("input", renderizarSugerenciasCuenta);
+elCuentaPagoCon.addEventListener("input", actualizarVuelto);
+elFormItemManual.addEventListener("submit", agregarItemManualACuenta);
+document.getElementById("btn-limpiar-cuenta").addEventListener("click", limpiarCuenta);
+document.getElementById("btn-cuenta-whatsapp").addEventListener("click", compartirCuentaWhatsApp);
+document.getElementById("btn-cuenta-copiar").addEventListener("click", copiarCuenta);
+
+// Eventos Compartir / Importar / Respaldo
 document.getElementById("btn-whatsapp-lista").addEventListener("click", compartirListaWhatsApp);
 document.getElementById("btn-copiar-lista").addEventListener("click", copiarListaPublica);
 document.getElementById("btn-plantilla-csv").addEventListener("click", descargarPlantillaCSV);
