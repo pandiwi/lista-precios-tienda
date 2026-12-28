@@ -2594,12 +2594,102 @@ elTabBtns.forEach((btn) => {
   btn.addEventListener("click", () => cambiarTabImportar(btn.dataset.tab));
 });
 
-// Service Worker PWA
+// --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
+const APP_VERSION = "1.5.0";
+const elUpdateBanner = document.getElementById("update-banner");
+const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");
+const elBtnBuscarActualizacion = document.getElementById("btn-buscar-actualizacion");
+const elAjusteUpdateEstado = document.getElementById("ajuste-update-estado");
+const elAjusteVersionPill = document.getElementById("ajuste-version-pill");
+const elAjusteAppInfo = document.getElementById("ajuste-app-info");
+
+function actualizarInfoVersion() {
+  if (elAjusteVersionPill) elAjusteVersionPill.textContent = `v${APP_VERSION}`;
+  if (elAjusteAppInfo) {
+    const estadoRed = navigator.onLine ? "En línea" : "Sin conexión";
+    elAjusteAppInfo.textContent = `PrecioTienda v${APP_VERSION} · ${estadoRed}`;
+  }
+}
+
+function mostrarActualizacionDisponible() {
+  if (elUpdateBanner) elUpdateBanner.classList.remove("hidden");
+  if (elAjusteUpdateEstado) {
+    elAjusteUpdateEstado.textContent = "Hay una nueva actualización lista para instalar.";
+    elAjusteUpdateEstado.className = "help-text profit-positive";
+  }
+}
+
+async function buscarEInstalarActualizacion() {
+  if (!navigator.onLine) {
+    mostrarToast("Sin conexión. Conéctate para buscar actualizaciones.");
+    if (elAjusteUpdateEstado) {
+      elAjusteUpdateEstado.textContent = "Sin conexión a internet.";
+    }
+    return;
+  }
+
+  if (elBtnBuscarActualizacion) {
+    elBtnBuscarActualizacion.disabled = true;
+  }
+  if (elAjusteUpdateEstado) {
+    elAjusteUpdateEstado.textContent = "Buscando e instalando última versión...";
+  }
+
+  if ("serviceWorker" in navigator) {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) {
+        await reg.update();
+        if (reg.waiting) {
+          reg.waiting.postMessage({ type: "SKIP_WAITING" });
+        }
+      }
+    } catch (err) {}
+  }
+
+  if ("caches" in window) {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    } catch (err) {}
+  }
+
+  window.location.reload();
+}
+
+if (elBtnBuscarActualizacion) {
+  elBtnBuscarActualizacion.addEventListener("click", buscarEInstalarActualizacion);
+}
+if (elBtnBannerActualizar) {
+  elBtnBannerActualizar.addEventListener("click", buscarEInstalarActualizacion);
+}
+window.addEventListener("online", actualizarInfoVersion);
+window.addEventListener("offline", actualizarInfoVersion);
+
+// Service Worker PWA + detección automática de actualizaciones
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then((reg) => {
+        if (reg.waiting) {
+          mostrarActualizacionDisponible();
+        }
+        reg.addEventListener("updatefound", () => {
+          const installing = reg.installing;
+          if (!installing) return;
+          installing.addEventListener("statechange", () => {
+            if (installing.state === "installed" && navigator.serviceWorker.controller) {
+              mostrarActualizacionDisponible();
+            }
+          });
+        });
+        reg.update().catch(() => {});
+      })
+      .catch(() => {});
   });
 }
 
+actualizarInfoVersion();
 aplicarTema(obtenerPreferenciaTema());
 renderizarTodo();

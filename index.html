@@ -84,6 +84,16 @@
       </div>
     </header>
 
+    <!-- Aviso de nueva actualización disponible -->
+    <div id="update-banner" class="update-banner hidden" role="status">
+      <div class="container update-banner-inner">
+        <span>Hay una nueva versión disponible.</span>
+        <button id="btn-banner-actualizar" type="button" class="btn btn-primary btn-sm">
+          Actualizar ahora
+        </button>
+      </div>
+    </div>
+
     <main class="container app-main">
       <!-- VISTA 1: CATÁLOGO -->
       <section id="view-catalogo" class="view-section">
@@ -653,6 +663,21 @@
 
             <hr class="divider" />
 
+            <div class="update-section-head">
+              <h3>Actualizaciones</h3>
+              <span id="ajuste-version-pill" class="badge">v1.5.0</span>
+            </div>
+            <p class="help-text">
+              Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
+            </p>
+            <button id="btn-buscar-actualizacion" type="button" class="btn btn-primary btn-block">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+              Buscar e instalar actualización
+            </button>
+            <small id="ajuste-update-estado" class="help-text"></small>
+
+            <hr class="divider" />
+
             <h3>Mantenimiento</h3>
             <div class="action-stack">
               <button id="btn-restaurar" type="button" class="btn btn-secondary btn-block">
@@ -665,7 +690,7 @@
             </div>
 
             <div class="app-info-box">
-              <span>PrecioTienda PWA · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v1.5.0 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>

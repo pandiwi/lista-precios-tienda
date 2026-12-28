@@ -1883,6 +1883,29 @@ select:focus {
   pointer-events: none;
 }
 
+.update-banner {
+  background-color: var(--accent-soft);
+  border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+  padding: 0.55rem 0;
+}
+
+.update-banner-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.update-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
 .hidden {
   display: none !important;
 }
