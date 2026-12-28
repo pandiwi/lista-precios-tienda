@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lista de Precios - Mi Tienda</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="container header-content">
+      <div>
+        <h1>Lista de Precios</h1>
+        <p class="subtitle">Consulta, filtra y gestiona los precios de tu tienda</p>
+      </div>
+      <button id="btn-nuevo" class="btn btn-primary">+ Nuevo producto</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="controls" aria-label="Filtros y búsqueda">
+      <div class="control-group search-group">
+        <label for="busqueda">Buscar producto</label>
+        <input
+          type="search"
+          id="busqueda"
+          placeholder="Ej. arroz, leche, detergente..."
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="control-group">
+        <label for="filtro-categoria">Categoría</label>
+        <select id="filtro-categoria">
+          <option value="todas">Todas las categorías</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="ordenar">Ordenar por</label>
+        <select id="ordenar">
+          <option value="nombre-asc">Nombre (A - Z)</option>
+          <option value="nombre-desc">Nombre (Z - A)</option>
+          <option value="precio-asc">Precio (menor a mayor)</option>
+          <option value="precio-desc">Precio (mayor a menor)</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Resumen">
+      <div class="stat-card">
+        <span class="stat-label">Productos mostrados</span>
+        <strong id="stat-total">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Categorías</span>
+        <strong id="stat-categorias">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Precio promedio</span>
+        <strong id="stat-promedio">S/ 0.00</strong>
+      </div>
+    </section>
+
+    <section class="table-wrapper" aria-label="Tabla de precios">
+      <table class="price-table">
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Categoría</th>
+            <th>Unidad</th>
+            <th class="text-right">Precio (S/)</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="lista-productos"></tbody>
+      </table>
+      <div id="sin-resultados" class="empty-state hidden">
+        No se encontraron productos que coincidan con tu búsqueda.
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>Los cambios se guardan automáticamente en este navegador.</p>
+      <button id="btn-restaurar" class="btn-link">Restaurar productos de ejemplo</button>
+    </footer>
+  </main>
+
+  <dialog id="modal-producto" class="modal">
+    <form id="form-producto" method="dialog">
+      <div class="modal-header">
+        <h2 id="modal-titulo">Nuevo producto</h2>
+        <button type="button" id="btn-cerrar-modal" class="btn-close" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <input type="hidden" id="producto-id" />
+
+      <div class="form-group">
+        <label for="producto-nombre">Nombre del producto *</label>
+        <input type="text" id="producto-nombre" required placeholder="Ej. Aceite vegetal 1L" />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="producto-categoria">Categoría *</label>
+          <input
+            type="text"
+            id="producto-categoria"
+            list="categorias-sugeridas"
+            required
+            placeholder="Ej. Abarrotes"
+          />
+          <datalist id="categorias-sugeridas"></datalist>
+        </div>
+
+        <div class="form-group">
+          <label for="producto-unidad">Unidad *</label>
+          <input type="text" id="producto-unidad" required placeholder="Ej. Unidad, Kg, Litro" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="producto-precio">Precio (S/) *</label>
+        <input
+          type="number"
+          id="producto-precio"
+          required
+          min="0"
+          step="0.01"
+          placeholder="0.00"
+        />
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-cancelar" class="btn btn-secondary">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
