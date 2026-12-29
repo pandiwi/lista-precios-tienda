@@ -2698,7 +2698,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "1.6.0";
+const APP_VERSION = "1.6.1";
 const elUpdateBanner = document.getElementById("update-banner");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");
 const elBtnBuscarActualizacion = document.getElementById("btn-buscar-actualizacion");

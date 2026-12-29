@@ -30,14 +30,14 @@
 }
 
 [data-theme="dark"] {
-  --bg: #020617;
-  --surface: #0f172a;
-  --surface-alt: #1e293b;
-  --header-bg: rgba(15, 23, 42, 0.9);
-  --input-bg: #020617;
-  --border: #1e293b;
-  --text: #f1f5f9;
-  --text-muted: #94a3b8;
+  --bg: #000000;
+  --surface: #111113;
+  --surface-alt: #1b1b1e;
+  --header-bg: rgba(0, 0, 0, 0.88);
+  --input-bg: #09090b;
+  --border: #27272a;
+  --text: #fafafa;
+  --text-muted: #a1a1aa;
   --accent: #f59e0b;
   --accent-hover: #d97706;
   --accent-soft: rgba(245, 158, 11, 0.16);
@@ -46,15 +46,15 @@
   --whatsapp-hover: #16a34a;
   --danger: #f87171;
   --danger-bg: rgba(239, 68, 68, 0.14);
-  --danger-border: rgba(248, 113, 113, 0.4);
+  --danger-border: rgba(248, 113, 113, 0.38);
   --success: #34d399;
   --success-bg: rgba(16, 185, 129, 0.15);
   --info: #60a5fa;
-  --info-bg: rgba(59, 130, 246, 0.18);
-  --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 22px 44px rgba(0, 0, 0, 0.6);
-  --backdrop: rgba(2, 6, 23, 0.78);
-  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --info-bg: rgba(59, 130, 246, 0.16);
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 22px 44px rgba(0, 0, 0, 0.8);
+  --backdrop: rgba(0, 0, 0, 0.82);
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 
@@ -1869,9 +1869,9 @@ select:focus {
   position: fixed;
   right: 1.25rem;
   bottom: 1.25rem;
-  background-color: #0f172a;
-  color: #f8fafc;
-  border: 1px solid #334155;
+  background-color: #18181b;
+  color: #fafafa;
+  border: 1px solid #3f3f46;
   padding: 0.62rem 1.05rem;
   border-radius: 999px;
   font-size: 0.84rem;
