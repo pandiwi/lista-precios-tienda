@@ -1,4 +1,4 @@
-const CACHE_NAME = "preciotienda-pwa-v5";
+const CACHE_NAME = "preciotienda-pwa-v6";
 const PRECACHE_URLS = [
   "./",
   "./index.html",

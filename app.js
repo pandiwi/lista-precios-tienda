@@ -137,6 +137,7 @@ const elInputMayor = document.getElementById("producto-mayor");
 const elInputCantMayor = document.getElementById("producto-cant-mayor");
 const elInputStock = document.getElementById("producto-stock");
 const elInputStockMin = document.getElementById("producto-stock-min");
+const elInputProveedor = document.getElementById("producto-proveedor");
 const elInputCodigo = document.getElementById("producto-codigo");
 const elInputFavorito = document.getElementById("producto-favorito");
 const elPreviewGanancia = document.getElementById("preview-ganancia");
@@ -275,6 +276,14 @@ function guardarAjustesFormulario(event) {
 }
 
 // --- Productos ---
+function limpiarCodigo(valor) {
+  const txt = String(valor || "").trim();
+  if (!txt || /^[-–—]+$/.test(txt) || /^(n\/a|na|s\/c|sc|ninguno|sin codigo)$/i.test(txt)) {
+    return "";
+  }
+  return txt;
+}
+
 function normalizarProducto(item) {
   const precioVenta = Number(
     item.precioVenta !== undefined ? item.precioVenta : item.precio ?? 0
@@ -308,7 +317,9 @@ function normalizarProducto(item) {
       stockRaw !== null && Number.isFinite(stockRaw) && stockRaw >= 0 ? stockRaw : null,
     stockMinimo:
       Number.isFinite(stockMinRaw) && stockMinRaw >= 0 ? stockMinRaw : 5,
-    codigo: String(item.codigo || "").trim(),
+    proveedor: String(item.proveedor || "").trim(),
+    fechaPrecio: String(item.fechaPrecio || "").trim(),
+    codigo: limpiarCodigo(item.codigo),
     favorito: Boolean(item.favorito)
   };
 }
@@ -674,6 +685,7 @@ function obtenerProductosFiltrados() {
       p.nombre.toLowerCase().includes(texto) ||
       p.categoria.toLowerCase().includes(texto) ||
       p.unidad.toLowerCase().includes(texto) ||
+      (p.proveedor && p.proveedor.toLowerCase().includes(texto)) ||
       (p.codigo && p.codigo.toLowerCase().includes(texto));
 
     let coincideFiltro = true;
@@ -764,8 +776,8 @@ function renderizarCatalogo() {
       const prodSub = document.createElement("div");
       prodSub.className = "prod-sub";
       prodSub.innerHTML = `<span>${producto.unidad}</span>${mayorHtml}${
-        producto.codigo ? `<span>· ${producto.codigo}</span>` : ""
-      }`;
+        producto.proveedor ? `<span>· ${producto.proveedor}</span>` : ""
+      }${producto.codigo ? `<span>· ${producto.codigo}</span>` : ""}`;
       prodInfo.append(prodName, prodSub);
       prodCell.append(btnStar, prodInfo);
       tdNombre.appendChild(prodCell);
@@ -1641,6 +1653,7 @@ function abrirModalEditar(producto) {
   elInputCantMayor.value = String(producto.cantidadMayor || 6);
   elInputStock.value = producto.stock !== null ? String(producto.stock) : "";
   elInputStockMin.value = String(producto.stockMinimo ?? 5);
+  elInputProveedor.value = producto.proveedor || "";
   elInputCodigo.value = producto.codigo || "";
   elInputFavorito.checked = Boolean(producto.favorito);
   actualizarPreviewGanancia();
@@ -1672,7 +1685,8 @@ function guardarDesdeFormulario(event) {
     elInputStock.value.trim() !== "" ? parseFloat(elInputStock.value) : null;
   const stockMinimo =
     elInputStockMin.value.trim() !== "" ? parseFloat(elInputStockMin.value) : 5;
-  const codigo = elInputCodigo.value.trim();
+  const proveedor = elInputProveedor.value.trim();
+  const codigo = limpiarCodigo(elInputCodigo.value);
   const favorito = elInputFavorito.checked;
 
   if (
@@ -1697,6 +1711,8 @@ function guardarDesdeFormulario(event) {
     cantidadMayor: cantidadMayor >= 2 ? cantidadMayor : 6,
     stock: stock !== null && !Number.isNaN(stock) && stock >= 0 ? stock : null,
     stockMinimo: !Number.isNaN(stockMinimo) && stockMinimo >= 0 ? stockMinimo : 5,
+    proveedor,
+    fechaPrecio: fechaHoyISO(),
     codigo,
     favorito
   };
@@ -2071,6 +2087,41 @@ function textoAFilas(texto) {
   });
 }
 
+function inferirCategoria(nombre) {
+  const n = normalizarEncabezado(nombre);
+  if (/(coca cola|inca kola|san luis|powerade|frugos|gaseosa|agua|jugo|sporade|gatorade|fanta|sprite|pepsi|7up|cifrut|pulp|cerveza|pilsen|cristal|cusquena|red bull|volt|bebida|nectar|te helado|free tea|san mateo|cielo|loa)/.test(n)) {
+    return "Bebidas";
+  }
+  if (/(leche|yogurt|yogur|queso|mantequilla|margarina|gloria|laive|pura vida|bonle)/.test(n)) {
+    return "Lácteos";
+  }
+  if (/(detergente|ariel|ace |bolivar|opal|marsella|lejia|clorox|sapolio|lavavajilla|ayudin|suavizante|desinfectante|poett|jabon.*ropa|limpia)/.test(n)) {
+    return "Limpieza";
+  }
+  if (/(shampoo|champu|pasta dental|colgate|cepillo|desodorante|papel higienico|elite|suave|noble|panal|toalla higienica|jabon.*tocador|rexona|dove|sedal|h&s)/.test(n)) {
+    return "Aseo personal";
+  }
+  if (/(galleta|papa.*lays|lays|doritos|chizitos|cheetos|cuates|sublime|chocolate|caramelo|chicle|snack|wafers|oreo|casino|morochas|charada|soda|ritz|kraker)/.test(n)) {
+    return "Snacks y golosinas";
+  }
+  if (/(pan |paneton|queque|bizcocho|tostada|bimbo)/.test(n)) {
+    return "Panadería";
+  }
+  if (/(arroz|azucar|aceite|fideo|tallarin|atun|conserva|menestra|lenteja|frejol|harina|sal |avena|salsa|pomarola|mayonesa|ketchup|mostaza|sillao|vinagre|cafe|nescafe|te |infusion|milo|cocoa|sopa|ajinomoto|sibarita)/.test(n)) {
+    return "Abarrotes";
+  }
+  return "General";
+}
+
+function inferirUnidad(nombre) {
+  const n = normalizarEncabezado(nombre);
+  if (/\b(pet|vr|pfm|botella|bot)\b/.test(n)) return "Botella";
+  if (/\b(tba|tetra|caja)\b/.test(n)) return "Caja";
+  if (/\b(lata)\b/.test(n)) return "Lata";
+  if (/\b(kg|kilo)\b/.test(n)) return "Kg";
+  return "Unidad";
+}
+
 function detectarMapaColumnas(fila) {
   const headers = fila.map(normalizarEncabezado);
   const mapa = {
@@ -2081,7 +2132,9 @@ function detectarMapaColumnas(fila) {
     venta: -1,
     mayor: -1,
     stock: -1,
-    codigo: -1
+    codigo: -1,
+    proveedor: -1,
+    fecha: -1
   };
 
   headers.forEach((h, idx) => {
@@ -2101,6 +2154,10 @@ function detectarMapaColumnas(fila) {
       mapa.stock = idx;
     } else if (mapa.codigo === -1 && /(codigo|barra|sku|ean)/.test(h)) {
       mapa.codigo = idx;
+    } else if (mapa.proveedor === -1 && /(proveedor|distribuidor|distribuidora|marca)/.test(h)) {
+      mapa.proveedor = idx;
+    } else if (mapa.fecha === -1 && /(fecha|date)/.test(h)) {
+      mapa.fecha = idx;
     }
   });
 
@@ -2129,18 +2186,20 @@ function convertirFilasAProductos(filas) {
 
   for (const fila of datos) {
     let nombre = "";
-    let categoria = "General";
-    let unidad = "Unidad";
+    let categoria = "";
+    let unidad = "";
     let precioCosto = 0;
     let precioVenta = NaN;
     let precioMayor = null;
     let stock = null;
     let codigo = "";
+    let proveedor = "";
+    let fechaPrecio = "";
 
     if (esEncabezado) {
       nombre = mapa.nombre !== -1 ? fila[mapa.nombre] || "" : fila[0] || "";
-      categoria = mapa.categoria !== -1 && fila[mapa.categoria] ? fila[mapa.categoria] : "General";
-      unidad = mapa.unidad !== -1 && fila[mapa.unidad] ? fila[mapa.unidad] : "Unidad";
+      categoria = mapa.categoria !== -1 && fila[mapa.categoria] ? fila[mapa.categoria] : "";
+      unidad = mapa.unidad !== -1 && fila[mapa.unidad] ? fila[mapa.unidad] : "";
       const costoRaw = mapa.costo !== -1 ? limpiarNumero(fila[mapa.costo]) : 0;
       const ventaRaw = mapa.venta !== -1 ? limpiarNumero(fila[mapa.venta]) : NaN;
       const mayorRaw = mapa.mayor !== -1 ? limpiarNumero(fila[mapa.mayor]) : NaN;
@@ -2149,16 +2208,18 @@ function convertirFilasAProductos(filas) {
       precioVenta = Number.isNaN(ventaRaw) ? precioCosto : ventaRaw;
       precioMayor = Number.isNaN(mayorRaw) ? null : mayorRaw;
       stock = Number.isNaN(stockRaw) ? null : stockRaw;
-      codigo = mapa.codigo !== -1 ? String(fila[mapa.codigo] || "").trim() : "";
+      codigo = mapa.codigo !== -1 ? limpiarCodigo(fila[mapa.codigo]) : "";
+      proveedor = mapa.proveedor !== -1 ? String(fila[mapa.proveedor] || "").trim() : "";
+      fechaPrecio = mapa.fecha !== -1 ? String(fila[mapa.fecha] || "").trim() : "";
     } else if (fila.length >= 5) {
       nombre = fila[0];
-      categoria = fila[1] || "General";
-      unidad = fila[2] || "Unidad";
+      categoria = fila[1] || "";
+      unidad = fila[2] || "";
       precioCosto = limpiarNumero(fila[3]);
       precioVenta = limpiarNumero(fila[4]);
     } else if (fila.length === 4) {
       nombre = fila[0];
-      categoria = fila[1] || "General";
+      categoria = fila[1] || "";
       precioCosto = limpiarNumero(fila[2]);
       precioVenta = limpiarNumero(fila[3]);
     } else if (fila.length === 3) {
@@ -2175,6 +2236,8 @@ function convertirFilasAProductos(filas) {
 
     if (!nombre || Number.isNaN(precioVenta)) continue;
     if (Number.isNaN(precioCosto)) precioCosto = 0;
+    if (!categoria) categoria = inferirCategoria(nombre);
+    if (!unidad) unidad = inferirUnidad(nombre);
 
     resultado.push(
       normalizarProducto({
@@ -2185,6 +2248,8 @@ function convertirFilasAProductos(filas) {
         precioVenta,
         precioMayor,
         stock,
+        proveedor,
+        fechaPrecio,
         codigo
       })
     );
@@ -2316,24 +2381,59 @@ function confirmarImportacion(event) {
 
   const cantidad = productosPendientesImportar.length;
   const modo = elModoImportar.value;
+  let mensaje = `Se importaron ${cantidad} producto(s)`;
 
   if (modo === "reemplazar") {
     if (!confirm(`¿Reemplazar tu lista actual por los ${cantidad} productos importados?`)) {
       return;
     }
     productos = productosPendientesImportar;
+  } else if (modo === "actualizar") {
+    let actualizados = 0;
+    let nuevos = 0;
+
+    productosPendientesImportar.forEach((entrante) => {
+      const claveNombre = normalizarEncabezado(entrante.nombre);
+      const idx = productos.findIndex(
+        (p) =>
+          (entrante.codigo && p.codigo && p.codigo.toLowerCase() === entrante.codigo.toLowerCase()) ||
+          normalizarEncabezado(p.nombre) === claveNombre
+      );
+
+      if (idx !== -1) {
+        const previo = productos[idx];
+        productos[idx] = {
+          ...previo,
+          precioCosto: entrante.precioCosto,
+          precioVenta: entrante.precioVenta,
+          precioMayor: entrante.precioMayor !== null ? entrante.precioMayor : previo.precioMayor,
+          stock: entrante.stock !== null ? entrante.stock : previo.stock,
+          proveedor: entrante.proveedor || previo.proveedor,
+          fechaPrecio: entrante.fechaPrecio || fechaHoyISO(),
+          codigo: entrante.codigo || previo.codigo,
+          categoria: previo.categoria === "General" ? entrante.categoria : previo.categoria
+        };
+        actualizados++;
+      } else {
+        productos.push(entrante);
+        nuevos++;
+      }
+    });
+
+    mensaje = `Importado: ${nuevos} nuevo(s), ${actualizados} actualizado(s)`;
   } else {
     productos = [...productos, ...productosPendientesImportar];
   }
 
   guardarProductos();
   elFormImportar.reset();
+  elModoImportar.value = "actualizar";
   elInputArchivo.value = "";
   elInputNotas.value = "";
   actualizarEstadoImportacion([]);
   renderizarTodo();
   cambiarVista("catalogo");
-  mostrarToast(`Se importaron ${cantidad} producto(s)`);
+  mostrarToast(mensaje);
 }
 
 // --- Exportar CSV / Respaldo JSON ---
@@ -2359,25 +2459,29 @@ function descargarArchivo(contenido, nombreArchivo, tipoMime, conBOM = false) {
 
 function exportarCSV() {
   const encabezados = [
+    "Fecha",
+    "Proveedor",
+    "Código",
     "Producto",
     "Categoría",
     "Unidad",
-    "Precio Costo",
+    "Costo Unitario",
     "Precio Venta",
     "Precio Mayor",
-    "Stock",
-    "Código"
+    "Stock"
   ];
   const filas = productos.map((p) =>
     [
+      escaparCSV(p.fechaPrecio || fechaHoyISO()),
+      escaparCSV(p.proveedor || ""),
+      escaparCSV(p.codigo || ""),
       escaparCSV(p.nombre),
       escaparCSV(p.categoria),
       escaparCSV(p.unidad),
       Number(p.precioCosto).toFixed(2),
       Number(p.precioVenta).toFixed(2),
       p.precioMayor !== null ? Number(p.precioMayor).toFixed(2) : "",
-      p.stock !== null ? p.stock : "",
-      escaparCSV(p.codigo || "")
+      p.stock !== null ? p.stock : ""
     ].join(",")
   );
 
@@ -2578,7 +2682,6 @@ document.getElementById("btn-reponer-whatsapp").addEventListener("click", compar
 
 // Ajustes / Importar / Exportar
 elFormAjustes.addEventListener("submit", guardarAjustesFormulario);
-document.getElementById("btn-whatsapp-lista").addEventListener("click", compartirListaWhatsApp);
 document.getElementById("btn-copiar-lista").addEventListener("click", copiarListaPublica);
 document.getElementById("btn-plantilla-csv").addEventListener("click", descargarPlantillaCSV);
 document.getElementById("btn-exportar-csv").addEventListener("click", exportarCSV);
@@ -2595,7 +2698,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "1.5.0";
+const APP_VERSION = "1.6.0";
 const elUpdateBanner = document.getElementById("update-banner");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");
 const elBtnBuscarActualizacion = document.getElementById("btn-buscar-actualizacion");

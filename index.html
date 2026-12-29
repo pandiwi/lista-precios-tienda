@@ -155,16 +155,6 @@
                 <svg class="ico" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="m18 14-6-6-6 6"/><path d="M4 4h16"/></svg>
                 En lote
               </button>
-
-              <button
-                id="btn-whatsapp-lista"
-                type="button"
-                class="btn btn-whatsapp"
-                title="Enviar catálogo de precios al público por WhatsApp"
-              >
-                <svg class="ico" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
-                WhatsApp
-              </button>
             </div>
           </div>
 
@@ -506,7 +496,7 @@
                   <label for="input-archivo">Selecciona archivo (.csv, .xlsx, .xls, .txt)</label>
                   <input type="file" id="input-archivo" accept=".csv,.xlsx,.xls,.txt" />
                   <small class="help-text">
-                    Columnas recomendadas: <code>Producto, Categoría, Unidad, Precio Costo, Precio Venta, Precio Mayor, Stock, Código</code>
+                    Reconoce automáticamente plantillas de facturas/Gemini (<code>fecha, proveedor, codigo, producto, costo_unitario, precio_venta</code>) y columnas opcionales como <code>Categoría, Unidad, Precio Mayor, Stock</code>.
                   </small>
                 </div>
               </div>
@@ -528,7 +518,8 @@
               <div class="form-group">
                 <label for="modo-importar">Acción al importar</label>
                 <select id="modo-importar">
-                  <option value="agregar">Agregar a la lista actual</option>
+                  <option value="actualizar" selected>Actualizar existentes y agregar nuevos (Recomendado)</option>
+                  <option value="agregar">Solo agregar al final (puede duplicar)</option>
                   <option value="reemplazar">Reemplazar toda la lista actual</option>
                 </select>
               </div>
@@ -665,7 +656,7 @@
 
             <div class="update-section-head">
               <h3>Actualizaciones</h3>
-              <span id="ajuste-version-pill" class="badge">v1.5.0</span>
+              <span id="ajuste-version-pill" class="badge">v1.6.0</span>
             </div>
             <p class="help-text">
               Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
@@ -690,7 +681,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v1.5.0 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v1.6.0 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -859,6 +850,16 @@
                   value="5"
                 />
               </div>
+            </div>
+
+            <div class="form-group">
+              <label for="producto-proveedor">Proveedor (opcional)</label>
+              <input
+                type="text"
+                id="producto-proveedor"
+                placeholder="Ej. Distribuidora Paci"
+                autocomplete="off"
+              />
             </div>
 
             <div class="form-group">
