@@ -56,6 +56,7 @@ let fiadoPickerAbiertoId = null;
 let ventaDetalleActualId = null;
 let clienteDetalleActualId = null;
 let productosPendientesImportar = [];
+let ajustesStockPendientes = [];
 let modoSeleccion = false;
 let seleccionados = new Set();
 let toastTimer = null;
@@ -234,10 +235,12 @@ const elScannerManualInput = document.getElementById("scanner-manual-input");
 const elFormImportar = document.getElementById("form-importar");
 const elInputArchivo = document.getElementById("input-archivo");
 const elInputNotas = document.getElementById("input-notas");
+const elGrupoModoImportar = document.getElementById("grupo-modo-importar");
 const elModoImportar = document.getElementById("modo-importar");
 const elGrupoModoStock = document.getElementById("grupo-modo-stock");
 const elModoStockImportar = document.getElementById("modo-stock-importar");
 const elImportPreview = document.getElementById("import-preview");
+const elImportStockPreview = document.getElementById("import-stock-preview");
 const elImportCostAlerts = document.getElementById("import-cost-alerts");
 const elImportError = document.getElementById("import-error");
 const elBtnConfirmarImportar = document.getElementById("btn-confirmar-importar");
@@ -4250,8 +4253,337 @@ function renderizarAlertasCostoImportacion(lista, modo) {
   elImportCostAlerts.classList.remove("hidden");
 }
 
+const PALABRAS_RELLENO_STOCK = new Set([
+  "stock",
+  "de",
+  "del",
+  "el",
+  "la",
+  "los",
+  "las",
+  "un",
+  "una",
+  "unos",
+  "unas",
+  "unid",
+  "unidad",
+  "unidades",
+  "und",
+  "unds",
+  "botella",
+  "botellas",
+  "lata",
+  "latas",
+  "caja",
+  "cajas",
+  "paquete",
+  "paquetes",
+  "bolsa",
+  "bolsas",
+  "kg",
+  "kilo",
+  "kilos",
+  "en",
+  "al",
+  "para",
+  "por",
+  "a",
+  "x"
+]);
+
+function limpiarConsultaStockNota(texto) {
+  const norm = normalizarBusqueda(texto);
+  const tokens = norm.split(" ").filter((t) => t && !PALABRAS_RELLENO_STOCK.has(t));
+  return tokens.join(" ");
+}
+
+function coincideTokenConProducto(token, textoNorm, textoCompacto, palabras) {
+  const variantes = [token];
+  if (/^\d+\.\d+$/.test(token)) {
+    variantes.push(token.replace(/\./g, ""));
+  }
+  return variantes.some((v) => {
+    if (textoNorm.includes(v) || textoCompacto.includes(v)) return true;
+    if (v.length >= 4 && !/^\d/.test(v)) {
+      return palabras.some((w) => w.length >= 4 && estaADistanciaUno(v, w));
+    }
+    return false;
+  });
+}
+
+function buscarCoincidenciasStockNota(consultaRaw) {
+  const limpia = limpiarConsultaStockNota(consultaRaw);
+  const consulta = limpia || normalizarBusqueda(consultaRaw);
+  if (!consulta) return [];
+
+  const tokens = consulta.split(" ").filter(Boolean);
+  if (tokens.length === 0) return [];
+
+  const puntuados = [];
+  productos.forEach((p) => {
+    const nombreNorm = normalizarBusqueda(p.nombre);
+    const textoNorm = normalizarBusqueda(
+      `${p.nombre} ${p.categoria} ${p.unidad} ${p.proveedor || ""} ${p.codigo || ""}`
+    );
+    const textoCompacto = textoNorm.replace(/\s+/g, "");
+    const palabras = textoNorm.split(" ").filter(Boolean);
+
+    let aciertos = 0;
+    let aciertosEnNombre = 0;
+    const nombreCompacto = nombreNorm.replace(/\s+/g, "");
+    const palabrasNombre = nombreNorm.split(" ").filter(Boolean);
+
+    tokens.forEach((tk) => {
+      if (coincideTokenConProducto(tk, textoNorm, textoCompacto, palabras)) {
+        aciertos++;
+        if (coincideTokenConProducto(tk, nombreNorm, nombreCompacto, palabrasNombre)) {
+          aciertosEnNombre++;
+        }
+      }
+    });
+
+    if (aciertos === tokens.length) {
+      let score = 100 + aciertosEnNombre * 10;
+      if (nombreNorm === consulta) score += 200;
+      else if (nombreNorm.includes(consulta)) score += 50;
+      puntuados.push({ p, score });
+    } else if (tokens.length >= 2 && aciertos >= Math.ceil(tokens.length * 0.6)) {
+      puntuados.push({ p, score: aciertos * 20 + aciertosEnNombre * 5 });
+    }
+  });
+
+  puntuados.sort((a, b) => b.score - a.score || a.p.nombre.localeCompare(b.p.nombre, "es"));
+  const exactos = puntuados.filter((x) => x.score >= 100);
+  const lista = (exactos.length > 0 ? exactos : puntuados).slice(0, 12).map((x) => x.p);
+  return lista;
+}
+
+function parsearLineaStockNota(linea) {
+  const limpia = String(linea || "").trim();
+  if (!limpia) return null;
+
+  // Formato prefijo: +29 stock de LOA | -10 agua loa 6.25 | =15 coca 3l
+  let m = limpia.match(/^([+\-=])\s*(\d+(?:[.,]\d+)?)\s+(.+)$/);
+  if (m) {
+    const operacion = m[1];
+    const cantidad = parseFloat(m[2].replace(",", "."));
+    const consulta = m[3].trim();
+    if (!Number.isNaN(cantidad) && cantidad >= 0 && (operacion === "=" || cantidad > 0) && consulta) {
+      return { operacion, cantidad, consulta, lineaOriginal: limpia };
+    }
+  }
+
+  // Formato sufijo: agua loa 625 +29 | coca 3l -5 | leche =24
+  m = limpia.match(/^(.+?)\s+([+\-=])\s*(\d+(?:[.,]\d+)?)$/);
+  if (m) {
+    const consulta = m[1].trim();
+    const operacion = m[2];
+    const cantidad = parseFloat(m[3].replace(",", "."));
+    if (!Number.isNaN(cantidad) && cantidad >= 0 && (operacion === "=" || cantidad > 0) && consulta) {
+      return { operacion, cantidad, consulta, lineaOriginal: limpia };
+    }
+  }
+
+  return null;
+}
+
+function parsearNotasStock(texto) {
+  const lineas = String(texto || "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  if (lineas.length === 0) return [];
+
+  const parsed = [];
+  for (const linea of lineas) {
+    const item = parsearLineaStockNota(linea);
+    if (!item) return []; // Si alguna línea no es comando de stock, dejar que pase a CSV/notas normales
+    const candidatos = buscarCoincidenciasStockNota(item.consulta);
+    parsed.push({
+      id: generarId(),
+      ...item,
+      candidatos,
+      productoIdSeleccionado: candidatos.length > 0 ? candidatos[0].id : ""
+    });
+  }
+  return parsed;
+}
+
+function renderizarPreviewAjustesStock() {
+  if (!elImportStockPreview) return;
+
+  if (ajustesStockPendientes.length === 0) {
+    elImportStockPreview.classList.add("hidden");
+    elImportStockPreview.innerHTML = "";
+    elBtnConfirmarImportar.textContent = "Importar productos";
+    elBtnConfirmarImportar.disabled = true;
+    return;
+  }
+
+  // Calcular stock acumulado línea por línea para vista previa precisa
+  const stockSimulado = new Map();
+  productos.forEach((p) => {
+    stockSimulado.set(p.id, p.stock);
+  });
+
+  const validos = ajustesStockPendientes.filter((a) => a.productoIdSeleccionado).length;
+  const sinMatch = ajustesStockPendientes.length - validos;
+
+  elImportStockPreview.innerHTML = "";
+
+  const head = document.createElement("div");
+  head.className = "stock-notes-head";
+  const headTitle = document.createElement("span");
+  headTitle.textContent = `Ajuste rápido de stock (${validos} de ${ajustesStockPendientes.length} listo${
+    validos === 1 ? "" : "s"
+  })`;
+  head.appendChild(headTitle);
+  if (sinMatch > 0) {
+    const warn = document.createElement("span");
+    warn.className = "profit-negative";
+    warn.textContent = `${sinMatch} sin coincidencia`;
+    head.appendChild(warn);
+  }
+  elImportStockPreview.appendChild(head);
+
+  const listEl = document.createElement("div");
+  listEl.className = "stock-notes-list";
+
+  const catalogoOrdenado = [...productos].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+
+  ajustesStockPendientes.forEach((aj) => {
+    const prod = aj.productoIdSeleccionado
+      ? productos.find((p) => p.id === aj.productoIdSeleccionado)
+      : null;
+
+    const row = document.createElement("div");
+    row.className = `stock-note-row ${prod ? "" : "is-unmatched"}`.trim();
+
+    const top = document.createElement("div");
+    top.className = "stock-note-top";
+
+    const left = document.createElement("div");
+    left.className = "stock-note-left";
+
+    const opPill = document.createElement("span");
+    const opClase = aj.operacion === "+" ? "op-add" : aj.operacion === "-" ? "op-sub" : "op-set";
+    opPill.className = `stock-op-pill ${opClase}`;
+    opPill.textContent = `${aj.operacion}${formatearCantidad(aj.cantidad)}`;
+
+    const labelEl = document.createElement("strong");
+    labelEl.style.fontSize = "0.84rem";
+    labelEl.textContent = prod ? prod.nombre : `No encontrado: "${aj.consulta}"`;
+    left.append(opPill, labelEl);
+
+    const mathEl = document.createElement("span");
+    mathEl.className = "stock-note-math";
+    if (prod) {
+      const stockAntes = stockSimulado.get(prod.id);
+      const base = stockAntes !== null && stockAntes !== undefined ? stockAntes : 0;
+      let stockDespues = base;
+      if (aj.operacion === "+") {
+        stockDespues = Number((base + aj.cantidad).toFixed(3));
+      } else if (aj.operacion === "-") {
+        stockDespues = Math.max(0, Number((base - aj.cantidad).toFixed(3)));
+      } else {
+        stockDespues = Number(aj.cantidad.toFixed(3));
+      }
+      stockSimulado.set(prod.id, stockDespues);
+      const antesTxt =
+        stockAntes !== null && stockAntes !== undefined
+          ? formatearCantidad(stockAntes)
+          : "sin stock";
+      mathEl.textContent = `${antesTxt} → ${formatearCantidad(stockDespues)}`;
+    } else {
+      mathEl.className = "stock-note-math profit-negative";
+      mathEl.textContent = "Elige producto";
+    }
+
+    top.append(left, mathEl);
+    row.appendChild(top);
+
+    // Mostrar selector si hay múltiples coincidencias, o si no hubo coincidencia, o para poder corregir fácil
+    const mostrarSelect = !prod || aj.candidatos.length > 1;
+    if (mostrarSelect) {
+      const sel = document.createElement("select");
+      sel.className = "stock-note-select";
+
+      const optOmitir = document.createElement("option");
+      optOmitir.value = "";
+      optOmitir.textContent = prod
+        ? "— Omitir esta línea —"
+        : "— Elegir producto manualmente (o dejar así para omitir) —";
+      sel.appendChild(optOmitir);
+
+      const opciones = aj.candidatos.length > 0 ? aj.candidatos : catalogoOrdenado;
+      opciones.forEach((cand) => {
+        const opt = document.createElement("option");
+        opt.value = cand.id;
+        const stTxt =
+          cand.stock !== null ? `Stock: ${formatearCantidad(cand.stock)}` : "Sin stock";
+        opt.textContent = `${cand.nombre} (${stTxt})`;
+        if (cand.id === aj.productoIdSeleccionado) opt.selected = true;
+        sel.appendChild(opt);
+      });
+
+      if (aj.candidatos.length > 0 && aj.candidatos.length < catalogoOrdenado.length) {
+        const idsCand = new Set(aj.candidatos.map((c) => c.id));
+        const grpOtros = document.createElement("optgroup");
+        grpOtros.label = "Otros productos del catálogo";
+        catalogoOrdenado.forEach((cand) => {
+          if (idsCand.has(cand.id)) return;
+          const opt = document.createElement("option");
+          opt.value = cand.id;
+          const stTxt =
+            cand.stock !== null ? `Stock: ${formatearCantidad(cand.stock)}` : "Sin stock";
+          opt.textContent = `${cand.nombre} (${stTxt})`;
+          if (cand.id === aj.productoIdSeleccionado) opt.selected = true;
+          grpOtros.appendChild(opt);
+        });
+        if (grpOtros.children.length > 0) sel.appendChild(grpOtros);
+      }
+
+      sel.addEventListener("change", () => {
+        aj.productoIdSeleccionado = sel.value;
+        renderizarPreviewAjustesStock();
+      });
+      row.appendChild(sel);
+    }
+
+    listEl.appendChild(row);
+  });
+
+  elImportStockPreview.appendChild(listEl);
+  elImportStockPreview.classList.remove("hidden");
+
+  elBtnConfirmarImportar.textContent =
+    validos > 0 ? `Aplicar ajustes de stock (${validos})` : "Selecciona al menos un producto";
+  elBtnConfirmarImportar.disabled = validos === 0;
+}
+
+function actualizarEstadoAjustesStock(ajustesLista) {
+  productosPendientesImportar = [];
+  ajustesStockPendientes = ajustesLista;
+
+  elImportError.classList.add("hidden");
+  elImportPreview.classList.add("hidden");
+  if (elImportCostAlerts) elImportCostAlerts.classList.add("hidden");
+  if (elGrupoModoImportar) elGrupoModoImportar.classList.add("hidden");
+  if (elGrupoModoStock) elGrupoModoStock.classList.add("hidden");
+
+  renderizarPreviewAjustesStock();
+}
+
 function actualizarEstadoImportacion(lista, errorTexto = "") {
   productosPendientesImportar = lista;
+  ajustesStockPendientes = [];
+  if (elImportStockPreview) {
+    elImportStockPreview.classList.add("hidden");
+    elImportStockPreview.innerHTML = "";
+  }
+  if (elGrupoModoImportar) elGrupoModoImportar.classList.remove("hidden");
+  elBtnConfirmarImportar.textContent = "Importar productos";
   actualizarVisibilidadModoStock();
 
   if (errorTexto) {
@@ -4384,12 +4716,20 @@ function manejarNotasImportar() {
     actualizarEstadoImportacion([]);
     return;
   }
+
+  // Primero detectar si son notas rápidas de ajuste de stock (+N, -N, =N)
+  const ajustesStock = parsearNotasStock(texto);
+  if (ajustesStock.length > 0) {
+    actualizarEstadoAjustesStock(ajustesStock);
+    return;
+  }
+
   const filas = textoAFilas(texto);
   const detectados = convertirFilasAProductos(filas);
   if (detectados.length === 0) {
     actualizarEstadoImportacion(
       [],
-      "No se reconocieron productos. Usa formato: Nombre, Costo, Venta (o Nombre, Categoría, Unidad, Costo, Venta)."
+      "No se reconocieron productos ni ajustes de stock. Usa '+29 agua loa 625', '-10 coca 3l' o 'Nombre, Costo, Venta'."
     );
     return;
   }
@@ -4417,6 +4757,41 @@ function cambiarTabImportar(tabNombre) {
 
 function confirmarImportacion(event) {
   event.preventDefault();
+
+  // Caso 1: Aplicar ajustes rápidos de stock desde notas (+, -, =)
+  if (ajustesStockPendientes.length > 0) {
+    const aplicables = ajustesStockPendientes.filter((a) => a.productoIdSeleccionado);
+    if (aplicables.length === 0) return;
+
+    const modificados = new Set();
+    aplicables.forEach((aj) => {
+      const prod = productos.find((p) => p.id === aj.productoIdSeleccionado);
+      if (!prod) return;
+      const base = prod.stock !== null ? prod.stock : 0;
+      if (aj.operacion === "+") {
+        prod.stock = Number((base + aj.cantidad).toFixed(3));
+      } else if (aj.operacion === "-") {
+        prod.stock = Math.max(0, Number((base - aj.cantidad).toFixed(3)));
+      } else {
+        prod.stock = Number(aj.cantidad.toFixed(3));
+      }
+      modificados.add(prod.id);
+    });
+
+    guardarProductos();
+    elInputNotas.value = "";
+    actualizarEstadoImportacion([]);
+    renderizarTodo();
+    cambiarVista("catalogo");
+    mostrarToast(
+      `Stock actualizado en ${modificados.size} ${
+        modificados.size === 1 ? "producto" : "productos"
+      }`
+    );
+    return;
+  }
+
+  // Caso 2: Importación normal de productos (CSV / Excel / Notas con precios)
   if (productosPendientesImportar.length === 0) return;
 
   const cantidad = productosPendientesImportar.length;
@@ -4916,7 +5291,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "2.2.0";
+const APP_VERSION = "2.3.0";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");

@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json?v=2.2.0" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.2.0" />
-    <link rel="apple-touch-icon" href="./icon.svg?v=2.2.0" />
+    <link rel="manifest" href="./manifest.json?v=2.3.0" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.3.0" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=2.3.0" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=2.2.0" />
+    <link rel="stylesheet" href="./styles.css?v=2.3.0" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg?v=2.2.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=2.3.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -623,19 +623,19 @@
 
               <div id="tab-notas" class="tab-panel hidden">
                 <div class="form-group">
-                  <label for="input-notas">Pega tus notas o filas de Excel</label>
+                  <label for="input-notas">Ajuste rápido de stock o filas de productos</label>
                   <textarea
                     id="input-notas"
                     rows="6"
-                    placeholder="Ejemplos:&#10;Arroz extra, Abarrotes, Kg, 3.80, 4.80&#10;Leche Gloria; Lácteos; Lata; 3.40; 4.20&#10;Galleta soda, 0.80, 1.20"
+                    placeholder="Ajuste rápido de stock:&#10;+29 agua loa 625&#10;-10 coca 3l&#10;=15 leche gloria&#10;&#10;O productos nuevos (Nombre, Costo, Venta):&#10;Galleta soda, 0.80, 1.20"
                   ></textarea>
                   <small class="help-text">
-                    Acepta separadores <code>,</code>, <code>;</code>, <code>|</code> o tabulación. Formatos: <em>Nombre, Costo, Venta</em> o <em>Nombre, Categoría, Unidad, Costo, Venta</em>.
+                    Para <strong>stock rápido</strong> escribe <code>+N producto</code> (sumar), <code>-N producto</code> (restar) o <code>=N producto</code> (fijar). También acepta filas de Excel/CSV (<em>Nombre, Costo, Venta</em>).
                   </small>
                 </div>
               </div>
 
-              <div class="form-group">
+              <div id="grupo-modo-importar" class="form-group">
                 <label for="modo-importar">Acción al importar</label>
                 <select id="modo-importar">
                   <option value="actualizar" selected>Actualizar existentes y agregar nuevos (Recomendado)</option>
@@ -657,6 +657,7 @@
               </div>
 
               <div id="import-preview" class="import-preview hidden"></div>
+              <div id="import-stock-preview" class="stock-notes-box hidden"></div>
               <div id="import-cost-alerts" class="cost-alerts-box hidden"></div>
               <div id="import-error" class="import-error hidden"></div>
 
@@ -711,7 +712,7 @@
             <div>
               <div class="update-section-head">
                 <h3>Actualizaciones</h3>
-                <span id="ajuste-version-pill" class="badge">v2.2.0</span>
+                <span id="ajuste-version-pill" class="badge">v2.3.0</span>
               </div>
               <p class="help-text">
                 Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
@@ -834,7 +835,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v2.2.0 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v2.3.0 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -1382,6 +1383,6 @@
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script src="./app.js?v=2.2.0" defer></script>
+    <script src="./app.js?v=2.3.0" defer></script>
   </body>
 </html>
