@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json?v=2.7.0" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.7.0" />
-    <link rel="apple-touch-icon" href="./icon.svg?v=2.7.0" />
+    <link rel="manifest" href="./manifest.json?v=2.8.0" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.8.0" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=2.8.0" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=2.7.0" />
+    <link rel="stylesheet" href="./styles.css?v=2.8.0" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg?v=2.7.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=2.8.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -327,6 +327,13 @@
                   aria-expanded="false"
                 >
                   ★ Favoritos rápidos
+                </button>
+                <button
+                  id="btn-abrir-pegar-lista"
+                  type="button"
+                  class="btn-link-pill"
+                >
+                  Pegar lista / WhatsApp
                 </button>
                 <details class="manual-item-box manual-item-inline">
                   <summary>+ Fuera del catálogo</summary>
@@ -866,7 +873,7 @@
             <div>
               <div class="update-section-head">
                 <h3>Actualizaciones</h3>
-                <span id="ajuste-version-pill" class="badge">v2.7.0</span>
+                <span id="ajuste-version-pill" class="badge">v2.8.0</span>
               </div>
               <p class="help-text">
                 Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
@@ -989,7 +996,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v2.7.0 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v2.8.0 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -1685,10 +1692,48 @@
       </form>
     </dialog>
 
+    <!-- Modal Pegar Lista / Cuentita desde WhatsApp o Notas -->
+    <dialog id="modal-pegar-cuentita" class="modal">
+      <div class="sale-detail-body">
+        <div class="modal-header" style="margin-bottom: 0;">
+          <h2>Importar / Pegar cuentita</h2>
+          <button type="button" id="btn-cerrar-pegar-lista" class="btn-close" aria-label="Cerrar">&times;</button>
+        </div>
+        <p class="help-text">
+          Pega una lista de WhatsApp o tus notas. Reconoceré tus productos, cantidades (Kg, gramos o por S/) y precios automáticamente.
+        </p>
+
+        <div class="form-group" style="margin-bottom: 0;">
+          <div class="panel-header-row" style="margin-bottom: 0.35rem;">
+            <label for="pegar-lista-texto" style="margin-bottom: 0;">Lista de productos</label>
+            <div class="fiado-actions">
+              <button type="button" id="btn-pegar-portapapeles" class="btn btn-sm btn-secondary">Pegar</button>
+              <button type="button" id="btn-limpiar-pegar-lista" class="btn-link">Limpiar</button>
+            </div>
+          </div>
+          <textarea
+            id="pegar-lista-texto"
+            rows="5"
+            placeholder="Ejemplo:&#10;2 arroz costeño&#10;500 g azúcar rubia&#10;S/ 3 de papa&#10;3 leche gloria&#10;inca kola helada"
+          ></textarea>
+        </div>
+
+        <div id="pegar-lista-cliente-banner" class="import-preview hidden"></div>
+        <div id="pegar-lista-preview" class="pegar-preview-wrap hidden"></div>
+
+        <div class="modal-actions" style="margin-top: 0;">
+          <button type="button" id="btn-cancelar-pegar-lista" class="btn btn-secondary">Cancelar</button>
+          <button type="button" id="btn-confirmar-pegar-lista" class="btn btn-primary" disabled>
+            Agregar a la cuentita
+          </button>
+        </div>
+      </div>
+    </dialog>
+
     <!-- Toast -->
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script src="./app.js?v=2.7.0" defer></script>
+    <script src="./app.js?v=2.8.0" defer></script>
   </body>
 </html>
