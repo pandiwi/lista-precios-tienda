@@ -2825,6 +2825,64 @@ function esLineaIgnorableCuentita(lineaNorm) {
   return false;
 }
 
+function buscarCoincidenciasPedido(consultaRaw, precioObjetivo = null) {
+  const consulta = normalizarBusqueda(consultaRaw);
+  if (!consulta) return [];
+  const rawTokens = consulta.split(" ").filter(Boolean);
+  const palabrasClave = rawTokens.filter((t) => t.length >= 2 && !/^\d+(?:\.\d+)?$/.test(t));
+  const tokensExtra = rawTokens.filter((t) => !palabrasClave.includes(t));
+
+  // Si no hay ninguna palabra real (>= 2 letras), no adivinar al azar
+  if (palabrasClave.length === 0) return [];
+
+  const puntuados = [];
+  productos.forEach((p) => {
+    const nombreNorm = normalizarBusqueda(p.nombre);
+    const nombreCompacto = nombreNorm.replace(/\s+/g, "");
+    const palabrasNombre = nombreNorm.split(" ").filter(Boolean);
+
+    let aciertosPalabra = 0;
+    palabrasClave.forEach((tk) => {
+      if (coincideTokenConProducto(tk, nombreNorm, nombreCompacto, palabrasNombre)) {
+        aciertosPalabra++;
+      }
+    });
+
+    // Exigir que al menos la primera palabra principal o >= 60% de las palabras clave coincidan en el NOMBRE
+    if (aciertosPalabra === 0) return;
+    if (palabrasClave.length >= 2 && aciertosPalabra < Math.ceil(palabrasClave.length * 0.6)) return;
+
+    let aciertosExtra = 0;
+    tokensExtra.forEach((tk) => {
+      // Un token de 1 letra (ej. "v" en "soda v") solo cuenta si coincide como palabra inicial o exacta
+      if (tk.length === 1) {
+        if (palabrasNombre.some((w) => w === tk || w.startsWith(tk))) aciertosExtra++;
+      } else if (coincideTokenConProducto(tk, nombreNorm, nombreCompacto, palabrasNombre)) {
+        aciertosExtra++;
+      }
+    });
+
+    let score = aciertosPalabra * 100 + aciertosExtra * 25;
+    if (nombreNorm === consulta) score += 300;
+    else if (nombreNorm.includes(consulta)) score += 80;
+    if (aciertosPalabra === palabrasClave.length && aciertosExtra === tokensExtra.length) {
+      score += 60;
+    }
+
+    // Desempate por cercanía de precio si la línea traía precio explícito
+    if (precioObjetivo !== null && precioObjetivo > 0 && Number(p.precioVenta) > 0) {
+      const diff = Math.abs(Number(p.precioVenta) - precioObjetivo);
+      if (diff < 0.05) score += 40;
+      else if (diff <= 0.5) score += 15;
+    }
+
+    puntuados.push({ p, score });
+  });
+
+  puntuados.sort((a, b) => b.score - a.score || a.p.nombre.localeCompare(b.p.nombre, "es"));
+  return puntuados.slice(0, 12).map((x) => x.p);
+}
+
 function parsearLineaPedidoCuentita(lineaRaw) {
   let limpia = String(lineaRaw || "").trim();
   if (!limpia) return null;
@@ -2840,16 +2898,44 @@ function parsearLineaPedidoCuentita(lineaRaw) {
   const normCheck = normalizarBusqueda(limpia);
   if (esLineaIgnorableCuentita(normCheck)) return null;
 
-  // Quitar parte de "= S/ XX.XX" si viene de una cuentita ya exportada
-  limpia = limpia.replace(/\s*=\s*(?:s\/\.?\s*)?\d+(?:[.,]\d+)?\s*$/i, "").trim();
-
-  // Extraer precio unitario opcional entre paréntesis, ej. "(S/ 4.50)"
+  // Extraer precio explícito al final con guion, dos puntos o igual:
+  // Ej. "soda - 3.0", "2 Agua Cielo grande - 8.00", "limón : 0.40", "Pañal = 5.0", "Leche (S/ 4.50) = S/ 9.00"
   let precioExplicito = null;
+  let precioEsTotalLinea = false;
+
+  // Caso 1: Formato de recibo con "(S/ 4.50) = S/ 9.00"
+  limpia = limpia.replace(/\s*=\s*(?:s\/\.?\s*)?\d+(?:[.,]\d+)?\s*$/i, (match) => {
+    const mVal = match.match(/(\d+(?:[.,]\d+)?)/);
+    if (mVal) {
+      precioExplicito = redondearMoneda(parseFloat(mVal[1].replace(",", ".")));
+      precioEsTotalLinea = true;
+    }
+    return "";
+  }).trim();
+
   const mParenPrecio = limpia.match(/\(\s*(?:s\/\.?\s*)(\d+(?:[.,]\d+)?)\s*\)\s*$/i);
   if (mParenPrecio) {
     precioExplicito = redondearMoneda(parseFloat(mParenPrecio[1].replace(",", ".")));
+    precioEsTotalLinea = false;
     limpia = limpia.slice(0, mParenPrecio.index).trim();
   }
+
+  // Caso 2: Formato clásico de notas: "producto - 3.0" o "producto : 3.0" o "producto - S/ 3.0"
+  if (precioExplicito === null) {
+    const mDashPrecio = limpia.match(/^(.+?)\s*[\-–—:]\s*(?:s\/\.?\s*)?(\d+(?:[.,]\d+)?)\s*$/i);
+    if (mDashPrecio) {
+      const izq = mDashPrecio[1].trim();
+      const val = redondearMoneda(parseFloat(mDashPrecio[2].replace(",", ".")));
+      if (izq && !Number.isNaN(val) && val >= 0) {
+        if (esLineaIgnorableCuentita(normalizarBusqueda(izq))) return null;
+        limpia = izq;
+        precioExplicito = val;
+        precioEsTotalLinea = true;
+      }
+    }
+  }
+
+  if (esLineaIgnorableCuentita(normalizarBusqueda(limpia))) return null;
 
   // Detectar si pide bebida helada
   let esHelada = false;
@@ -2907,7 +2993,7 @@ function parsearLineaPedidoCuentita(lineaRaw) {
     unidadGranel = cantidad < 1 ? "g" : "kg";
     consulta = m[2].trim();
   }
-  // 6. Cantidad genérica prefijo: "2 arroz costeño", "3 x leche gloria", "4 bot agua"
+  // 6. Cantidad genérica prefijo: "2 arroz costeño", "3 x leche gloria", "2 Agua Cielo grande"
   else if (
     (m = limpia.match(
       /^(\d+(?:[.,]\d+)?)\s*(?:x|\*|unid(?:ad(?:es)?)?|und|u\.?|bot(?:ellas?)?|latas?|paq(?:uetes?)?|bolsas?|cajas?)?\s+(?:de\s+)?(.+)$/i
@@ -2939,7 +3025,15 @@ function parsearLineaPedidoCuentita(lineaRaw) {
   if (!consulta || consulta.length < 2) return null;
   if (!Number.isFinite(cantidad) || cantidad <= 0) cantidad = 1;
 
-  const candidatos = buscarCoincidenciasStockNota(consulta);
+  // Calcular precio unitario si la línea traía "- 8.00" para "2 Agua Cielo" -> S/ 4.00 c/u
+  const precioUnitarioExplicito =
+    precioExplicito !== null
+      ? precioEsTotalLinea && cantidad > 0
+        ? redondearMoneda(precioExplicito / cantidad)
+        : precioExplicito
+      : null;
+
+  const candidatos = buscarCoincidenciasPedido(consulta, precioUnitarioExplicito);
   const mejor = candidatos.length > 0 ? candidatos[0] : null;
 
   let cantFinal = cantidad;
@@ -2968,8 +3062,8 @@ function parsearLineaPedidoCuentita(lineaRaw) {
     esHelada,
     nombreManual: consulta.charAt(0).toUpperCase() + consulta.slice(1),
     precioManual:
-      precioExplicito !== null
-        ? precioExplicito
+      precioUnitarioExplicito !== null
+        ? precioUnitarioExplicito
         : porMonto !== null && porMonto > 0
         ? porMonto
         : 0
@@ -7464,7 +7558,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "2.8.0";
+const APP_VERSION = "2.8.1";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");

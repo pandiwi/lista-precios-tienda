@@ -2678,8 +2678,9 @@ select:focus {
 .pegar-item-select {
   flex: 1 1 170px;
   min-width: 0;
-  padding: 0.34rem 0.5rem !important;
+  padding: 0.34rem 1.85rem 0.34rem 0.5rem !important;
   font-size: 0.82rem !important;
+  text-overflow: ellipsis;
 }
 
 .pegar-item-num {
