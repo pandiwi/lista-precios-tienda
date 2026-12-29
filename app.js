@@ -685,6 +685,8 @@ const CATEGORIAS_BASE = [
   "Abarrotes",
   "Aseo personal",
   "Bebidas",
+  "Embutidos",
+  "Helados",
   "Lácteos",
   "Limpieza",
   "Panadería",
@@ -2402,20 +2404,26 @@ function textoAFilas(texto) {
 }
 
 function inferirCategoria(nombre) {
-  const n = normalizarEncabezado(nombre);
-  if (/(coca cola|inca kola|san luis|powerade|frugos|gaseosa|agua|jugo|sporade|gatorade|fanta|sprite|pepsi|7up|cifrut|pulp|cerveza|pilsen|cristal|cusquena|red bull|volt|bebida|nectar|te helado|free tea|san mateo|cielo|loa)/.test(n)) {
+  const n = normalizarBusqueda(nombre);
+  if (/(helado|copa k bana|peziduri|frio rico|buenhumor|donofrio)/.test(n)) {
+    return "Helados";
+  }
+  if (/(jamonada|salchicha|hot dog|chorizo|mortadela|tocino|embutido)/.test(n)) {
+    return "Embutidos";
+  }
+  if (/(coca cola|inca kola|san luis|powerade|frugos|gaseosa|agua|jugo|sporade|gatorade|fanta|sprite|pepsi|7up|cifrut|pulp|cerveza|pilsen|cristal|cusquena|red bull|volt|bebida|nectar|te helado|free tea|san mateo|cielo|loa|concordia|guarana|big cola|oro )/.test(n)) {
     return "Bebidas";
   }
-  if (/(leche|yogurt|yogur|queso|mantequilla|margarina|gloria|laive|pura vida|bonle)/.test(n)) {
+  if (/(leche|yogurt|yogur|queso|mantequilla|margarina|gloria|laive|pura vida|bonle|vigor)/.test(n)) {
     return "Lácteos";
   }
-  if (/(detergente|ariel|ace |bolivar|opal|marsella|lejia|clorox|sapolio|lavavajilla|ayudin|suavizante|desinfectante|poett|jabon.*ropa|limpia)/.test(n)) {
+  if (/(detergente|ariel|ace |bolivar|opal|marsella|lejia|clorox|sapolio|lavavajilla|ayudin|suavizante|downy|desinfectante|poett|jabon.*ropa|limpia)/.test(n)) {
     return "Limpieza";
   }
-  if (/(shampoo|champu|pasta dental|colgate|cepillo|desodorante|papel higienico|elite|suave|noble|panal|toalla higienica|jabon.*tocador|rexona|dove|sedal|h&s)/.test(n)) {
+  if (/(shampoo|champu|pantene|head.*shoulders|h s|pasta dental|colgate|cepillo|desodorante|papel higienico|elite|suave|noble|panal|toalla higienica|jabon|heno de pravia|rexona|dove|sedal|prestobarba|rasuradora)/.test(n)) {
     return "Aseo personal";
   }
-  if (/(galleta|papa.*lays|lays|doritos|chizitos|cheetos|cuates|sublime|chocolate|caramelo|chicle|snack|wafers|oreo|casino|morochas|charada|soda|ritz|kraker)/.test(n)) {
+  if (/(galleta|papa.*lays|lays|doritos|chizito|cheetos|cuates|takis|rikitok|sublime|chocolate|caramelo|chicle|bubbaloo|snack|wafers|oreo|casino|morochas|charada|soda|chocosoda|chips ahoy|club social|ritz|kraker|vainilla field)/.test(n)) {
     return "Snacks y golosinas";
   }
   if (/(pan |paneton|queque|bizcocho|tostada|bimbo)/.test(n)) {
@@ -2572,6 +2580,15 @@ function convertirFilasAProductos(filas) {
   return resultado;
 }
 
+function encontrarProductoExistenteIndex(listaActual, entrante) {
+  const claveEntrante = normalizarBusqueda(entrante.nombre);
+  return listaActual.findIndex(
+    (p) =>
+      (entrante.codigo && p.codigo && p.codigo.toLowerCase() === entrante.codigo.toLowerCase()) ||
+      normalizarBusqueda(p.nombre) === claveEntrante
+  );
+}
+
 function actualizarEstadoImportacion(lista, errorTexto = "") {
   productosPendientesImportar = lista;
 
@@ -2586,6 +2603,38 @@ function actualizarEstadoImportacion(lista, errorTexto = "") {
   elImportError.classList.add("hidden");
 
   if (lista.length > 0) {
+    let yaExisten = 0;
+    let seranNuevos = 0;
+    const vistosEnArchivo = new Set();
+
+    lista.forEach((entrante) => {
+      const clave = entrante.codigo
+        ? `c:${entrante.codigo.toLowerCase()}`
+        : `n:${normalizarBusqueda(entrante.nombre)}`;
+      if (encontrarProductoExistenteIndex(productos, entrante) !== -1 || vistosEnArchivo.has(clave)) {
+        yaExisten++;
+      } else {
+        seranNuevos++;
+      }
+      vistosEnArchivo.add(clave);
+    });
+
+    const modo = elModoImportar.value;
+    let resumenModo = "";
+    if (modo === "actualizar") {
+      resumenModo =
+        yaExisten > 0
+          ? `${seranNuevos} nuevo(s) y ${yaExisten} ya existen (se actualizarán sin duplicar)`
+          : `${seranNuevos} producto(s) nuevo(s)`;
+    } else if (modo === "reemplazar") {
+      resumenModo = `se reemplazará todo el catálogo por ${lista.length} producto(s)`;
+    } else {
+      resumenModo =
+        yaExisten > 0
+          ? `se agregarán ${lista.length} al final (${yaExisten} podrían duplicarse)`
+          : `se agregarán ${lista.length} producto(s)`;
+    }
+
     const ejemplos = lista
       .slice(0, 3)
       .map(
@@ -2594,7 +2643,7 @@ function actualizarEstadoImportacion(lista, errorTexto = "") {
       )
       .join(" · ");
     const extra = lista.length > 3 ? ` y ${lista.length - 3} más` : "";
-    elImportPreview.textContent = `Listo para importar ${lista.length} producto(s): ${ejemplos}${extra}.`;
+    elImportPreview.textContent = `Archivo con ${lista.length} producto(s) — ${resumenModo}. Ej: ${ejemplos}${extra}.`;
     elImportPreview.classList.remove("hidden");
     elBtnConfirmarImportar.disabled = false;
   } else {
@@ -2707,12 +2756,7 @@ function confirmarImportacion(event) {
     let nuevos = 0;
 
     productosPendientesImportar.forEach((entrante) => {
-      const claveNombre = normalizarEncabezado(entrante.nombre);
-      const idx = productos.findIndex(
-        (p) =>
-          (entrante.codigo && p.codigo && p.codigo.toLowerCase() === entrante.codigo.toLowerCase()) ||
-          normalizarEncabezado(p.nombre) === claveNombre
-      );
+      const idx = encontrarProductoExistenteIndex(productos, entrante);
 
       if (idx !== -1) {
         const previo = productos[idx];
@@ -3019,13 +3063,18 @@ elInputRespaldoJson.addEventListener("change", restaurarRespaldoJSON);
 
 elInputArchivo.addEventListener("change", manejarArchivoImportar);
 elInputNotas.addEventListener("input", manejarNotasImportar);
+elModoImportar.addEventListener("change", () => {
+  if (productosPendientesImportar.length > 0) {
+    actualizarEstadoImportacion(productosPendientesImportar);
+  }
+});
 elFormImportar.addEventListener("submit", confirmarImportacion);
 elTabBtns.forEach((btn) => {
   btn.addEventListener("click", () => cambiarTabImportar(btn.dataset.tab));
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "1.8.3";
+const APP_VERSION = "1.8.4";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");
