@@ -2698,13 +2698,22 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "1.6.1";
+const APP_VERSION = "1.6.2";
 const elUpdateBanner = document.getElementById("update-banner");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");
 const elBtnBuscarActualizacion = document.getElementById("btn-buscar-actualizacion");
 const elAjusteUpdateEstado = document.getElementById("ajuste-update-estado");
 const elAjusteVersionPill = document.getElementById("ajuste-version-pill");
 const elAjusteAppInfo = document.getElementById("ajuste-app-info");
+
+// Limpiar parámetro ?u= usado al forzar actualización
+if (window.location.search.includes("u=")) {
+  try {
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete("u");
+    window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+  } catch (err) {}
+}
 
 function actualizarInfoVersion() {
   if (elAjusteVersionPill) elAjusteVersionPill.textContent = `v${APP_VERSION}`;
@@ -2735,18 +2744,13 @@ async function buscarEInstalarActualizacion() {
     elBtnBuscarActualizacion.disabled = true;
   }
   if (elAjusteUpdateEstado) {
-    elAjusteUpdateEstado.textContent = "Buscando e instalando última versión...";
+    elAjusteUpdateEstado.textContent = "Limpiando caché y descargando última versión...";
   }
 
   if ("serviceWorker" in navigator) {
     try {
-      const reg = await navigator.serviceWorker.getRegistration();
-      if (reg) {
-        await reg.update();
-        if (reg.waiting) {
-          reg.waiting.postMessage({ type: "SKIP_WAITING" });
-        }
-      }
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
     } catch (err) {}
   }
 
@@ -2757,7 +2761,9 @@ async function buscarEInstalarActualizacion() {
     } catch (err) {}
   }
 
-  window.location.reload();
+  const nextUrl = new URL(window.location.href);
+  nextUrl.searchParams.set("u", String(Date.now()));
+  window.location.replace(nextUrl.toString());
 }
 
 if (elBtnBuscarActualizacion) {

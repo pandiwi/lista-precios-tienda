@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-    <link rel="apple-touch-icon" href="./icon.svg" />
+    <link rel="manifest" href="./manifest.json?v=1.6.2" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=1.6.2" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=1.6.2" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=1.6.2" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=1.6.2" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -656,7 +656,7 @@
 
             <div class="update-section-head">
               <h3>Actualizaciones</h3>
-              <span id="ajuste-version-pill" class="badge">v1.6.1</span>
+              <span id="ajuste-version-pill" class="badge">v1.6.2</span>
             </div>
             <p class="help-text">
               Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
@@ -681,7 +681,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v1.6.1 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v1.6.2 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -1030,6 +1030,6 @@
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script src="./app.js" defer></script>
+    <script src="./app.js?v=1.6.2" defer></script>
   </body>
 </html>

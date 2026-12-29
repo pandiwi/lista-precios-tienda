@@ -1,16 +1,24 @@
-const CACHE_NAME = "preciotienda-pwa-v7";
+const CACHE_NAME = "preciotienda-pwa-v8";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./app.js",
-  "./manifest.json",
-  "./icon.svg"
+  "./styles.css?v=1.6.2",
+  "./app.js?v=1.6.2",
+  "./manifest.json?v=1.6.2",
+  "./icon.svg?v=1.6.2"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        PRECACHE_URLS.map((url) =>
+          fetch(url, { cache: "no-cache" })
+            .then((resp) => (resp && resp.ok ? cache.put(url, resp) : null))
+            .catch(() => null)
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -33,14 +41,13 @@ self.addEventListener("message", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
-  const isNavigation =
-    event.request.mode === "navigate" ||
-    event.request.url.endsWith("/") ||
-    event.request.url.endsWith("/index.html");
+  const reqUrl = new URL(event.request.url);
+  const esMismoOrigen = reqUrl.origin === self.location.origin;
 
-  if (isNavigation) {
+  // Network-first para todos los archivos de la app (siempre actualiza cuando hay red, 100% offline si no)
+  if (esMismoOrigen) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: "no-cache" })
         .then((resp) => {
           if (resp && resp.status === 200) {
             const clone = resp.clone();
@@ -48,22 +55,26 @@ self.addEventListener("fetch", (event) => {
           }
           return resp;
         })
-        .catch(() => caches.match(event.request).then((c) => c || caches.match("./index.html")))
+        .catch(() =>
+          caches.match(event.request, { ignoreSearch: true }).then((c) => c || caches.match("./index.html"))
+        )
     );
     return;
   }
 
+  // Recursos externos (ej. CDN xlsx): cache-first con fallback a red
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
       return fetch(event.request)
         .then((resp) => {
-          if (!resp || resp.status !== 200 || resp.type !== "basic") return resp;
-          const clone = resp.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          if (resp && resp.status === 200) {
+            const clone = resp.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
           return resp;
         })
-        .catch(() => caches.match("./index.html"));
+        .catch(() => cached);
     })
   );
 });
