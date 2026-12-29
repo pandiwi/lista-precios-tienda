@@ -7,10 +7,10 @@
   --border: #e2e8f0;
   --text: #0f172a;
   --text-muted: #64748b;
-  --accent: #d97706;
-  --accent-hover: #b45309;
-  --accent-soft: #fef3c7;
-  --accent-text: #b45309;
+  --accent: #9333ea;
+  --accent-hover: #7e22ce;
+  --accent-soft: #f3e8ff;
+  --accent-text: #7e22ce;
   --whatsapp: #16a34a;
   --whatsapp-hover: #15803d;
   --danger: #dc2626;
@@ -38,10 +38,10 @@
   --border: #27272a;
   --text: #fafafa;
   --text-muted: #a1a1aa;
-  --accent: #f59e0b;
-  --accent-hover: #d97706;
-  --accent-soft: rgba(245, 158, 11, 0.16);
-  --accent-text: #fbbf24;
+  --accent: #a855f7;
+  --accent-hover: #9333ea;
+  --accent-soft: rgba(168, 85, 247, 0.16);
+  --accent-text: #c084fc;
   --whatsapp: #22c55e;
   --whatsapp-hover: #16a34a;
   --danger: #f87171;
@@ -186,7 +186,7 @@ textarea {
 input:focus,
 textarea:focus,
 select:focus {
-  outline: 2px solid rgba(245, 158, 11, 0.32);
+  outline: 2px solid rgba(168, 85, 247, 0.34);
   border-color: var(--accent);
 }
 
@@ -223,7 +223,7 @@ select:focus {
 .brand-icon {
   border-radius: 10px;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.28);
+  box-shadow: 0 2px 8px rgba(147, 51, 234, 0.32);
 }
 
 .brand-title-row {
@@ -1215,8 +1215,8 @@ select:focus {
 }
 
 .receipt-total-box {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(217, 119, 6, 0.06));
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.16), rgba(147, 51, 234, 0.06));
+  border: 1px solid rgba(168, 85, 247, 0.36);
   border-radius: var(--radius-sm);
   padding: 0.9rem 1rem;
   display: flex;
@@ -1425,7 +1425,7 @@ select:focus {
 
 .bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, #f59e0b, #d97706);
+  background: linear-gradient(90deg, #a855f7, #9333ea);
   border-radius: 999px;
 }
 
@@ -1793,9 +1793,9 @@ select:focus {
   height: 52px;
   border-radius: 999px;
   border: none;
-  background: linear-gradient(135deg, #f59e0b, #d97706);
+  background: linear-gradient(135deg, #a855f7, #9333ea);
   color: #ffffff;
-  box-shadow: 0 10px 22px rgba(217, 119, 6, 0.42);
+  box-shadow: 0 10px 22px rgba(147, 51, 234, 0.44);
   cursor: pointer;
   z-index: 35;
   align-items: center;
@@ -1907,7 +1907,7 @@ select:focus {
 
 .update-banner {
   background-color: var(--accent-soft);
-  border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+  border-bottom: 1px solid rgba(168, 85, 247, 0.36);
   padding: 0.55rem 0;
 }
 
@@ -1923,7 +1923,7 @@ select:focus {
 
 .update-hero-card {
   margin-bottom: 1rem;
-  border-color: rgba(245, 158, 11, 0.35);
+  border-color: rgba(168, 85, 247, 0.36);
 }
 
 .update-hero-main {
