@@ -684,18 +684,71 @@ function renderizarChipsCategorias() {
   });
 }
 
+function normalizarBusqueda(texto) {
+  return String(texto || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/(\d),(\d)/g, "$1.$2")
+    .replace(/(\d+(?:\.\d+)?)\s*(litros?|lts?)\b/g, "$1l")
+    .replace(/(\d+(?:\.\d+)?)\s*(ml|g|gr|kg|l)\b/g, (_, num, u) => `${num}${u === "gr" ? "g" : u}`)
+    .replace(/[^a-z0-9.\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function estaADistanciaUno(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let diffs = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+    } else {
+      diffs++;
+      if (diffs > 1) return false;
+      if (a.length > b.length) i++;
+      else if (b.length > a.length) j++;
+      else {
+        i++;
+        j++;
+      }
+    }
+  }
+  return diffs + (a.length - i) + (b.length - j) <= 1;
+}
+
+function coincideBusquedaProducto(p, consultaRaw) {
+  const consulta = normalizarBusqueda(consultaRaw);
+  if (!consulta) return true;
+
+  const tokens = consulta.split(" ").filter(Boolean);
+  if (tokens.length === 0) return true;
+
+  const textoNorm = normalizarBusqueda(
+    `${p.nombre} ${p.categoria} ${p.unidad} ${p.proveedor || ""} ${p.codigo || ""}`
+  );
+  const textoCompacto = textoNorm.replace(/\s+/g, "");
+  const palabras = textoNorm.split(" ").filter(Boolean);
+
+  return tokens.every((token) => {
+    if (textoNorm.includes(token) || textoCompacto.includes(token)) return true;
+    // Tolerancia a 1 error de tipeo en palabras de 4+ letras (no en medidas numéricas)
+    if (token.length >= 4 && !/^\d/.test(token)) {
+      return palabras.some((w) => w.length >= 4 && estaADistanciaUno(token, w));
+    }
+    return false;
+  });
+}
+
 function obtenerProductosFiltrados() {
-  const texto = elBusqueda.value.trim().toLowerCase();
+  const texto = elBusqueda.value.trim();
   const orden = elOrdenar.value;
 
   const filtrados = productos.filter((p) => {
-    const coincideTexto =
-      !texto ||
-      p.nombre.toLowerCase().includes(texto) ||
-      p.categoria.toLowerCase().includes(texto) ||
-      p.unidad.toLowerCase().includes(texto) ||
-      (p.proveedor && p.proveedor.toLowerCase().includes(texto)) ||
-      (p.codigo && p.codigo.toLowerCase().includes(texto));
+    const coincideTexto = coincideBusquedaProducto(p, texto);
 
     let coincideFiltro = true;
     if (filtroActual === "__favoritos__") coincideFiltro = p.favorito;
@@ -1368,20 +1421,15 @@ function actualizarVuelto() {
 }
 
 function renderizarSugerenciasCuenta() {
-  const q = elCuentaBuscar.value.trim().toLowerCase();
+  const q = elCuentaBuscar.value.trim();
+  const limite = q ? 10 : 6;
   const coincidencias = [...productos]
-    .filter(
-      (p) =>
-        !q ||
-        p.nombre.toLowerCase().includes(q) ||
-        p.categoria.toLowerCase().includes(q) ||
-        (p.codigo && p.codigo.toLowerCase().includes(q))
-    )
+    .filter((p) => coincideBusquedaProducto(p, q))
     .sort((a, b) => {
       if (a.favorito !== b.favorito) return a.favorito ? -1 : 1;
       return a.nombre.localeCompare(b.nombre, "es");
     })
-    .slice(0, 6);
+    .slice(0, limite);
 
   elCuentaSugerencias.innerHTML = "";
   coincidencias.forEach((prod) => {
@@ -2874,7 +2922,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "1.8.1";
+const APP_VERSION = "1.8.2";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");
