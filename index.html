@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json?v=2.0.0" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.0.0" />
-    <link rel="apple-touch-icon" href="./icon.svg?v=2.0.0" />
+    <link rel="manifest" href="./manifest.json?v=2.1.0" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.1.0" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=2.1.0" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=2.0.0" />
+    <link rel="stylesheet" href="./styles.css?v=2.1.0" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg?v=2.0.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=2.1.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -262,12 +262,24 @@
               <div class="form-row">
                 <div class="form-group">
                   <label for="cuenta-cliente">Cliente (opcional)</label>
-                  <input
-                    type="text"
-                    id="cuenta-cliente"
-                    placeholder="Ej. Sra. Rosa, Mesa 2..."
-                    autocomplete="off"
-                  />
+                  <div class="search-row">
+                    <input
+                      type="text"
+                      id="cuenta-cliente"
+                      placeholder="Ej. Sra. Rosa, Mesa 2..."
+                      autocomplete="off"
+                    />
+                    <button
+                      id="btn-abrir-clientes"
+                      type="button"
+                      class="btn btn-secondary btn-scan-icon"
+                      title="Clientes registrados"
+                      aria-label="Clientes registrados"
+                    >
+                      <svg class="ico" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </button>
+                  </div>
+                  <div id="cuenta-clientes-sugerencias" class="client-chips hidden"></div>
                 </div>
                 <div class="form-group">
                   <label for="cuenta-buscar">Agregar por nombre o código</label>
@@ -481,9 +493,12 @@
           <div class="panel-card">
             <div class="panel-header-row">
               <h3>Fiados pendientes</h3>
-              <strong id="resumen-fiados-total" class="profit-negative">S/ 0.00</strong>
+              <div class="panel-header-actions">
+                <strong id="resumen-fiados-total" class="profit-negative">S/ 0.00</strong>
+                <button id="btn-resumen-clientes" type="button" class="btn btn-secondary btn-sm">Clientes</button>
+              </div>
             </div>
-            <p class="help-text">Cuentas cobradas como Fiado pendientes de pago.</p>
+            <p class="help-text">Toca una cuenta para ver qué llevó el cliente o márcala como pagada.</p>
             <div id="resumen-fiados-lista" class="sales-list"></div>
           </div>
 
@@ -683,7 +698,7 @@
             <div>
               <div class="update-section-head">
                 <h3>Actualizaciones</h3>
-                <span id="ajuste-version-pill" class="badge">v2.0.0</span>
+                <span id="ajuste-version-pill" class="badge">v2.1.0</span>
               </div>
               <p class="help-text">
                 Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
@@ -806,7 +821,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v2.0.0 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v2.1.0 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -1220,10 +1235,92 @@
       </div>
     </dialog>
 
+    <!-- Modal Detalle de Venta / Fiado -->
+    <dialog id="modal-detalle-venta" class="modal">
+      <div class="sale-detail-body">
+        <div class="modal-header" style="margin-bottom: 0;">
+          <h2 id="detalle-venta-titulo">Detalle de venta</h2>
+          <button type="button" id="btn-cerrar-detalle-venta" class="btn-close" aria-label="Cerrar">&times;</button>
+        </div>
+
+        <div class="sale-detail-meta">
+          <div class="sale-detail-meta-top">
+            <strong id="detalle-venta-cliente">Cliente</strong>
+            <span id="detalle-venta-estado" class="badge">Efectivo</span>
+          </div>
+          <div id="detalle-venta-fecha" class="help-text"></div>
+          <div id="detalle-venta-telefono" class="help-text hidden"></div>
+        </div>
+
+        <div id="detalle-venta-items" class="sale-detail-items"></div>
+
+        <div id="detalle-venta-totales" class="sale-detail-totals"></div>
+
+        <div id="detalle-venta-fiado-bar" class="sale-detail-fiado-bar hidden">
+          <span class="help-text"><strong>Cobrar este fiado ahora:</strong></span>
+          <div class="fiado-actions">
+            <button type="button" class="btn btn-sm btn-primary" data-detalle-pagar="Efectivo">Efectivo</button>
+            <button type="button" class="btn btn-sm btn-primary" data-detalle-pagar="Yape">Yape</button>
+            <button type="button" class="btn btn-sm btn-primary" data-detalle-pagar="Plin">Plin</button>
+          </div>
+        </div>
+
+        <div class="sale-detail-actions">
+          <button type="button" id="btn-detalle-venta-wa" class="btn btn-whatsapp btn-sm">
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+            Enviar por WhatsApp
+          </button>
+          <button type="button" id="btn-detalle-venta-anular" class="btn btn-danger btn-sm">
+            Anular venta
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Modal Clientes Registrados -->
+    <dialog id="modal-clientes" class="modal">
+      <div class="sale-detail-body">
+        <div class="modal-header" style="margin-bottom: 0;">
+          <h2>Clientes registrados</h2>
+          <button type="button" id="btn-cerrar-clientes" class="btn-close" aria-label="Cerrar">&times;</button>
+        </div>
+
+        <form id="form-cliente">
+          <input type="hidden" id="cliente-id" />
+          <div class="form-row">
+            <div class="form-group">
+              <label for="cliente-nombre">Nombre *</label>
+              <input type="text" id="cliente-nombre" required placeholder="Ej. Sra. María" autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label for="cliente-telefono">WhatsApp (opcional)</label>
+              <input type="tel" id="cliente-telefono" placeholder="Ej. 987654321" autocomplete="off" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="cliente-nota">Nota / referencia (opcional)</label>
+            <input type="text" id="cliente-nota" placeholder="Ej. Casa verde, vecino del frente..." autocomplete="off" />
+          </div>
+          <div class="fiado-actions">
+            <button type="submit" id="btn-guardar-cliente" class="btn btn-primary btn-sm">Guardar cliente</button>
+            <button type="button" id="btn-cancelar-edicion-cliente" class="btn btn-secondary btn-sm hidden">Cancelar edición</button>
+          </div>
+        </form>
+
+        <hr class="divider" />
+
+        <div class="form-group" style="margin-bottom: 0;">
+          <input type="search" id="clientes-buscar" placeholder="Buscar cliente por nombre o teléfono..." autocomplete="off" />
+        </div>
+
+        <div id="clientes-lista" class="clients-list"></div>
+      </div>
+    </dialog>
+
     <!-- Toast -->
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script src="./app.js?v=2.0.0" defer></script>
+    <script src="./app.js?v=2.1.0" defer></script>
   </body>
 </html>
