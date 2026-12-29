@@ -2309,12 +2309,65 @@ select:focus {
 .granel-inline-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: 0.35rem;
+  align-items: center;
   margin-top: 0.3rem;
 }
 
+.granel-unit-toggle {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.2rem;
+  padding: 0.18rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-alt);
+  border: 1px solid var(--border);
+  width: 100%;
+}
+
+.granel-unit-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.38rem 0.6rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.granel-unit-btn.active {
+  background-color: var(--accent);
+  color: #fff;
+}
+
+.granel-inline-toggle {
+  display: inline-flex;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background-color: var(--surface-alt);
+  overflow: hidden;
+}
+
+.granel-inline-unit {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  cursor: pointer;
+  transition: background-color 0.12s, color 0.12s;
+}
+
+.granel-inline-unit.is-active {
+  background-color: var(--accent);
+  color: #fff;
+}
+
 .granel-inline-chip {
-  padding: 0.14rem 0.45rem;
+  padding: 0.15rem 0.5rem;
   border-radius: 999px;
   border: 1px solid var(--border);
   background-color: var(--surface-alt);

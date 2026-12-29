@@ -237,8 +237,9 @@ const elMontoItemId = document.getElementById("monto-item-id");
 const elMontoInfo = document.getElementById("monto-producto-info");
 const elGranelPesosWrap = document.getElementById("granel-pesos-wrap");
 const elGranelPesoInputGroup = document.getElementById("granel-peso-input-group");
+const elGranelPesoLabel = document.getElementById("granel-peso-label");
 const elGranelGramos = document.getElementById("granel-gramos");
-const elGranelPesosBtns = document.querySelectorAll("[data-granel-kg]");
+const elGranelUnidadBtns = document.querySelectorAll("[data-granel-unidad]");
 const elGranelMontosBtns = document.querySelectorAll("[data-granel-monto]");
 const elMontoValor = document.getElementById("monto-valor");
 const elMontoPreview = document.getElementById("monto-preview");
@@ -607,7 +608,8 @@ function normalizarCuenta(c, idx = 0) {
             recargoHelada:
               it.recargoHelada !== undefined && it.recargoHelada !== null && Number(it.recargoHelada) >= 0
                 ? Number(it.recargoHelada)
-                : 0
+                : 0,
+            unidadGranel: it.unidadGranel === "g" ? "g" : "kg"
           }))
           .filter((it) => it.nombre)
       : [],
@@ -2262,41 +2264,48 @@ function renderizarListaCuenta() {
       }
 
       const esGranel = esUnidadGranelKg(item.unidad);
+      const modoGramos = esGranel && item.unidadGranel === "g";
       if (esGranel) {
         const granelBar = document.createElement("div");
         granelBar.className = "granel-inline-bar";
+
+        const toggleWrap = document.createElement("div");
+        toggleWrap.className = "granel-inline-toggle";
+        toggleWrap.setAttribute("role", "group");
+        toggleWrap.setAttribute("aria-label", "Cambiar entre kilogramos y gramos");
+
         [
-          { label: "¼ kg", kg: 0.25 },
-          { label: "½ kg", kg: 0.5 },
-          { label: "¾ kg", kg: 0.75 },
-          { label: "1 kg", kg: 1 }
-        ].forEach((opt) => {
-          const chip = document.createElement("button");
-          chip.type = "button";
-          chip.className = `granel-inline-chip ${
-            Math.abs(item.cantidad - opt.kg) < 0.002 ? "is-active" : ""
-          }`;
-          chip.textContent = opt.label;
-          chip.title = `Poner ${opt.label} (${Math.round(opt.kg * 1000)} g)`;
-          chip.addEventListener("click", () => actualizarCantidadItem(item.id, opt.kg));
-          granelBar.appendChild(chip);
+          { key: "kg", label: "Kg" },
+          { key: "g", label: "g" }
+        ].forEach((u) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = `granel-inline-unit ${(item.unidadGranel || "kg") === u.key ? "is-active" : ""}`;
+          b.textContent = u.label;
+          b.title = u.key === "g" ? "Ingresar y ver en gramos" : "Ingresar y ver en kilogramos";
+          b.addEventListener("click", () => {
+            item.unidadGranel = u.key;
+            guardarCuentas();
+            renderizarListaCuenta();
+          });
+          toggleWrap.appendChild(b);
         });
 
         const chipCalc = document.createElement("button");
         chipCalc.type = "button";
         chipCalc.className = "granel-inline-chip";
-        chipCalc.textContent = `Granel / ${ajustes.moneda}`;
-        chipCalc.title = "Calcular por gramos o por soles";
+        chipCalc.textContent = `Por ${ajustes.moneda}`;
+        chipCalc.title = `Poner un precio en ${ajustes.moneda} para saber cuántos ${modoGramos ? "gramos" : "kilos"} dar`;
         chipCalc.addEventListener("click", () => abrirModalMonto(item));
-        granelBar.appendChild(chipCalc);
 
-        if (item.cantidad > 0 && item.cantidad < 1) {
-          const pesoTag = document.createElement("span");
-          pesoTag.className = "help-text";
-          pesoTag.style.marginLeft = "0.2rem";
-          pesoTag.textContent = `(${formatearPesoGranel(item.cantidad)})`;
-          granelBar.appendChild(pesoTag);
-        }
+        granelBar.append(toggleWrap, chipCalc);
+
+        const pesoEquiv = document.createElement("span");
+        pesoEquiv.className = "help-text";
+        pesoEquiv.textContent = modoGramos
+          ? `(${formatearCantidad(item.cantidad)} Kg)`
+          : `(${Math.round(item.cantidad * 1000)} g)`;
+        granelBar.appendChild(pesoEquiv);
 
         info.appendChild(granelBar);
       }
@@ -2306,12 +2315,13 @@ function renderizarListaCuenta() {
 
       const qtyBox = document.createElement("div");
       qtyBox.className = "qty-control";
-      const pasoQty = esGranel ? 0.25 : 1;
+      const pasoQty = esGranel ? (modoGramos ? 0.05 : 1) : 1;
 
       const btnMenos = document.createElement("button");
       btnMenos.type = "button";
       btnMenos.className = "qty-btn";
       btnMenos.textContent = "−";
+      btnMenos.title = modoGramos ? "Restar 50 g" : "Restar 1";
       btnMenos.addEventListener("click", () =>
         actualizarCantidadItem(item.id, Number((item.cantidad - pasoQty).toFixed(3)))
       );
@@ -2319,17 +2329,29 @@ function renderizarListaCuenta() {
       const inputQty = document.createElement("input");
       inputQty.type = "number";
       inputQty.className = "qty-input";
-      inputQty.min = "0.01";
-      inputQty.step = esGranel ? "0.05" : "0.1";
-      inputQty.value = formatearCantidad(item.cantidad);
-      inputQty.addEventListener("change", () =>
-        actualizarCantidadItem(item.id, parseFloat(inputQty.value))
-      );
+      if (modoGramos) {
+        inputQty.min = "1";
+        inputQty.step = "10";
+        inputQty.value = String(Math.max(1, Math.round(item.cantidad * 1000)));
+        inputQty.title = "Cantidad en gramos";
+        inputQty.addEventListener("change", () => {
+          const g = parseFloat(inputQty.value);
+          actualizarCantidadItem(item.id, Number.isNaN(g) ? 0 : Number((g / 1000).toFixed(3)));
+        });
+      } else {
+        inputQty.min = "0.01";
+        inputQty.step = esGranel ? "0.1" : "0.1";
+        inputQty.value = formatearCantidad(item.cantidad);
+        inputQty.addEventListener("change", () =>
+          actualizarCantidadItem(item.id, parseFloat(inputQty.value))
+        );
+      }
 
       const btnMas = document.createElement("button");
       btnMas.type = "button";
       btnMas.className = "qty-btn";
       btnMas.textContent = "+";
+      btnMas.title = modoGramos ? "Sumar 50 g" : "Sumar 1";
       btnMas.addEventListener("click", () =>
         actualizarCantidadItem(item.id, Number((item.cantidad + pasoQty).toFixed(3)))
       );
@@ -2341,7 +2363,7 @@ function renderizarListaCuenta() {
       btnMonto.className = "btn-icon";
       btnMonto.textContent = ajustes.moneda;
       btnMonto.title = esGranel
-        ? `Calculadora a granel: por gramos o por ${ajustes.moneda}`
+        ? `Poner precio en ${ajustes.moneda} y calcular en ${modoGramos ? "gramos" : "Kg"}`
         : `Calcular por monto en ${ajustes.moneda} (ej. ${ajustes.moneda} 2.00)`;
       btnMonto.addEventListener("click", () => abrirModalMonto(item));
 
@@ -2437,12 +2459,34 @@ async function copiarCuenta() {
 
 // --- Modal Por Monto / Calculadora a Granel ---
 let montoModoUltimo = "monto"; // "monto" | "peso"
+let granelUnidadModal = "kg"; // "kg" | "g"
 
-function actualizarChipsActivosGranel(kg, monto) {
-  elGranelPesosBtns.forEach((btn) => {
-    const val = parseFloat(btn.dataset.granelKg);
-    btn.classList.toggle("is-active", Math.abs(kg - val) < 0.002);
+function aplicarUnidadGranelModal(nuevaUnidad, recalcularDesdeMonto = true) {
+  granelUnidadModal = nuevaUnidad === "g" ? "g" : "kg";
+  elGranelUnidadBtns.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.granelUnidad === granelUnidadModal);
   });
+  if (elGranelPesoLabel) {
+    elGranelPesoLabel.textContent =
+      granelUnidadModal === "g" ? "Cantidad a dar (gramos)" : "Cantidad a dar (Kg)";
+  }
+  if (elGranelGramos) {
+    if (granelUnidadModal === "g") {
+      elGranelGramos.min = "1";
+      elGranelGramos.step = "10";
+      elGranelGramos.placeholder = "Ej. 500";
+    } else {
+      elGranelGramos.min = "0.001";
+      elGranelGramos.step = "0.1";
+      elGranelGramos.placeholder = "Ej. 0.5";
+    }
+  }
+  if (recalcularDesdeMonto) {
+    actualizarPreviewMonto("monto");
+  }
+}
+
+function actualizarChipsActivosGranel(monto) {
   elGranelMontosBtns.forEach((btn) => {
     const val = parseFloat(btn.dataset.granelMonto);
     btn.classList.toggle("is-active", Math.abs(monto - val) < 0.01);
@@ -2473,8 +2517,10 @@ function abrirModalMonto(item) {
 
   const montoInicial = redondearMoneda(precio * item.cantidad);
   elMontoValor.value = montoInicial.toFixed(2);
-  if (esGranel && elGranelGramos) {
-    elGranelGramos.value = String(Math.max(1, Math.round(item.cantidad * 1000)));
+
+  if (esGranel) {
+    const unidadInicial = item.unidadGranel === "g" ? "g" : "kg";
+    aplicarUnidadGranelModal(unidadInicial, false);
   }
 
   actualizarPreviewMonto("monto");
@@ -2491,27 +2537,39 @@ function actualizarPreviewMonto(origen = "monto") {
   montoModoUltimo = origen;
 
   let monto = 0;
-  let cant = 0;
+  let cantKg = 0;
 
   if (esGranel && origen === "peso" && elGranelGramos) {
-    const gramos = Math.max(0, parseFloat(elGranelGramos.value) || 0);
-    cant = gramos / 1000;
-    monto = redondearMoneda(cant * precio);
+    const valPeso = Math.max(0, parseFloat(elGranelGramos.value) || 0);
+    cantKg = granelUnidadModal === "g" ? valPeso / 1000 : valPeso;
+    monto = redondearMoneda(cantKg * precio);
     elMontoValor.value = monto > 0 ? monto.toFixed(2) : "";
   } else {
     monto = Math.max(0, parseFloat(elMontoValor.value) || 0);
-    cant = precio > 0 ? monto / precio : 0;
+    cantKg = precio > 0 ? monto / precio : 0;
     if (esGranel && elGranelGramos) {
-      elGranelGramos.value = cant > 0 ? String(Math.round(cant * 1000)) : "";
+      if (cantKg > 0) {
+        elGranelGramos.value =
+          granelUnidadModal === "g"
+            ? String(Math.round(cantKg * 1000))
+            : String(Number(cantKg.toFixed(3)));
+      } else {
+        elGranelGramos.value = "";
+      }
     }
   }
 
   if (esGranel) {
-    elMontoPreview.innerHTML = `Peso: <strong>${formatearPesoGranel(cant)}</strong> · Total: <strong>${formatearPrecio(monto)}</strong>`;
+    const gramosExactos = Math.round(cantKg * 1000);
+    const textoDar =
+      granelUnidadModal === "g"
+        ? `${gramosExactos} g (${formatearCantidad(cantKg)} Kg)`
+        : `${formatearCantidad(cantKg)} Kg (${gramosExactos} g)`;
+    elMontoPreview.innerHTML = `Debes dar: <strong>${textoDar}</strong> · Cobrar: <strong>${formatearPrecio(monto)}</strong>`;
   } else {
-    elMontoPreview.innerHTML = `Cantidad calculada: <strong>${formatearCantidad(cant)} ${item.unidad}</strong> · Total: <strong>${formatearPrecio(monto)}</strong>`;
+    elMontoPreview.innerHTML = `Cantidad calculada: <strong>${formatearCantidad(cantKg)} ${item.unidad}</strong> · Total: <strong>${formatearPrecio(monto)}</strong>`;
   }
-  actualizarChipsActivosGranel(cant, monto);
+  actualizarChipsActivosGranel(monto);
 }
 
 function aplicarPorMonto(event) {
@@ -2527,9 +2585,12 @@ function aplicarPorMonto(event) {
   let montoAplicado = 0;
 
   if (esGranel && montoModoUltimo === "peso" && elGranelGramos) {
-    const gramos = parseFloat(elGranelGramos.value);
-    if (Number.isNaN(gramos) || gramos <= 0) return;
-    nuevaCantidad = Number((gramos / 1000).toFixed(3));
+    const valPeso = parseFloat(elGranelGramos.value);
+    if (Number.isNaN(valPeso) || valPeso <= 0) return;
+    nuevaCantidad =
+      granelUnidadModal === "g"
+        ? Number((valPeso / 1000).toFixed(3))
+        : Number(valPeso.toFixed(3));
     montoAplicado = redondearMoneda(nuevaCantidad * precio);
   } else {
     const monto = parseFloat(elMontoValor.value);
@@ -2538,11 +2599,19 @@ function aplicarPorMonto(event) {
     montoAplicado = redondearMoneda(monto);
   }
 
+  if (esGranel) {
+    item.unidadGranel = granelUnidadModal;
+  }
+
   elModalMonto.close();
   actualizarCantidadItem(item.id, nuevaCantidad);
+  const textoPeso =
+    granelUnidadModal === "g"
+      ? `${Math.round(nuevaCantidad * 1000)} g`
+      : `${formatearCantidad(nuevaCantidad)} Kg`;
   mostrarToast(
     esGranel
-      ? `Ajustado: ${formatearPesoGranel(nuevaCantidad)} (${formatearPrecio(montoAplicado)})`
+      ? `Ajustado: ${textoPeso} (${formatearPrecio(montoAplicado)})`
       : `Ajustado a ${formatearPrecio(montoAplicado)}`
   );
 }
@@ -5933,13 +6002,9 @@ elMontoValor.addEventListener("input", () => actualizarPreviewMonto("monto"));
 if (elGranelGramos) {
   elGranelGramos.addEventListener("input", () => actualizarPreviewMonto("peso"));
 }
-elGranelPesosBtns.forEach((btn) => {
+elGranelUnidadBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
-    const kg = parseFloat(btn.dataset.granelKg);
-    if (!Number.isNaN(kg) && kg > 0 && elGranelGramos) {
-      elGranelGramos.value = String(Math.round(kg * 1000));
-      actualizarPreviewMonto("peso");
-    }
+    aplicarUnidadGranelModal(btn.dataset.granelUnidad, true);
   });
 });
 elGranelMontosBtns.forEach((btn) => {
@@ -6217,7 +6282,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "2.6.0";
+const APP_VERSION = "2.6.1";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");

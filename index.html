@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json?v=2.6.0" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.6.0" />
-    <link rel="apple-touch-icon" href="./icon.svg?v=2.6.0" />
+    <link rel="manifest" href="./manifest.json?v=2.6.1" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.6.1" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=2.6.1" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=2.6.0" />
+    <link rel="stylesheet" href="./styles.css?v=2.6.1" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg?v=2.6.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=2.6.1" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -759,7 +759,7 @@
             <div>
               <div class="update-section-head">
                 <h3>Actualizaciones</h3>
-                <span id="ajuste-version-pill" class="badge">v2.6.0</span>
+                <span id="ajuste-version-pill" class="badge">v2.6.1</span>
               </div>
               <p class="help-text">
                 Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
@@ -882,7 +882,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v2.6.0 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v2.6.1 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -1254,7 +1254,7 @@
       </form>
     </dialog>
 
-    <!-- Modal Venta a Granel / Por Monto (ej. "½ kg o S/ 2 de arroz") -->
+    <!-- Modal Venta a Granel / Por Monto (Kg / g y por precio en S/) -->
     <dialog id="modal-monto" class="modal modal-compact">
       <form id="form-monto" method="dialog">
         <div class="modal-header">
@@ -1264,17 +1264,12 @@
         <input type="hidden" id="monto-item-id" />
         <p id="monto-producto-info" class="help-text"></p>
 
-        <!-- Atajos rápidos de peso (solo visible para productos a granel / Kg) -->
+        <!-- Selector de unidad Kg / g (solo visible para productos a granel) -->
         <div id="granel-pesos-wrap" class="granel-quick-section hidden">
-          <span class="field-mini-label">Peso rápido</span>
-          <div class="granel-quick-chips" id="granel-pesos-chips">
-            <button type="button" class="btn btn-sm btn-secondary" data-granel-kg="0.1">100 g</button>
-            <button type="button" class="btn btn-sm btn-secondary" data-granel-kg="0.25">¼ kg</button>
-            <button type="button" class="btn btn-sm btn-secondary" data-granel-kg="0.5">½ kg</button>
-            <button type="button" class="btn btn-sm btn-secondary" data-granel-kg="0.75">¾ kg</button>
-            <button type="button" class="btn btn-sm btn-secondary" data-granel-kg="1">1 kg</button>
-            <button type="button" class="btn btn-sm btn-secondary" data-granel-kg="1.5">1½ kg</button>
-            <button type="button" class="btn btn-sm btn-secondary" data-granel-kg="2">2 kg</button>
+          <span class="field-mini-label">Mostrar y pesar en</span>
+          <div class="granel-unit-toggle" role="group" aria-label="Unidad a granel">
+            <button type="button" class="granel-unit-btn active" data-granel-unidad="kg">Kilogramos (Kg)</button>
+            <button type="button" class="granel-unit-btn" data-granel-unidad="g">Gramos (g)</button>
           </div>
         </div>
 
@@ -1292,12 +1287,12 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label for="monto-valor">Por plata (<span class="currency-symbol">S/</span>)</label>
+            <label for="monto-valor">Precio a cobrar (<span class="currency-symbol">S/</span>)</label>
             <input type="number" id="monto-valor" min="0.01" step="0.10" required placeholder="Ej. 2.00" />
           </div>
           <div id="granel-peso-input-group" class="form-group hidden">
-            <label for="granel-gramos">Por peso (gramos)</label>
-            <input type="number" id="granel-gramos" min="1" step="10" placeholder="Ej. 500" />
+            <label for="granel-gramos" id="granel-peso-label">Cantidad a dar (Kg)</label>
+            <input type="number" id="granel-gramos" min="0.001" step="0.1" placeholder="Ej. 0.5" />
           </div>
         </div>
 
@@ -1584,6 +1579,6 @@
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script src="./app.js?v=2.6.0" defer></script>
+    <script src="./app.js?v=2.6.1" defer></script>
   </body>
 </html>
