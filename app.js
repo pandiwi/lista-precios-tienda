@@ -126,8 +126,13 @@ const elCuentaTotalCobrar = document.getElementById("cuenta-total-cobrar");
 const elCuentaTotalUnidades = document.getElementById("cuenta-total-unidades");
 const elCuentaTotalGanancia = document.getElementById("cuenta-total-ganancia");
 const elCuentaMetodos = document.querySelectorAll("#cuenta-metodos .pay-chip");
+const elCuentaVueltoBox = document.getElementById("cuenta-vuelto-box");
 const elCuentaPagoCon = document.getElementById("cuenta-pago-con");
 const elCuentaVuelto = document.getElementById("cuenta-vuelto");
+const elCuentaAbonoBox = document.getElementById("cuenta-abono-box");
+const elCuentaAbonoInicial = document.getElementById("cuenta-abono-inicial");
+const elCuentaAbonoMetodo = document.getElementById("cuenta-abono-metodo");
+const elCuentaAbonoResta = document.getElementById("cuenta-abono-resta");
 const elFormItemManual = document.getElementById("form-item-manual");
 const elManualNombre = document.getElementById("manual-nombre");
 const elManualCantidad = document.getElementById("manual-cantidad");
@@ -268,7 +273,11 @@ const elDetalleVentaFecha = document.getElementById("detalle-venta-fecha");
 const elDetalleVentaTelefono = document.getElementById("detalle-venta-telefono");
 const elDetalleVentaItems = document.getElementById("detalle-venta-items");
 const elDetalleVentaTotales = document.getElementById("detalle-venta-totales");
+const elDetalleVentaAbonos = document.getElementById("detalle-venta-abonos");
 const elDetalleVentaFiadoBar = document.getElementById("detalle-venta-fiado-bar");
+const elDetalleAbonoMonto = document.getElementById("detalle-abono-monto");
+const elDetalleAbonarBtns = document.querySelectorAll("[data-detalle-abonar]");
+const elDetalleVentaCancelarLabel = document.getElementById("detalle-venta-cancelar-label");
 const elDetallePagarBtns = document.querySelectorAll("[data-detalle-pagar]");
 const elBtnDetalleVentaWa = document.getElementById("btn-detalle-venta-wa");
 const elBtnDetalleVentaAnular = document.getElementById("btn-detalle-venta-anular");
@@ -295,6 +304,8 @@ const elClienteDetalleDeuda = document.getElementById("cliente-detalle-deuda");
 const elClienteDetalleTotal = document.getElementById("cliente-detalle-total");
 const elClienteDetalleCompras = document.getElementById("cliente-detalle-compras");
 const elClienteDetalleCobrarBar = document.getElementById("cliente-detalle-cobrar-bar");
+const elClienteAbonoMonto = document.getElementById("cliente-abono-monto");
+const elClienteAbonarBtns = document.querySelectorAll("[data-cliente-abonar]");
 const elClienteDetalleCobrarLabel = document.getElementById("cliente-detalle-cobrar-label");
 const elClienteCobrarTodoBtns = document.querySelectorAll("[data-cliente-cobrar-todo]");
 const elClienteDetalleVentas = document.getElementById("cliente-detalle-ventas");
@@ -545,7 +556,9 @@ function crearCuentaVacia(numero = 1) {
     descuentoTipo: "monto",
     descuentoValor: 0,
     metodoPago: "Efectivo",
-    pagoCon: ""
+    pagoCon: "",
+    abonoInicial: "",
+    abonoMetodo: "Efectivo"
   };
 }
 
@@ -583,7 +596,9 @@ function normalizarCuenta(c, idx = 0) {
     metodoPago: ["Efectivo", "Yape", "Plin", "Fiado"].includes(c.metodoPago)
       ? c.metodoPago
       : "Efectivo",
-    pagoCon: c.pagoCon !== undefined && c.pagoCon !== null ? String(c.pagoCon) : ""
+    pagoCon: c.pagoCon !== undefined && c.pagoCon !== null ? String(c.pagoCon) : "",
+    abonoInicial: c.abonoInicial !== undefined && c.abonoInicial !== null ? String(c.abonoInicial) : "",
+    abonoMetodo: ["Efectivo", "Yape", "Plin"].includes(c.abonoMetodo) ? c.abonoMetodo : "Efectivo"
   };
 }
 
@@ -699,6 +714,24 @@ function registrarClienteSiNoExiste(nombre) {
   guardarClientes();
 }
 
+function redondearMoneda(n) {
+  return Math.round((Number(n) || 0) * 100) / 100;
+}
+
+function totalAbonadoVenta(v) {
+  if (!v) return 0;
+  if (Array.isArray(v.abonos) && v.abonos.length > 0) {
+    const suma = v.abonos.reduce((acc, a) => acc + Math.max(0, Number(a.monto || 0)), 0);
+    return redondearMoneda(Math.min(Number(v.total || 0), suma));
+  }
+  return v.pagado === true ? redondearMoneda(v.total || 0) : 0;
+}
+
+function saldoPendienteVenta(v) {
+  if (!v || !esVentaFiadoPendiente(v)) return 0;
+  return Math.max(0, redondearMoneda(Number(v.total || 0) - totalAbonadoVenta(v)));
+}
+
 function deudaFiadoCliente(nombreCliente) {
   const clave = normalizarBusqueda(nombreCliente);
   if (!clave) return { total: 0, cantidad: 0 };
@@ -706,7 +739,7 @@ function deudaFiadoCliente(nombreCliente) {
     (v) => esVentaFiadoPendiente(v) && normalizarBusqueda(v.cliente) === clave
   );
   return {
-    total: pendientes.reduce((acc, v) => acc + Number(v.total || 0), 0),
+    total: redondearMoneda(pendientes.reduce((acc, v) => acc + saldoPendienteVenta(v), 0)),
     cantidad: pendientes.length
   };
 }
@@ -1777,6 +1810,7 @@ function limpiarCuentaActual() {
   c.items = [];
   c.descuentoValor = 0;
   c.pagoCon = "";
+  c.abonoInicial = "";
   guardarCuentas();
   renderizarListaCuenta();
   renderizarCatalogo();
@@ -1792,6 +1826,7 @@ function cobrarYGuardarVenta() {
 
   const totales = calcularTotalesDeCuenta(c);
   const ahora = new Date();
+  const hoy = fechaHoyISO();
   const horaStr = ahora.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
 
   // Descontar stock automáticamente en productos con control de stock
@@ -1818,20 +1853,49 @@ function cobrarYGuardarVenta() {
   });
   guardarProductos();
 
+  const totalVenta = redondearMoneda(totales.totalVenta);
+  const esFiado = c.metodoPago === "Fiado";
+  const abonoInicialRaw = esFiado ? redondearMoneda(parseFloat(c.abonoInicial)) : 0;
+  const abonoMetodo = ["Efectivo", "Yape", "Plin"].includes(c.abonoMetodo)
+    ? c.abonoMetodo
+    : "Efectivo";
+
+  const abonos = [];
+  let pagado = !esFiado;
+  let metodoFinal = c.metodoPago;
+  let fechaPago = !esFiado ? hoy : "";
+
+  if (esFiado && abonoInicialRaw > 0) {
+    const montoAplicado = redondearMoneda(Math.min(totalVenta, abonoInicialRaw));
+    abonos.push({
+      id: generarId(),
+      fecha: hoy,
+      hora: horaStr,
+      monto: montoAplicado,
+      metodo: abonoMetodo
+    });
+    if (totalVenta - montoAplicado <= 0.005) {
+      pagado = true;
+      metodoFinal = abonoMetodo;
+      fechaPago = hoy;
+    }
+  }
+
   const venta = {
     id: generarId(),
-    fecha: fechaHoyISO(),
+    fecha: hoy,
     hora: horaStr,
     cliente: c.cliente.trim() || "Cliente",
-    metodoPago: c.metodoPago,
-    fueFiado: c.metodoPago === "Fiado",
-    pagado: c.metodoPago !== "Fiado",
-    fechaPago: c.metodoPago !== "Fiado" ? fechaHoyISO() : "",
+    metodoPago: metodoFinal,
+    fueFiado: esFiado,
+    pagado,
+    fechaPago,
     subtotal: totales.subtotalBruto,
     descuento: totales.descuentoMonto,
-    total: totales.totalVenta,
+    total: totalVenta,
     ganancia: totales.totalGanancia,
-    items: itemsVenta
+    items: itemsVenta,
+    ...(abonos.length > 0 ? { abonos } : {})
   };
 
   registrarClienteSiNoExiste(venta.cliente);
@@ -1849,16 +1913,45 @@ function cobrarYGuardarVenta() {
     c.items = [];
     c.descuentoValor = 0;
     c.pagoCon = "";
+    c.abonoInicial = "";
   }
 
   guardarCuentas();
   renderizarTodo();
-  mostrarToast(`Venta guardada (${formatearPrecio(venta.total)} · ${venta.metodoPago})`);
+  if (esFiado && !pagado && abonos.length > 0) {
+    mostrarToast(
+      `Fiado guardado (abonó ${formatearPrecio(abonos[0].monto)}, falta ${formatearPrecio(
+        saldoPendienteVenta(venta)
+      )})`
+    );
+  } else {
+    mostrarToast(`Venta guardada (${formatearPrecio(venta.total)} · ${venta.metodoPago})`);
+  }
 }
 
 function actualizarVuelto() {
   const c = cuentaActiva();
   const { totalVenta } = calcularTotalesDeCuenta(c);
+  const esFiado = c.metodoPago === "Fiado";
+
+  if (elCuentaVueltoBox) elCuentaVueltoBox.classList.toggle("hidden", esFiado);
+  if (elCuentaAbonoBox) elCuentaAbonoBox.classList.toggle("hidden", !esFiado);
+
+  if (esFiado) {
+    const abono = Math.max(0, redondearMoneda(parseFloat(elCuentaAbonoInicial ? elCuentaAbonoInicial.value : c.abonoInicial) || 0));
+    const resta = Math.max(0, redondearMoneda(totalVenta - abono));
+    if (elCuentaAbonoResta) {
+      if (abono >= totalVenta && totalVenta > 0) {
+        elCuentaAbonoResta.textContent = "Cancelado completo";
+        elCuentaAbonoResta.className = "profit-positive";
+      } else {
+        elCuentaAbonoResta.textContent = formatearPrecio(resta);
+        elCuentaAbonoResta.className = resta > 0 ? "profit-negative" : "profit-positive";
+      }
+    }
+    return;
+  }
+
   const pagoCon = parseFloat(elCuentaPagoCon.value);
 
   if (Number.isNaN(pagoCon) || pagoCon <= 0) {
@@ -2004,6 +2097,8 @@ function renderizarListaCuenta() {
   elCuentaDescTipo.value = c.descuentoTipo;
   elCuentaDescValor.value = c.descuentoValor > 0 ? String(c.descuentoValor) : "";
   elCuentaPagoCon.value = c.pagoCon;
+  if (elCuentaAbonoInicial) elCuentaAbonoInicial.value = c.abonoInicial || "";
+  if (elCuentaAbonoMetodo) elCuentaAbonoMetodo.value = c.abonoMetodo || "Efectivo";
 
   elCuentaMetodos.forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.pay === c.metodoPago);
@@ -2344,12 +2439,26 @@ function renderizarResumen() {
   elResStockBajo.textContent = String(paraReponer.length);
   elResStockBajo.className = paraReponer.length > 0 ? "profit-negative" : "profit-positive";
 
-  // Desglose por método de pago del período
+  // Desglose por método de pago del período (descontando abonos parciales de fiados)
   elResumenMetodosHoy.innerHTML = "";
+  const totalesMetodo = { Efectivo: 0, Yape: 0, Plin: 0, Fiado: 0 };
+  ventasPeriodo.forEach((v) => {
+    const abonos = Array.isArray(v.abonos) ? v.abonos : [];
+    if (abonos.length > 0) {
+      abonos.forEach((a) => {
+        const met = totalesMetodo[a.metodo] !== undefined ? a.metodo : "Efectivo";
+        totalesMetodo[met] = redondearMoneda(totalesMetodo[met] + Math.max(0, Number(a.monto || 0)));
+      });
+      const saldo = saldoPendienteVenta(v);
+      if (saldo > 0) {
+        totalesMetodo.Fiado = redondearMoneda(totalesMetodo.Fiado + saldo);
+      }
+    } else if (totalesMetodo[v.metodoPago] !== undefined) {
+      totalesMetodo[v.metodoPago] = redondearMoneda(totalesMetodo[v.metodoPago] + Number(v.total || 0));
+    }
+  });
   ["Efectivo", "Yape", "Plin", "Fiado"].forEach((metodo) => {
-    const suma = ventasPeriodo
-      .filter((v) => v.metodoPago === metodo)
-      .reduce((acc, v) => acc + Number(v.total || 0), 0);
+    const suma = totalesMetodo[metodo] || 0;
     if (suma > 0) {
       const pill = document.createElement("span");
       pill.className = "method-pill";
@@ -2373,6 +2482,9 @@ function renderizarResumen() {
         abrirModalDetalleVenta(v.id);
       });
       const cantItems = Array.isArray(v.items) ? v.items.length : 0;
+      const esPend = esVentaFiadoPendiente(v);
+      const abonado = totalAbonadoVenta(v);
+      const saldo = saldoPendienteVenta(v);
 
       const left = document.createElement("div");
       const titleEl = document.createElement("strong");
@@ -2380,7 +2492,13 @@ function renderizarResumen() {
       const metaEl = document.createElement("div");
       metaEl.className = "help-text";
       const fechaParte = mostrarFecha ? `${formatearFechaCorta(v.fecha)} · ` : "";
-      const notaFiado = v.fueFiado && v.pagado ? ` (fiado pagado)` : "";
+      let notaFiado = "";
+      if (esPend && abonado > 0) {
+        notaFiado = ` (abonó ${formatearPrecio(abonado)}, falta ${formatearPrecio(saldo)})`;
+      } else if (v.fueFiado && v.pagado) {
+        const cantAbonos = Array.isArray(v.abonos) ? v.abonos.length : 0;
+        notaFiado = cantAbonos > 1 ? ` (fiado pagado en ${cantAbonos} abonos)` : ` (fiado pagado)`;
+      }
       metaEl.textContent = `${fechaParte}${v.hora} · ${v.metodoPago}${notaFiado} · ${cantItems} ${
         cantItems === 1 ? "item" : "items"
       }`;
@@ -2413,7 +2531,9 @@ function renderizarResumen() {
 
   // Fiados pendientes (todas las fechas)
   const fiadosPendientes = ventas.filter(esVentaFiadoPendiente);
-  const totalFiados = fiadosPendientes.reduce((acc, v) => acc + Number(v.total || 0), 0);
+  const totalFiados = redondearMoneda(
+    fiadosPendientes.reduce((acc, v) => acc + saldoPendienteVenta(v), 0)
+  );
   if (elResumenFiadosTotal) {
     elResumenFiadosTotal.textContent = formatearPrecio(totalFiados);
     elResumenFiadosTotal.className = totalFiados > 0 ? "profit-negative" : "profit-positive";
@@ -2425,11 +2545,14 @@ function renderizarResumen() {
         '<div class="import-preview">No tienes cuentas fiadas pendientes de cobro.</div>';
     } else {
       fiadosPendientes.forEach((v) => {
+        const abonado = totalAbonadoVenta(v);
+        const saldo = saldoPendienteVenta(v);
+
         const row = document.createElement("div");
         row.className = "sale-item fiado-item is-clickable";
         row.title = "Toca para ver qué productos llevó";
         row.addEventListener("click", (e) => {
-          if (e.target.closest("button")) return;
+          if (e.target.closest("button, input, select, .fiado-pay-picker")) return;
           abrirModalDetalleVenta(v.id);
         });
 
@@ -2442,9 +2565,13 @@ function renderizarResumen() {
         const sub = document.createElement("div");
         sub.className = "help-text";
         const cantItems = Array.isArray(v.items) ? v.items.length : 0;
+        const abonoTxt =
+          abonado > 0
+            ? ` · Abonó ${formatearPrecio(abonado)} de ${formatearPrecio(v.total)}`
+            : "";
         sub.textContent = `${formatearFechaCorta(v.fecha)} · ${v.hora} · ${cantItems} ${
           cantItems === 1 ? "item" : "items"
-        }`;
+        }${abonoTxt}`;
         const hintEl = document.createElement("div");
         hintEl.className = "sale-detail-hint";
         hintEl.textContent = "Ver detalle de lo que llevó →";
@@ -2452,9 +2579,19 @@ function renderizarResumen() {
 
         const right = document.createElement("div");
         right.className = "fiado-actions";
+
+        const montoStack = document.createElement("div");
+        montoStack.className = "fiado-saldo-stack";
         const montoEl = document.createElement("strong");
         montoEl.className = "profit-negative";
-        montoEl.textContent = formatearPrecio(v.total);
+        montoEl.textContent = formatearPrecio(saldo);
+        montoStack.appendChild(montoEl);
+        if (abonado > 0) {
+          const montoSub = document.createElement("span");
+          montoSub.className = "fiado-saldo-sub";
+          montoSub.textContent = `de ${formatearPrecio(v.total)}`;
+          montoStack.appendChild(montoSub);
+        }
 
         const btnWa = document.createElement("button");
         btnWa.type = "button";
@@ -2469,24 +2606,39 @@ function renderizarResumen() {
         const btnPagar = document.createElement("button");
         btnPagar.type = "button";
         btnPagar.className = "btn btn-sm btn-primary";
-        btnPagar.textContent = fiadoPickerAbiertoId === v.id ? "Cerrar" : "Marcar pagado";
+        btnPagar.textContent = fiadoPickerAbiertoId === v.id ? "Cerrar" : "Abonar / Cobrar";
         btnPagar.addEventListener("click", (e) => {
           e.stopPropagation();
           fiadoPickerAbiertoId = fiadoPickerAbiertoId === v.id ? null : v.id;
           renderizarResumen();
         });
 
-        right.append(montoEl, btnWa, btnPagar);
+        right.append(montoStack, btnWa, btnPagar);
         top.append(left, right);
         row.appendChild(top);
 
         if (fiadoPickerAbiertoId === v.id) {
           const picker = document.createElement("div");
           picker.className = "fiado-pay-picker";
-          const lbl = document.createElement("span");
-          lbl.className = "help-text";
-          lbl.textContent = "¿Cómo pagó?";
-          picker.appendChild(lbl);
+
+          // Sección 1: Abono parcial
+          const secAbono = document.createElement("div");
+          secAbono.className = "fiado-pay-section";
+          const lblAbono = document.createElement("span");
+          lblAbono.className = "help-text";
+          lblAbono.innerHTML = "<strong>Abonar una parte:</strong>";
+          const abonoRow = document.createElement("div");
+          abonoRow.className = "fiado-abono-row";
+
+          const inputMonto = document.createElement("input");
+          inputMonto.type = "number";
+          inputMonto.className = "fiado-abono-input";
+          inputMonto.min = "0.01";
+          inputMonto.max = String(saldo);
+          inputMonto.step = "0.10";
+          inputMonto.placeholder = `Monto (máx. ${saldo.toFixed(2)})`;
+          inputMonto.addEventListener("click", (e) => e.stopPropagation());
+          abonoRow.appendChild(inputMonto);
 
           ["Efectivo", "Yape", "Plin"].forEach((metodo) => {
             const b = document.createElement("button");
@@ -2495,10 +2647,41 @@ function renderizarResumen() {
             b.textContent = metodo;
             b.addEventListener("click", (e) => {
               e.stopPropagation();
+              const monto = parseFloat(inputMonto.value);
+              if (Number.isNaN(monto) || monto <= 0) {
+                mostrarToast("Escribe cuánto está abonando");
+                inputMonto.focus();
+                return;
+              }
+              registrarAbonoFiado(v.id, monto, metodo);
+            });
+            abonoRow.appendChild(b);
+          });
+          secAbono.append(lblAbono, abonoRow);
+
+          // Sección 2: Cancelar completo
+          const secFull = document.createElement("div");
+          secFull.className = "fiado-pay-section fiado-pay-section-sep";
+          const lblFull = document.createElement("span");
+          lblFull.className = "help-text";
+          lblFull.innerHTML = `<strong>O cancelar completo (${formatearPrecio(saldo)}):</strong>`;
+          const fullRow = document.createElement("div");
+          fullRow.className = "fiado-actions";
+
+          ["Efectivo", "Yape", "Plin"].forEach((metodo) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "btn btn-sm btn-primary";
+            b.textContent = metodo;
+            b.addEventListener("click", (e) => {
+              e.stopPropagation();
               marcarFiadoPagado(v.id, metodo);
             });
-            picker.appendChild(b);
+            fullRow.appendChild(b);
           });
+          secFull.append(lblFull, fullRow);
+
+          picker.append(secAbono, secFull);
           row.appendChild(picker);
         }
 
@@ -2797,24 +2980,128 @@ function anularVenta(ventaId) {
   );
 }
 
-function marcarFiadoPagado(ventaId, metodoPagoReal) {
+function registrarAbonoFiado(ventaId, montoRaw, metodoPagoReal) {
   const venta = ventas.find((v) => v.id === ventaId);
-  if (!venta) return;
+  if (!venta || !esVentaFiadoPendiente(venta)) return;
 
-  venta.pagado = true;
+  const saldoActual = saldoPendienteVenta(venta);
+  const monto = redondearMoneda(montoRaw);
+  if (Number.isNaN(monto) || monto <= 0) {
+    mostrarToast("Ingresa un monto válido mayor a 0");
+    return;
+  }
+
+  const hoy = fechaHoyISO();
+  const horaStr = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+  const montoAplicado = redondearMoneda(Math.min(saldoActual, monto));
+
+  if (!Array.isArray(venta.abonos)) venta.abonos = [];
+  venta.abonos.push({
+    id: generarId(),
+    fecha: hoy,
+    hora: horaStr,
+    monto: montoAplicado,
+    metodo: metodoPagoReal
+  });
   venta.fueFiado = true;
-  venta.metodoPago = metodoPagoReal;
-  venta.fechaPago = fechaHoyISO();
-  fiadoPickerAbiertoId = null;
+
+  const nuevoSaldo = saldoPendienteVenta(venta);
+  if (nuevoSaldo <= 0.005) {
+    venta.pagado = true;
+    venta.metodoPago = metodoPagoReal;
+    venta.fechaPago = hoy;
+    fiadoPickerAbiertoId = null;
+  }
+
   guardarVentas();
   renderizarResumen();
+  renderizarSugerenciasClientes();
   if (ventaDetalleActualId === ventaId && elModalDetalleVenta && elModalDetalleVenta.open) {
     abrirModalDetalleVenta(ventaId);
   }
   if (clienteDetalleActualId && elModalClientes && elModalClientes.open) {
     abrirDetalleCliente(clienteDetalleActualId);
   }
-  mostrarToast(`Fiado de ${venta.cliente} cobrado en ${metodoPagoReal}`);
+
+  if (venta.pagado) {
+    mostrarToast(
+      `Fiado de ${venta.cliente} cancelado completo (${formatearPrecio(montoAplicado)} · ${metodoPagoReal})`
+    );
+  } else {
+    mostrarToast(
+      `Abono de ${formatearPrecio(montoAplicado)} (${metodoPagoReal}) · Falta ${formatearPrecio(nuevoSaldo)}`
+    );
+  }
+}
+
+function eliminarAbonoFiado(ventaId, abonoId) {
+  const venta = ventas.find((v) => v.id === ventaId);
+  if (!venta || !Array.isArray(venta.abonos)) return;
+  const abono = venta.abonos.find((a) => a.id === abonoId);
+  if (!abono) return;
+
+  if (!confirm(`¿Quitar este abono de ${formatearPrecio(abono.monto)} (${abono.metodo})?`)) {
+    return;
+  }
+
+  venta.abonos = venta.abonos.filter((a) => a.id !== abonoId);
+  if (venta.fueFiado) {
+    const abonado = totalAbonadoVenta(venta);
+    if (redondearMoneda(venta.total) - abonado > 0.005) {
+      venta.pagado = false;
+      venta.metodoPago = "Fiado";
+      venta.fechaPago = "";
+    }
+  }
+
+  guardarVentas();
+  renderizarResumen();
+  renderizarSugerenciasClientes();
+  if (ventaDetalleActualId === ventaId && elModalDetalleVenta && elModalDetalleVenta.open) {
+    abrirModalDetalleVenta(ventaId);
+  }
+  if (clienteDetalleActualId && elModalClientes && elModalClientes.open) {
+    abrirDetalleCliente(clienteDetalleActualId);
+  }
+  mostrarToast(`Abono de ${formatearPrecio(abono.monto)} eliminado`);
+}
+
+function marcarFiadoPagado(ventaId, metodoPagoReal) {
+  const venta = ventas.find((v) => v.id === ventaId);
+  if (!venta) return;
+
+  const saldo = saldoPendienteVenta(venta);
+  const hoy = fechaHoyISO();
+  const horaStr = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+
+  if (saldo > 0) {
+    if (!Array.isArray(venta.abonos)) venta.abonos = [];
+    venta.abonos.push({
+      id: generarId(),
+      fecha: hoy,
+      hora: horaStr,
+      monto: saldo,
+      metodo: metodoPagoReal
+    });
+  }
+
+  venta.pagado = true;
+  venta.fueFiado = true;
+  venta.metodoPago = metodoPagoReal;
+  venta.fechaPago = hoy;
+  fiadoPickerAbiertoId = null;
+  guardarVentas();
+  renderizarResumen();
+  renderizarSugerenciasClientes();
+  if (ventaDetalleActualId === ventaId && elModalDetalleVenta && elModalDetalleVenta.open) {
+    abrirModalDetalleVenta(ventaId);
+  }
+  if (clienteDetalleActualId && elModalClientes && elModalClientes.open) {
+    abrirDetalleCliente(clienteDetalleActualId);
+  }
+  mostrarToast(
+    `Fiado de ${venta.cliente} cancelado (${formatearPrecio(saldo || venta.total)} · ${metodoPagoReal})`
+  );
 }
 
 function construirTextoDetalleVenta(venta) {
@@ -2829,6 +3116,9 @@ function construirTextoDetalleVenta(venta) {
     .join("\n");
   const tienda = ajustes.nombreTienda || "la tienda";
   const esPendiente = esVentaFiadoPendiente(venta);
+  const abonado = totalAbonadoVenta(venta);
+  const saldo = saldoPendienteVenta(venta);
+
   const encabezado = esPendiente
     ? `Hola *${venta.cliente}*, te comparto el detalle de tu cuenta pendiente en *${tienda}* (${formatearFechaCorta(
         venta.fecha
@@ -2840,9 +3130,19 @@ function construirTextoDetalleVenta(venta) {
     Number(venta.descuento || 0) > 0
       ? `\nSubtotal: ${formatearPrecio(venta.subtotal)}\nDescuento: -${formatearPrecio(venta.descuento)}`
       : "";
-  const pie = esPendiente
-    ? `*Total pendiente: ${formatearPrecio(venta.total)}*`
-    : `*Total pagado: ${formatearPrecio(venta.total)}* (${venta.metodoPago})`;
+
+  let pie = "";
+  if (esPendiente) {
+    if (abonado > 0) {
+      pie = `Total cuenta: ${formatearPrecio(venta.total)}\nAbonado: -${formatearPrecio(
+        abonado
+      )}\n*Falta pagar: ${formatearPrecio(saldo)}*`;
+    } else {
+      pie = `*Total pendiente: ${formatearPrecio(venta.total)}*`;
+    }
+  } else {
+    pie = `*Total pagado: ${formatearPrecio(venta.total)}* (${venta.metodoPago})`;
+  }
   return `${encabezado}\n\n${detalle || "(Sin detalle de productos)"}${desc}\n\n${pie}`;
 }
 
@@ -2858,14 +3158,22 @@ function abrirModalDetalleVenta(ventaId) {
 
   ventaDetalleActualId = venta.id;
   const esPendiente = esVentaFiadoPendiente(venta);
+  const abonado = totalAbonadoVenta(venta);
+  const saldo = saldoPendienteVenta(venta);
+  const abonos = Array.isArray(venta.abonos) ? venta.abonos : [];
   const cliReg = buscarClientePorNombre(venta.cliente);
 
   elDetalleVentaTitulo.textContent = esPendiente ? "Detalle de cuenta fiada" : "Detalle de venta";
   elDetalleVentaCliente.textContent = venta.cliente || "Cliente";
 
   if (esPendiente) {
-    elDetalleVentaEstado.textContent = "Fiado pendiente";
-    elDetalleVentaEstado.className = "expiry-pill is-expired";
+    if (abonado > 0) {
+      elDetalleVentaEstado.textContent = "Abono parcial";
+      elDetalleVentaEstado.className = "expiry-pill is-soon";
+    } else {
+      elDetalleVentaEstado.textContent = "Fiado pendiente";
+      elDetalleVentaEstado.className = "expiry-pill is-expired";
+    }
   } else if (venta.fueFiado && venta.pagado) {
     const fPago = venta.fechaPago ? ` el ${formatearFechaCorta(venta.fechaPago)}` : "";
     elDetalleVentaEstado.textContent = `Pagado (${venta.metodoPago}${fPago})`;
@@ -2933,12 +3241,18 @@ function abrirModalDetalleVenta(ventaId) {
     agregarFilaTotal("Subtotal", formatearPrecio(venta.subtotal));
     agregarFilaTotal("Descuento", `-${formatearPrecio(venta.descuento)}`, "", "profit-negative");
   }
-  agregarFilaTotal(
-    esPendiente ? "Total pendiente" : "Total cobrado",
-    formatearPrecio(venta.total),
-    "is-main",
-    esPendiente ? "profit-negative" : "accent-value"
-  );
+  if (esPendiente && abonado > 0) {
+    agregarFilaTotal("Total de la cuenta", formatearPrecio(venta.total));
+    agregarFilaTotal("Total abonado", `-${formatearPrecio(abonado)}`, "", "profit-positive");
+    agregarFilaTotal("Falta pagar", formatearPrecio(saldo), "is-main", "profit-negative");
+  } else {
+    agregarFilaTotal(
+      esPendiente ? "Total pendiente" : "Total cobrado",
+      formatearPrecio(venta.total),
+      "is-main",
+      esPendiente ? "profit-negative" : "accent-value"
+    );
+  }
   if (venta.ganancia !== undefined && venta.ganancia !== null) {
     agregarFilaTotal(
       "Ganancia estimada",
@@ -2946,6 +3260,64 @@ function abrirModalDetalleVenta(ventaId) {
       "",
       Number(venta.ganancia) >= 0 ? "profit-positive" : "profit-negative"
     );
+  }
+
+  // Historial de abonos registrados
+  if (elDetalleVentaAbonos) {
+    elDetalleVentaAbonos.innerHTML = "";
+    if (abonos.length > 0) {
+      const title = document.createElement("div");
+      title.className = "fiado-abonos-title";
+      const tLeft = document.createElement("span");
+      tLeft.textContent = `Abonos registrados (${abonos.length})`;
+      const tRight = document.createElement("span");
+      tRight.className = "profit-positive";
+      tRight.textContent = formatearPrecio(abonado);
+      title.append(tLeft, tRight);
+
+      const list = document.createElement("div");
+      list.className = "fiado-abonos-list";
+
+      abonos.forEach((ab) => {
+        const item = document.createElement("div");
+        item.className = "fiado-abono-item";
+
+        const left = document.createElement("span");
+        left.textContent = `${formatearFechaCorta(ab.fecha)}${ab.hora ? ` · ${ab.hora}` : ""} · ${ab.metodo}`;
+
+        const right = document.createElement("div");
+        right.className = "fiado-abono-item-right";
+
+        const montoStrong = document.createElement("strong");
+        montoStrong.className = "profit-positive";
+        montoStrong.textContent = formatearPrecio(ab.monto);
+
+        const btnQuitar = document.createElement("button");
+        btnQuitar.type = "button";
+        btnQuitar.className = "btn-icon delete";
+        btnQuitar.innerHTML = SVG_TRASH;
+        btnQuitar.title = "Quitar este abono";
+        btnQuitar.addEventListener("click", () => eliminarAbonoFiado(venta.id, ab.id));
+
+        right.append(montoStrong, btnQuitar);
+        item.append(left, right);
+        list.appendChild(item);
+      });
+
+      elDetalleVentaAbonos.append(title, list);
+      elDetalleVentaAbonos.classList.remove("hidden");
+    } else {
+      elDetalleVentaAbonos.classList.add("hidden");
+    }
+  }
+
+  if (elDetalleAbonoMonto) {
+    elDetalleAbonoMonto.value = "";
+    elDetalleAbonoMonto.max = String(saldo);
+    elDetalleAbonoMonto.placeholder = `Monto (máx. ${saldo.toFixed(2)})`;
+  }
+  if (elDetalleVentaCancelarLabel) {
+    elDetalleVentaCancelarLabel.innerHTML = `<strong>O cancelar completo (${formatearPrecio(saldo)}):</strong>`;
   }
 
   elDetalleVentaFiadoBar.classList.toggle("hidden", !esPendiente);
@@ -2998,8 +3370,12 @@ function abrirDetalleCliente(clienteId) {
   const pagadas = historial.filter((v) => !esVentaFiadoPendiente(v));
   const ordenadas = [...pendientes, ...pagadas];
 
-  const totalDeuda = pendientes.reduce((acc, v) => acc + Number(v.total || 0), 0);
-  const totalComprado = historial.reduce((acc, v) => acc + Number(v.total || 0), 0);
+  const totalDeuda = redondearMoneda(
+    pendientes.reduce((acc, v) => acc + saldoPendienteVenta(v), 0)
+  );
+  const totalComprado = redondearMoneda(
+    historial.reduce((acc, v) => acc + Number(v.total || 0), 0)
+  );
 
   elClienteDetalleNombre.textContent = cli.nombre;
   const infoPartes = [];
@@ -3014,7 +3390,12 @@ function abrirDetalleCliente(clienteId) {
   elClienteDetalleCompras.textContent = String(historial.length);
 
   if (pendientes.length > 0) {
-    elClienteDetalleCobrarLabel.innerHTML = `<strong>Cobrar todo (${pendientes.length} ${
+    if (elClienteAbonoMonto) {
+      elClienteAbonoMonto.value = "";
+      elClienteAbonoMonto.max = String(totalDeuda);
+      elClienteAbonoMonto.placeholder = `Monto (máx. ${totalDeuda.toFixed(2)})`;
+    }
+    elClienteDetalleCobrarLabel.innerHTML = `<strong>O cancelar todo (${pendientes.length} ${
       pendientes.length === 1 ? "cuenta fiada" : "cuentas fiadas"
     } · ${formatearPrecio(totalDeuda)}):</strong>`;
     elClienteDetalleCobrarBar.classList.remove("hidden");
@@ -3029,6 +3410,9 @@ function abrirDetalleCliente(clienteId) {
   } else {
     ordenadas.forEach((v) => {
       const esPend = esVentaFiadoPendiente(v);
+      const abonado = totalAbonadoVenta(v);
+      const saldo = saldoPendienteVenta(v);
+
       const row = document.createElement("div");
       row.className = "sale-item is-clickable";
       row.title = "Toca para ver los productos de esta compra";
@@ -3041,9 +3425,9 @@ function abrirDetalleCliente(clienteId) {
       topLine.appendChild(fechaStrong);
       if (esPend) {
         const badge = document.createElement("span");
-        badge.className = "expiry-pill is-expired";
+        badge.className = abonado > 0 ? "expiry-pill is-soon" : "expiry-pill is-expired";
         badge.style.marginLeft = "0.4rem";
-        badge.textContent = "Fiado pend.";
+        badge.textContent = abonado > 0 ? "Abono parcial" : "Fiado pend.";
         topLine.appendChild(badge);
       }
 
@@ -3051,7 +3435,9 @@ function abrirDetalleCliente(clienteId) {
       const meta = document.createElement("div");
       meta.className = "help-text";
       const estadoTxt = esPend
-        ? "Pendiente de pago"
+        ? abonado > 0
+          ? `Abonó ${formatearPrecio(abonado)} de ${formatearPrecio(v.total)}`
+          : "Pendiente de pago"
         : v.fueFiado && v.pagado
         ? `Pagado (${v.metodoPago})`
         : v.metodoPago;
@@ -3059,16 +3445,87 @@ function abrirDetalleCliente(clienteId) {
 
       const hint = document.createElement("div");
       hint.className = "sale-detail-hint";
-      hint.textContent = "Ver productos →";
+      hint.textContent = "Ver productos y abonos →";
       left.append(topLine, meta, hint);
 
-      const right = document.createElement("strong");
-      right.className = esPend ? "profit-negative" : "price-cell";
-      right.textContent = formatearPrecio(v.total);
+      const right = document.createElement("div");
+      right.className = "fiado-saldo-stack";
+      const montoMain = document.createElement("strong");
+      montoMain.className = esPend ? "profit-negative" : "price-cell";
+      montoMain.textContent = formatearPrecio(esPend ? saldo : v.total);
+      right.appendChild(montoMain);
+      if (esPend && abonado > 0) {
+        const montoSub = document.createElement("span");
+        montoSub.className = "fiado-saldo-sub";
+        montoSub.textContent = `de ${formatearPrecio(v.total)}`;
+        right.appendChild(montoSub);
+      }
 
       row.append(left, right);
       elClienteDetalleVentas.appendChild(row);
     });
+  }
+}
+
+function abonarFiadosCliente(clienteId, montoRaw, metodoPagoReal) {
+  const cli = clientes.find((c) => c.id === clienteId);
+  if (!cli) return;
+
+  const clave = normalizarBusqueda(cli.nombre);
+  const pendientes = ventas
+    .filter((v) => esVentaFiadoPendiente(v) && normalizarBusqueda(v.cliente) === clave)
+    .reverse(); // Más antiguas primero (FIFO)
+  if (pendientes.length === 0) return;
+
+  const totalDeuda = redondearMoneda(
+    pendientes.reduce((acc, v) => acc + saldoPendienteVenta(v), 0)
+  );
+  const monto = redondearMoneda(montoRaw);
+  if (Number.isNaN(monto) || monto <= 0) {
+    mostrarToast("Escribe cuánto está abonando el cliente");
+    if (elClienteAbonoMonto) elClienteAbonoMonto.focus();
+    return;
+  }
+
+  let restante = redondearMoneda(Math.min(totalDeuda, monto));
+  const totalAplicado = restante;
+  const hoy = fechaHoyISO();
+  const horaStr = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+
+  pendientes.forEach((v) => {
+    if (restante <= 0.005) return;
+    const saldo = saldoPendienteVenta(v);
+    if (saldo <= 0) return;
+    const aplicado = redondearMoneda(Math.min(saldo, restante));
+    if (!Array.isArray(v.abonos)) v.abonos = [];
+    v.abonos.push({
+      id: generarId(),
+      fecha: hoy,
+      hora: horaStr,
+      monto: aplicado,
+      metodo: metodoPagoReal
+    });
+    v.fueFiado = true;
+    restante = redondearMoneda(restante - aplicado);
+    if (saldoPendienteVenta(v) <= 0.005) {
+      v.pagado = true;
+      v.metodoPago = metodoPagoReal;
+      v.fechaPago = hoy;
+    }
+  });
+
+  guardarVentas();
+  renderizarResumen();
+  renderizarSugerenciasClientes();
+  abrirDetalleCliente(clienteId);
+
+  const nuevaDeuda = deudaFiadoCliente(cli.nombre).total;
+  if (nuevaDeuda <= 0.005) {
+    mostrarToast(`Deuda de ${cli.nombre} cancelada completa (${formatearPrecio(totalAplicado)} · ${metodoPagoReal})`);
+  } else {
+    mostrarToast(
+      `Abono de ${formatearPrecio(totalAplicado)} a ${cli.nombre} (${metodoPagoReal}) · Falta ${formatearPrecio(nuevaDeuda)}`
+    );
   }
 }
 
@@ -3082,10 +3539,12 @@ function cobrarTodosFiadosCliente(clienteId, metodoPagoReal) {
   );
   if (pendientes.length === 0) return;
 
-  const total = pendientes.reduce((acc, v) => acc + Number(v.total || 0), 0);
+  const total = redondearMoneda(
+    pendientes.reduce((acc, v) => acc + saldoPendienteVenta(v), 0)
+  );
   if (
     !confirm(
-      `¿Marcar como pagadas las ${pendientes.length} cuenta(s) fiadas de "${cli.nombre}" (${formatearPrecio(
+      `¿Cancelar el saldo total de ${pendientes.length} cuenta(s) fiadas de "${cli.nombre}" (${formatearPrecio(
         total
       )}) en ${metodoPagoReal}?`
     )
@@ -3094,7 +3553,19 @@ function cobrarTodosFiadosCliente(clienteId, metodoPagoReal) {
   }
 
   const hoy = fechaHoyISO();
+  const horaStr = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
   pendientes.forEach((v) => {
+    const saldo = saldoPendienteVenta(v);
+    if (saldo > 0) {
+      if (!Array.isArray(v.abonos)) v.abonos = [];
+      v.abonos.push({
+        id: generarId(),
+        fecha: hoy,
+        hora: horaStr,
+        monto: saldo,
+        metodo: metodoPagoReal
+      });
+    }
     v.pagado = true;
     v.fueFiado = true;
     v.metodoPago = metodoPagoReal;
@@ -3293,12 +3764,20 @@ function recordarDeudaTotalClienteWhatsApp(cli) {
     return;
   }
 
-  const totalDeuda = pendientes.reduce((acc, v) => acc + Number(v.total || 0), 0);
+  const totalDeuda = redondearMoneda(
+    pendientes.reduce((acc, v) => acc + saldoPendienteVenta(v), 0)
+  );
   const bloques = pendientes.map((v) => {
     const itemsTxt = (v.items || [])
       .map((it) => `  - ${formatearCantidad(it.cantidad)} x ${it.nombre} (${formatearPrecio(it.subtotal ?? it.precio * it.cantidad)})`)
       .join("\n");
-    return `• *${formatearFechaCorta(v.fecha)} (${formatearPrecio(v.total)})*\n${itemsTxt}`;
+    const abonado = totalAbonadoVenta(v);
+    const saldo = saldoPendienteVenta(v);
+    const resumenMonto =
+      abonado > 0
+        ? `Total ${formatearPrecio(v.total)} · Abonó ${formatearPrecio(abonado)} · Falta ${formatearPrecio(saldo)}`
+        : formatearPrecio(saldo);
+    return `• *${formatearFechaCorta(v.fecha)} (${resumenMonto})*\n${itemsTxt}`;
   });
 
   const texto = `Hola *${cli.nombre}*, te comparto el detalle de tus cuentas pendientes en *${tienda}*:\n\n${bloques.join(
@@ -5235,6 +5714,18 @@ document.getElementById("btn-cerrar-detalle-venta").addEventListener("click", ()
 elModalDetalleVenta.addEventListener("close", () => {
   ventaDetalleActualId = null;
 });
+elDetalleAbonarBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (!ventaDetalleActualId) return;
+    const monto = parseFloat(elDetalleAbonoMonto ? elDetalleAbonoMonto.value : "");
+    if (Number.isNaN(monto) || monto <= 0) {
+      mostrarToast("Escribe cuánto está abonando");
+      if (elDetalleAbonoMonto) elDetalleAbonoMonto.focus();
+      return;
+    }
+    registrarAbonoFiado(ventaDetalleActualId, monto, btn.dataset.detalleAbonar);
+  });
+});
 elDetallePagarBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
     if (!ventaDetalleActualId) return;
@@ -5283,6 +5774,13 @@ if (elBtnClienteDetalleWa) {
     if (cli) recordarDeudaTotalClienteWhatsApp(cli);
   });
 }
+elClienteAbonarBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (!clienteDetalleActualId) return;
+    const monto = parseFloat(elClienteAbonoMonto ? elClienteAbonoMonto.value : "");
+    abonarFiadosCliente(clienteDetalleActualId, monto, btn.dataset.clienteAbonar);
+  });
+});
 elClienteCobrarTodoBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
     if (!clienteDetalleActualId) return;
@@ -5313,6 +5811,19 @@ elCuentaPagoCon.addEventListener("input", () => {
   guardarCuentas();
   actualizarVuelto();
 });
+if (elCuentaAbonoInicial) {
+  elCuentaAbonoInicial.addEventListener("input", () => {
+    cuentaActiva().abonoInicial = elCuentaAbonoInicial.value;
+    guardarCuentas();
+    actualizarVuelto();
+  });
+}
+if (elCuentaAbonoMetodo) {
+  elCuentaAbonoMetodo.addEventListener("change", () => {
+    cuentaActiva().abonoMetodo = elCuentaAbonoMetodo.value;
+    guardarCuentas();
+  });
+}
 elFormItemManual.addEventListener("submit", agregarItemManualACuenta);
 
 // Resumen
@@ -5362,7 +5873,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "2.4.0";
+const APP_VERSION = "2.5.0";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");

@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json?v=2.4.0" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.4.0" />
-    <link rel="apple-touch-icon" href="./icon.svg?v=2.4.0" />
+    <link rel="manifest" href="./manifest.json?v=2.5.0" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.5.0" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=2.5.0" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=2.4.0" />
+    <link rel="stylesheet" href="./styles.css?v=2.5.0" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg?v=2.4.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=2.5.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -431,7 +431,7 @@
                 </div>
               </div>
 
-              <div class="vuelto-box">
+              <div id="cuenta-vuelto-box" class="vuelto-box">
                 <label for="cuenta-pago-con">Paga con (<span class="currency-symbol">S/</span>)</label>
                 <input
                   type="number"
@@ -443,6 +443,28 @@
                 <div class="vuelto-result">
                   <span>Vuelto:</span>
                   <strong id="cuenta-vuelto">S/ 0.00</strong>
+                </div>
+              </div>
+
+              <div id="cuenta-abono-box" class="vuelto-box abono-inicial-box hidden">
+                <label for="cuenta-abono-inicial">¿Abona algo ahora? (<span class="currency-symbol">S/</span> · opcional)</label>
+                <div class="abono-inicial-row">
+                  <input
+                    type="number"
+                    id="cuenta-abono-inicial"
+                    min="0"
+                    step="0.10"
+                    placeholder="0.00"
+                  />
+                  <select id="cuenta-abono-metodo" aria-label="Método del abono inicial">
+                    <option value="Efectivo">Efectivo</option>
+                    <option value="Yape">Yape</option>
+                    <option value="Plin">Plin</option>
+                  </select>
+                </div>
+                <div class="vuelto-result">
+                  <span>Queda debiendo:</span>
+                  <strong id="cuenta-abono-resta" class="profit-negative">S/ 0.00</strong>
                 </div>
               </div>
 
@@ -522,7 +544,7 @@
                 <button id="btn-resumen-clientes" type="button" class="btn btn-secondary btn-sm">Clientes</button>
               </div>
             </div>
-            <p class="help-text">Toca una cuenta para ver qué llevó el cliente o márcala como pagada.</p>
+            <p class="help-text">Toca una cuenta para ver qué llevó, registrar un abono parcial o cancelar completo.</p>
             <div id="resumen-fiados-lista" class="sales-list"></div>
           </div>
 
@@ -736,7 +758,7 @@
             <div>
               <div class="update-section-head">
                 <h3>Actualizaciones</h3>
-                <span id="ajuste-version-pill" class="badge">v2.4.0</span>
+                <span id="ajuste-version-pill" class="badge">v2.5.0</span>
               </div>
               <p class="help-text">
                 Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
@@ -859,7 +881,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v2.4.0 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v2.5.0 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -1294,12 +1316,32 @@
 
         <div id="detalle-venta-totales" class="sale-detail-totals"></div>
 
+        <div id="detalle-venta-abonos" class="fiado-abonos-box hidden"></div>
+
         <div id="detalle-venta-fiado-bar" class="sale-detail-fiado-bar hidden">
-          <span class="help-text"><strong>Cobrar este fiado ahora:</strong></span>
-          <div class="fiado-actions">
-            <button type="button" class="btn btn-sm btn-primary" data-detalle-pagar="Efectivo">Efectivo</button>
-            <button type="button" class="btn btn-sm btn-primary" data-detalle-pagar="Yape">Yape</button>
-            <button type="button" class="btn btn-sm btn-primary" data-detalle-pagar="Plin">Plin</button>
+          <div class="fiado-pay-section">
+            <span class="help-text"><strong>Registrar abono parcial:</strong></span>
+            <div class="fiado-abono-row">
+              <input
+                type="number"
+                id="detalle-abono-monto"
+                class="fiado-abono-input"
+                min="0.01"
+                step="0.10"
+                placeholder="Monto (ej. 2.00)"
+              />
+              <button type="button" class="btn btn-sm btn-secondary" data-detalle-abonar="Efectivo">Efectivo</button>
+              <button type="button" class="btn btn-sm btn-secondary" data-detalle-abonar="Yape">Yape</button>
+              <button type="button" class="btn btn-sm btn-secondary" data-detalle-abonar="Plin">Plin</button>
+            </div>
+          </div>
+          <div class="fiado-pay-section fiado-pay-section-sep">
+            <span id="detalle-venta-cancelar-label" class="help-text"><strong>O cancelar completo:</strong></span>
+            <div class="fiado-actions">
+              <button type="button" class="btn btn-sm btn-primary" data-detalle-pagar="Efectivo">Efectivo</button>
+              <button type="button" class="btn btn-sm btn-primary" data-detalle-pagar="Yape">Yape</button>
+              <button type="button" class="btn btn-sm btn-primary" data-detalle-pagar="Plin">Plin</button>
+            </div>
           </div>
         </div>
 
@@ -1390,11 +1432,29 @@
           </div>
 
           <div id="cliente-detalle-cobrar-bar" class="sale-detail-fiado-bar hidden">
-            <span id="cliente-detalle-cobrar-label" class="help-text"><strong>Cobrar todas sus cuentas fiadas:</strong></span>
-            <div class="fiado-actions">
-              <button type="button" class="btn btn-sm btn-primary" data-cliente-cobrar-todo="Efectivo">Efectivo</button>
-              <button type="button" class="btn btn-sm btn-primary" data-cliente-cobrar-todo="Yape">Yape</button>
-              <button type="button" class="btn btn-sm btn-primary" data-cliente-cobrar-todo="Plin">Plin</button>
+            <div class="fiado-pay-section">
+              <span class="help-text"><strong>Abonar a cuenta:</strong></span>
+              <div class="fiado-abono-row">
+                <input
+                  type="number"
+                  id="cliente-abono-monto"
+                  class="fiado-abono-input"
+                  min="0.01"
+                  step="0.10"
+                  placeholder="Monto (ej. 2.00)"
+                />
+                <button type="button" class="btn btn-sm btn-secondary" data-cliente-abonar="Efectivo">Efectivo</button>
+                <button type="button" class="btn btn-sm btn-secondary" data-cliente-abonar="Yape">Yape</button>
+                <button type="button" class="btn btn-sm btn-secondary" data-cliente-abonar="Plin">Plin</button>
+              </div>
+            </div>
+            <div class="fiado-pay-section fiado-pay-section-sep">
+              <span id="cliente-detalle-cobrar-label" class="help-text"><strong>Cobrar todas sus cuentas fiadas:</strong></span>
+              <div class="fiado-actions">
+                <button type="button" class="btn btn-sm btn-primary" data-cliente-cobrar-todo="Efectivo">Efectivo</button>
+                <button type="button" class="btn btn-sm btn-primary" data-cliente-cobrar-todo="Yape">Yape</button>
+                <button type="button" class="btn btn-sm btn-primary" data-cliente-cobrar-todo="Plin">Plin</button>
+              </div>
             </div>
           </div>
 
@@ -1407,6 +1467,6 @@
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script src="./app.js?v=2.4.0" defer></script>
+    <script src="./app.js?v=2.5.0" defer></script>
   </body>
 </html>
