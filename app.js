@@ -138,6 +138,10 @@ const elModalTitulo = document.getElementById("modal-titulo");
 const elForm = document.getElementById("form-producto");
 const elInputId = document.getElementById("producto-id");
 const elInputNombre = document.getElementById("producto-nombre");
+const elDuplicadoAviso = document.getElementById("producto-duplicado-aviso");
+const elDuplicadoTexto = document.getElementById("producto-duplicado-texto");
+const elBtnDuplicadoEditar = document.getElementById("btn-duplicado-editar");
+const elBtnDuplicadoRestock = document.getElementById("btn-duplicado-restock");
 const elInputCategoria = document.getElementById("producto-categoria");
 const elInputCategoriaNueva = document.getElementById("producto-categoria-nueva");
 const elInputUnidad = document.getElementById("producto-unidad");
@@ -152,7 +156,7 @@ const elInputProveedor = document.getElementById("producto-proveedor");
 const elInputCodigo = document.getElementById("producto-codigo");
 const elInputFavorito = document.getElementById("producto-favorito");
 const elPreviewGanancia = document.getElementById("preview-ganancia");
-const elMarginChips = document.querySelectorAll(".margin-chip");
+const elMarginChips = document.querySelectorAll(".margin-chip[data-margin]");
 
 // Modal edición rápida
 const elModalRapido = document.getElementById("modal-rapido");
@@ -162,6 +166,10 @@ const elRapidoId = document.getElementById("rapido-id");
 const elRapidoCosto = document.getElementById("rapido-costo");
 const elRapidoVenta = document.getElementById("rapido-venta");
 const elRapidoStock = document.getElementById("rapido-stock");
+const elRapidoSumarStock = document.getElementById("rapido-sumar-stock");
+const elBtnRapidoSumar = document.getElementById("btn-rapido-sumar");
+const elRapidoStockHint = document.getElementById("rapido-stock-hint");
+const elRestockChips = document.querySelectorAll("[data-restock]");
 
 // Modal lote
 const elModalLote = document.getElementById("modal-lote");
@@ -192,6 +200,8 @@ const elFormImportar = document.getElementById("form-importar");
 const elInputArchivo = document.getElementById("input-archivo");
 const elInputNotas = document.getElementById("input-notas");
 const elModoImportar = document.getElementById("modo-importar");
+const elGrupoModoStock = document.getElementById("grupo-modo-stock");
+const elModoStockImportar = document.getElementById("modo-stock-importar");
 const elImportPreview = document.getElementById("import-preview");
 const elImportError = document.getElementById("import-error");
 const elBtnConfirmarImportar = document.getElementById("btn-confirmar-importar");
@@ -1945,6 +1955,39 @@ function aplicarMargenSugerido(porcentaje) {
   actualizarPreviewGanancia();
 }
 
+let productoDuplicadoDetectado = null;
+
+function verificarDuplicadoEnModal() {
+  if (elInputId.value.trim()) {
+    productoDuplicadoDetectado = null;
+    elDuplicadoAviso.classList.add("hidden");
+    return;
+  }
+  const nombre = elInputNombre.value.trim();
+  const codigo = limpiarCodigo(elInputCodigo.value);
+  if (!nombre && !codigo) {
+    productoDuplicadoDetectado = null;
+    elDuplicadoAviso.classList.add("hidden");
+    return;
+  }
+
+  const idx = encontrarProductoExistenteIndex(productos, { nombre, codigo });
+  if (idx === -1) {
+    productoDuplicadoDetectado = null;
+    elDuplicadoAviso.classList.add("hidden");
+    return;
+  }
+
+  const existente = productos[idx];
+  productoDuplicadoDetectado = existente;
+  const stockTxt =
+    existente.stock !== null ? formatearCantidad(existente.stock) : "sin control";
+  elDuplicadoTexto.textContent = `Ya existe "${existente.nombre}" · Venta ${formatearPrecio(
+    existente.precioVenta
+  )} · Stock: ${stockTxt}.`;
+  elDuplicadoAviso.classList.remove("hidden");
+}
+
 function abrirModalNuevo(codigoInicial = "") {
   elModalTitulo.textContent = "Nuevo producto";
   elForm.reset();
@@ -1959,6 +2002,7 @@ function abrirModalNuevo(codigoInicial = "") {
     filtroActual !== "todas" && !filtroActual.startsWith("__") ? filtroActual : "Abarrotes";
   poblarSelectsProducto(catDefault, "Unidad");
   actualizarPreviewGanancia();
+  verificarDuplicadoEnModal();
   elModal.showModal();
   elInputNombre.focus();
 }
@@ -1980,6 +2024,7 @@ function abrirModalEditar(producto) {
   elInputCodigo.value = producto.codigo || "";
   elInputFavorito.checked = Boolean(producto.favorito);
   actualizarPreviewGanancia();
+  verificarDuplicadoEnModal();
   elModal.showModal();
   elInputNombre.focus();
 }
@@ -2050,8 +2095,52 @@ function guardarDesdeFormulario(event) {
     productos = productos.map((p) => (p.id === id ? { ...p, ...datos } : p));
     mostrarToast("Producto actualizado");
   } else {
-    productos.push({ id: generarId(), ...datos });
-    mostrarToast("Producto agregado");
+    const idxExistente = encontrarProductoExistenteIndex(productos, datos);
+    if (idxExistente !== -1) {
+      const previo = productos[idxExistente];
+      const tieneStockNuevo = datos.stock !== null;
+      const stockPrevioTxt =
+        previo.stock !== null ? formatearCantidad(previo.stock) : "sin control";
+      const stockSumado = tieneStockNuevo
+        ? Number(((previo.stock ?? 0) + datos.stock).toFixed(3))
+        : previo.stock;
+      const pregunta = tieneStockNuevo
+        ? `Ya existe "${previo.nombre}" (stock actual: ${stockPrevioTxt}).\n\n¿Actualizar este producto y sumar +${formatearCantidad(
+            datos.stock
+          )} al stock (quedará en ${formatearCantidad(stockSumado)}) en lugar de duplicarlo?`
+        : `Ya existe "${previo.nombre}" (stock actual: ${stockPrevioTxt}).\n\n¿Actualizar sus precios y conservar su stock y datos extras en lugar de duplicarlo?`;
+
+      if (!confirm(pregunta)) {
+        return;
+      }
+
+      productos[idxExistente] = {
+        ...previo,
+        nombre: datos.nombre,
+        categoria: datos.categoria || previo.categoria,
+        unidad: datos.unidad || previo.unidad,
+        precioCosto: datos.precioCosto,
+        precioVenta: datos.precioVenta,
+        precioMayor: datos.precioMayor !== null ? datos.precioMayor : previo.precioMayor,
+        cantidadMayor: datos.precioMayor !== null ? datos.cantidadMayor : previo.cantidadMayor,
+        stock: stockSumado,
+        stockMinimo: datos.stock !== null ? datos.stockMinimo : previo.stockMinimo,
+        proveedor: datos.proveedor || previo.proveedor,
+        fechaPrecio: fechaHoyISO(),
+        codigo: datos.codigo || previo.codigo,
+        favorito: datos.favorito || previo.favorito
+      };
+      mostrarToast(
+        tieneStockNuevo
+          ? `Actualizado y sumado +${formatearCantidad(datos.stock)} (stock: ${formatearCantidad(
+              stockSumado
+            )})`
+          : "Producto existente actualizado"
+      );
+    } else {
+      productos.push({ id: generarId(), ...datos });
+      mostrarToast("Producto agregado");
+    }
   }
 
   guardarProductos();
@@ -2066,8 +2155,32 @@ function abrirModalRapido(producto) {
   elRapidoCosto.value = Number(producto.precioCosto).toFixed(2);
   elRapidoVenta.value = Number(producto.precioVenta).toFixed(2);
   elRapidoStock.value = producto.stock !== null ? String(producto.stock) : "";
+  elRapidoSumarStock.value = "";
+  elRapidoStockHint.textContent = "";
+  elRapidoStockHint.classList.add("hidden");
   elModalRapido.showModal();
   elRapidoVenta.select();
+}
+
+function aplicarRestockRapido(cantidadAgregar) {
+  const cant = Number(cantidadAgregar);
+  if (Number.isNaN(cant) || cant <= 0) {
+    mostrarToast("Ingresa una cantidad válida para sumar");
+    elRapidoSumarStock.focus();
+    return;
+  }
+
+  const teniaValor = elRapidoStock.value.trim() !== "";
+  const actual = teniaValor ? parseFloat(elRapidoStock.value) : 0;
+  const base = Number.isFinite(actual) && actual >= 0 ? actual : 0;
+  const nuevoTotal = Number((base + cant).toFixed(3));
+
+  elRapidoStock.value = String(nuevoTotal);
+  elRapidoSumarStock.value = "";
+  elRapidoStockHint.textContent = teniaValor
+    ? `Restock aplicado: ${formatearCantidad(base)} + ${formatearCantidad(cant)} = ${formatearCantidad(nuevoTotal)}`
+    : `Stock inicial asignado: ${formatearCantidad(nuevoTotal)}`;
+  elRapidoStockHint.classList.remove("hidden");
 }
 
 function guardarEdicionRapida(event) {
@@ -2086,6 +2199,8 @@ function guardarEdicionRapida(event) {
           ...p,
           precioCosto: costo,
           precioVenta: venta,
+          fechaPrecio:
+            p.precioCosto !== costo || p.precioVenta !== venta ? fechaHoyISO() : p.fechaPrecio,
           stock: stock !== null && !Number.isNaN(stock) && stock >= 0 ? stock : null
         }
       : p
@@ -2598,12 +2713,18 @@ function encontrarProductoExistenteIndex(listaActual, entrante) {
   return listaActual.findIndex(
     (p) =>
       (entrante.codigo && p.codigo && p.codigo.toLowerCase() === entrante.codigo.toLowerCase()) ||
-      normalizarBusqueda(p.nombre) === claveEntrante
+      (claveEntrante && normalizarBusqueda(p.nombre) === claveEntrante)
   );
+}
+
+function actualizarVisibilidadModoStock() {
+  if (!elGrupoModoStock) return;
+  elGrupoModoStock.classList.toggle("hidden", elModoImportar.value !== "actualizar");
 }
 
 function actualizarEstadoImportacion(lista, errorTexto = "") {
   productosPendientesImportar = lista;
+  actualizarVisibilidadModoStock();
 
   if (errorTexto) {
     elImportError.textContent = errorTexto;
@@ -2618,9 +2739,11 @@ function actualizarEstadoImportacion(lista, errorTexto = "") {
   if (lista.length > 0) {
     let yaExisten = 0;
     let seranNuevos = 0;
+    let conStock = 0;
     const vistosEnArchivo = new Set();
 
     lista.forEach((entrante) => {
+      if (entrante.stock !== null) conStock++;
       const clave = entrante.codigo
         ? `c:${entrante.codigo.toLowerCase()}`
         : `n:${normalizarBusqueda(entrante.nombre)}`;
@@ -2633,12 +2756,22 @@ function actualizarEstadoImportacion(lista, errorTexto = "") {
     });
 
     const modo = elModoImportar.value;
+    const modoStock = elModoStockImportar ? elModoStockImportar.value : "sumar";
     let resumenModo = "";
     if (modo === "actualizar") {
       resumenModo =
         yaExisten > 0
           ? `${seranNuevos} nuevo(s) y ${yaExisten} ya existen (se actualizarán sin duplicar)`
           : `${seranNuevos} producto(s) nuevo(s)`;
+      if (conStock > 0) {
+        if (modoStock === "sumar") {
+          resumenModo += ` · ${conStock} con stock (se sumará al actual)`;
+        } else if (modoStock === "reemplazar") {
+          resumenModo += ` · ${conStock} con stock (reemplazará el actual)`;
+        } else {
+          resumenModo += ` · se conservará tu stock actual`;
+        }
+      }
     } else if (modo === "reemplazar") {
       resumenModo = `se reemplazará todo el catálogo por ${lista.length} producto(s)`;
     } else {
@@ -2757,6 +2890,7 @@ function confirmarImportacion(event) {
 
   const cantidad = productosPendientesImportar.length;
   const modo = elModoImportar.value;
+  const modoStock = elModoStockImportar ? elModoStockImportar.value : "sumar";
   let mensaje = `Se importaron ${cantidad} producto(s)`;
 
   if (modo === "reemplazar") {
@@ -2767,18 +2901,28 @@ function confirmarImportacion(event) {
   } else if (modo === "actualizar") {
     let actualizados = 0;
     let nuevos = 0;
+    let stockSumados = 0;
 
     productosPendientesImportar.forEach((entrante) => {
       const idx = encontrarProductoExistenteIndex(productos, entrante);
 
       if (idx !== -1) {
         const previo = productos[idx];
+        let stockFinal = previo.stock;
+        if (entrante.stock !== null && modoStock !== "ignorar") {
+          if (modoStock === "sumar") {
+            stockFinal = Number(((previo.stock ?? 0) + entrante.stock).toFixed(3));
+            stockSumados++;
+          } else {
+            stockFinal = entrante.stock;
+          }
+        }
         productos[idx] = {
           ...previo,
           precioCosto: entrante.precioCosto,
           precioVenta: entrante.precioVenta,
           precioMayor: entrante.precioMayor !== null ? entrante.precioMayor : previo.precioMayor,
-          stock: entrante.stock !== null ? entrante.stock : previo.stock,
+          stock: stockFinal,
           proveedor: entrante.proveedor || previo.proveedor,
           fechaPrecio: entrante.fechaPrecio || fechaHoyISO(),
           codigo: entrante.codigo || previo.codigo,
@@ -2792,6 +2936,9 @@ function confirmarImportacion(event) {
     });
 
     mensaje = `Importado: ${nuevos} nuevo(s), ${actualizados} actualizado(s)`;
+    if (stockSumados > 0) {
+      mensaje += ` (${stockSumados} con stock sumado)`;
+    }
   } else {
     productos = [...productos, ...productosPendientesImportar];
   }
@@ -2799,6 +2946,8 @@ function confirmarImportacion(event) {
   guardarProductos();
   elFormImportar.reset();
   elModoImportar.value = "actualizar";
+  if (elModoStockImportar) elModoStockImportar.value = "sumar";
+  actualizarVisibilidadModoStock();
   elInputArchivo.value = "";
   elInputNotas.value = "";
   actualizarEstadoImportacion([]);
@@ -2950,6 +3099,19 @@ document.getElementById("btn-nuevo").addEventListener("click", () => abrirModalN
 elFabNuevo.addEventListener("click", () => abrirModalNuevo());
 document.getElementById("btn-cerrar-modal").addEventListener("click", () => elModal.close());
 document.getElementById("btn-cancelar").addEventListener("click", () => elModal.close());
+elInputNombre.addEventListener("input", verificarDuplicadoEnModal);
+elInputCodigo.addEventListener("input", verificarDuplicadoEnModal);
+elBtnDuplicadoEditar.addEventListener("click", () => {
+  if (!productoDuplicadoDetectado) return;
+  abrirModalEditar(productoDuplicadoDetectado);
+});
+elBtnDuplicadoRestock.addEventListener("click", () => {
+  if (!productoDuplicadoDetectado) return;
+  const prod = productoDuplicadoDetectado;
+  elModal.close();
+  abrirModalRapido(prod);
+  elRapidoSumarStock.focus();
+});
 elInputCosto.addEventListener("input", actualizarPreviewGanancia);
 elInputVenta.addEventListener("input", actualizarPreviewGanancia);
 elInputCategoria.addEventListener("change", () => {
@@ -2968,6 +3130,16 @@ elForm.addEventListener("submit", guardarDesdeFormulario);
 // Edición rápida
 document.getElementById("btn-cerrar-rapido").addEventListener("click", () => elModalRapido.close());
 document.getElementById("btn-cancelar-rapido").addEventListener("click", () => elModalRapido.close());
+elRestockChips.forEach((chip) => {
+  chip.addEventListener("click", () => aplicarRestockRapido(Number(chip.dataset.restock)));
+});
+elBtnRapidoSumar.addEventListener("click", () => aplicarRestockRapido(elRapidoSumarStock.value));
+elRapidoSumarStock.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    aplicarRestockRapido(elRapidoSumarStock.value);
+  }
+});
 elFormRapido.addEventListener("submit", guardarEdicionRapida);
 
 // Lote
@@ -2991,6 +3163,7 @@ document.getElementById("btn-scan-lista").addEventListener("click", escanearEnLi
 document.getElementById("btn-scan-modal").addEventListener("click", () => {
   abrirScanner((codigo) => {
     elInputCodigo.value = codigo;
+    verificarDuplicadoEnModal();
     mostrarToast(`Código leído: ${codigo}`);
   });
 });
@@ -3077,17 +3250,25 @@ elInputRespaldoJson.addEventListener("change", restaurarRespaldoJSON);
 elInputArchivo.addEventListener("change", manejarArchivoImportar);
 elInputNotas.addEventListener("input", manejarNotasImportar);
 elModoImportar.addEventListener("change", () => {
+  actualizarVisibilidadModoStock();
   if (productosPendientesImportar.length > 0) {
     actualizarEstadoImportacion(productosPendientesImportar);
   }
 });
+if (elModoStockImportar) {
+  elModoStockImportar.addEventListener("change", () => {
+    if (productosPendientesImportar.length > 0) {
+      actualizarEstadoImportacion(productosPendientesImportar);
+    }
+  });
+}
 elFormImportar.addEventListener("submit", confirmarImportacion);
 elTabBtns.forEach((btn) => {
   btn.addEventListener("click", () => cambiarTabImportar(btn.dataset.tab));
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "1.8.5";
+const APP_VERSION = "1.9.0";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");

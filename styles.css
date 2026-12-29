@@ -1703,6 +1703,73 @@ select:focus {
   color: var(--text-muted);
 }
 
+.duplicate-alert {
+  margin-top: 0.45rem;
+  padding: 0.65rem 0.78rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--warning, #d97706);
+  background-color: var(--warning-bg, rgba(217, 119, 6, 0.12));
+  color: var(--text);
+  font-size: 0.82rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.duplicate-alert-text {
+  line-height: 1.35;
+}
+
+.duplicate-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.restock-box {
+  background-color: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.7rem 0.78rem;
+  margin-bottom: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.restock-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.restock-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.restock-input-row {
+  display: flex;
+  gap: 0.45rem;
+  align-items: stretch;
+}
+
+.restock-input-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.restock-hint {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--success);
+}
+
 .modal-extra-box {
   margin-top: 0.8rem;
   border: 1px solid var(--border);
