@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json?v=2.1.0" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.1.0" />
-    <link rel="apple-touch-icon" href="./icon.svg?v=2.1.0" />
+    <link rel="manifest" href="./manifest.json?v=2.2.0" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.2.0" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=2.2.0" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=2.1.0" />
+    <link rel="stylesheet" href="./styles.css?v=2.2.0" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg?v=2.1.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=2.2.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -502,6 +502,19 @@
             <div id="resumen-fiados-lista" class="sales-list"></div>
           </div>
 
+          <!-- Panel Productos Más Vendidos (con o sin stock) -->
+          <div class="panel-card">
+            <div class="panel-header-row">
+              <h3 id="res-titulo-top">Más vendidos</h3>
+              <div class="top-sort-pills" role="group" aria-label="Ordenar más vendidos">
+                <button type="button" class="top-sort-opt active" data-top-sort="unidades">Unid.</button>
+                <button type="button" class="top-sort-opt" data-top-sort="monto">Monto</button>
+              </div>
+            </div>
+            <p class="help-text">Ranking según tus ventas cobradas en este período (funciona con o sin stock).</p>
+            <div id="resumen-mas-vendidos" class="category-bars"></div>
+          </div>
+
           <!-- Panel Valor Total del Inventario -->
           <div class="panel-card">
             <div class="panel-header-row">
@@ -698,7 +711,7 @@
             <div>
               <div class="update-section-head">
                 <h3>Actualizaciones</h3>
-                <span id="ajuste-version-pill" class="badge">v2.1.0</span>
+                <span id="ajuste-version-pill" class="badge">v2.2.0</span>
               </div>
               <p class="help-text">
                 Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
@@ -821,7 +834,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v2.1.0 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v2.2.0 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -1281,39 +1294,87 @@
     <dialog id="modal-clientes" class="modal">
       <div class="sale-detail-body">
         <div class="modal-header" style="margin-bottom: 0;">
-          <h2>Clientes registrados</h2>
+          <h2 id="clientes-modal-titulo">Clientes registrados</h2>
           <button type="button" id="btn-cerrar-clientes" class="btn-close" aria-label="Cerrar">&times;</button>
         </div>
 
-        <form id="form-cliente">
-          <input type="hidden" id="cliente-id" />
-          <div class="form-row">
-            <div class="form-group">
-              <label for="cliente-nombre">Nombre *</label>
-              <input type="text" id="cliente-nombre" required placeholder="Ej. Sra. María" autocomplete="off" />
+        <!-- Sub-vista 1: Lista y registro de clientes -->
+        <div id="clientes-vista-lista">
+          <form id="form-cliente">
+            <input type="hidden" id="cliente-id" />
+            <div class="form-row">
+              <div class="form-group">
+                <label for="cliente-nombre">Nombre *</label>
+                <input type="text" id="cliente-nombre" required placeholder="Ej. Sra. María" autocomplete="off" />
+              </div>
+              <div class="form-group">
+                <label for="cliente-telefono">WhatsApp (opcional)</label>
+                <input type="tel" id="cliente-telefono" placeholder="Ej. 987654321" autocomplete="off" />
+              </div>
             </div>
             <div class="form-group">
-              <label for="cliente-telefono">WhatsApp (opcional)</label>
-              <input type="tel" id="cliente-telefono" placeholder="Ej. 987654321" autocomplete="off" />
+              <label for="cliente-nota">Nota / referencia (opcional)</label>
+              <input type="text" id="cliente-nota" placeholder="Ej. Casa verde, vecino del frente..." autocomplete="off" />
             </div>
-          </div>
-          <div class="form-group">
-            <label for="cliente-nota">Nota / referencia (opcional)</label>
-            <input type="text" id="cliente-nota" placeholder="Ej. Casa verde, vecino del frente..." autocomplete="off" />
-          </div>
-          <div class="fiado-actions">
-            <button type="submit" id="btn-guardar-cliente" class="btn btn-primary btn-sm">Guardar cliente</button>
-            <button type="button" id="btn-cancelar-edicion-cliente" class="btn btn-secondary btn-sm hidden">Cancelar edición</button>
-          </div>
-        </form>
+            <div class="fiado-actions">
+              <button type="submit" id="btn-guardar-cliente" class="btn btn-primary btn-sm">Guardar cliente</button>
+              <button type="button" id="btn-cancelar-edicion-cliente" class="btn btn-secondary btn-sm hidden">Cancelar edición</button>
+            </div>
+          </form>
 
-        <hr class="divider" />
+          <hr class="divider" style="margin: 0.85rem 0;" />
 
-        <div class="form-group" style="margin-bottom: 0;">
-          <input type="search" id="clientes-buscar" placeholder="Buscar cliente por nombre o teléfono..." autocomplete="off" />
+          <div class="form-group" style="margin-bottom: 0;">
+            <input type="search" id="clientes-buscar" placeholder="Buscar cliente por nombre o teléfono..." autocomplete="off" />
+          </div>
+
+          <div id="clientes-lista" class="clients-list"></div>
         </div>
 
-        <div id="clientes-lista" class="clients-list"></div>
+        <!-- Sub-vista 2: Historial y fiados agrupados de un cliente -->
+        <div id="clientes-vista-detalle" class="client-detail-view hidden">
+          <div class="client-detail-head">
+            <button type="button" id="btn-cliente-volver" class="btn btn-secondary btn-sm">← Volver a clientes</button>
+            <div class="fiado-actions">
+              <button type="button" id="btn-cliente-detalle-usar" class="btn btn-primary btn-sm">Usar en Lista</button>
+              <button type="button" id="btn-cliente-detalle-wa" class="btn btn-whatsapp btn-sm">
+                <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+                WhatsApp
+              </button>
+            </div>
+          </div>
+
+          <div class="sale-detail-meta">
+            <strong id="cliente-detalle-nombre">Cliente</strong>
+            <div id="cliente-detalle-info" class="help-text"></div>
+          </div>
+
+          <div class="inv-grid" style="margin: 0;">
+            <div class="inv-stat">
+              <span class="inv-label">Fiado pend.</span>
+              <strong id="cliente-detalle-deuda" class="profit-negative">S/ 0.00</strong>
+            </div>
+            <div class="inv-stat">
+              <span class="inv-label">Comprado</span>
+              <strong id="cliente-detalle-total" class="accent-value">S/ 0.00</strong>
+            </div>
+            <div class="inv-stat">
+              <span class="inv-label">Compras</span>
+              <strong id="cliente-detalle-compras">0</strong>
+            </div>
+          </div>
+
+          <div id="cliente-detalle-cobrar-bar" class="sale-detail-fiado-bar hidden">
+            <span id="cliente-detalle-cobrar-label" class="help-text"><strong>Cobrar todas sus cuentas fiadas:</strong></span>
+            <div class="fiado-actions">
+              <button type="button" class="btn btn-sm btn-primary" data-cliente-cobrar-todo="Efectivo">Efectivo</button>
+              <button type="button" class="btn btn-sm btn-primary" data-cliente-cobrar-todo="Yape">Yape</button>
+              <button type="button" class="btn btn-sm btn-primary" data-cliente-cobrar-todo="Plin">Plin</button>
+            </div>
+          </div>
+
+          <div id="cliente-detalle-ventas" class="sales-list" style="max-height: 280px; overflow-y: auto;"></div>
+        </div>
       </div>
     </dialog>
 
@@ -1321,6 +1382,6 @@
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script src="./app.js?v=2.1.0" defer></script>
+    <script src="./app.js?v=2.2.0" defer></script>
   </body>
 </html>
