@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json?v=1.10.0" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=1.10.0" />
-    <link rel="apple-touch-icon" href="./icon.svg?v=1.10.0" />
+    <link rel="manifest" href="./manifest.json?v=2.0.0" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.0.0" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=2.0.0" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=1.10.0" />
+    <link rel="stylesheet" href="./styles.css?v=2.0.0" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg?v=1.10.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=2.0.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -429,27 +429,35 @@
         </div>
       </section>
 
-      <!-- VISTA 3: RESUMEN (VENTAS DEL DÍA, REPOSICIÓN Y MÁRGENES) -->
+      <!-- VISTA 3: RESUMEN (VENTAS, FIADOS, INVENTARIO, VENCIMIENTOS, REPOSICIÓN Y MÁRGENES) -->
       <section id="view-resumen" class="view-section hidden">
         <div class="section-head">
           <h2 class="title-with-ico">
             <svg class="ico ico-md" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
             Resumen del negocio
           </h2>
-          <p class="subtitle">Ventas de hoy, reposición de stock y control de márgenes</p>
+          <p class="subtitle">Ventas por fecha, fiados, capital en stock, vencimientos y márgenes</p>
+        </div>
+
+        <div id="resumen-periodo-tabs" class="period-segmented" role="group" aria-label="Período de ventas">
+          <button type="button" class="period-opt active" data-period="hoy">Hoy</button>
+          <button type="button" class="period-opt" data-period="ayer">Ayer</button>
+          <button type="button" class="period-opt" data-period="7dias">7 días</button>
+          <button type="button" class="period-opt" data-period="mes">Este mes</button>
+          <button type="button" class="period-opt" data-period="todo">Todo</button>
         </div>
 
         <div class="kpi-strip">
           <div class="kpi-card">
-            <span class="kpi-label">Vendido hoy</span>
+            <span id="res-label-vendido" class="kpi-label">Vendido hoy</span>
             <strong id="res-vendido-hoy" class="accent-value">S/ 0.00</strong>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Ganancia hoy</span>
+            <span id="res-label-ganancia" class="kpi-label">Ganancia hoy</span>
             <strong id="res-ganancia-hoy" class="profit-positive">S/ 0.00</strong>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Ventas hoy</span>
+            <span id="res-label-ventas" class="kpi-label">Ventas hoy</span>
             <strong id="res-ventas-count">0</strong>
           </div>
           <div class="kpi-card">
@@ -459,14 +467,58 @@
         </div>
 
         <div class="dashboard-grid">
-          <!-- Panel Ventas de Hoy -->
+          <!-- Panel Ventas por Período -->
           <div class="panel-card">
             <div class="panel-header-row">
-              <h3>Ventas de hoy</h3>
-              <button id="btn-limpiar-ventas-hoy" type="button" class="btn-link">Limpiar historial</button>
+              <h3 id="res-titulo-ventas">Ventas de hoy</h3>
+              <button id="btn-limpiar-ventas-hoy" type="button" class="btn-link">Limpiar período</button>
             </div>
             <div id="resumen-metodos-hoy" class="methods-strip"></div>
             <div id="resumen-ventas-lista" class="sales-list"></div>
+          </div>
+
+          <!-- Panel Fiados Pendientes -->
+          <div class="panel-card">
+            <div class="panel-header-row">
+              <h3>Fiados pendientes</h3>
+              <strong id="resumen-fiados-total" class="profit-negative">S/ 0.00</strong>
+            </div>
+            <p class="help-text">Cuentas cobradas como Fiado pendientes de pago.</p>
+            <div id="resumen-fiados-lista" class="sales-list"></div>
+          </div>
+
+          <!-- Panel Valor Total del Inventario -->
+          <div class="panel-card">
+            <div class="panel-header-row">
+              <h3>Valor del inventario</h3>
+              <span id="res-inv-conteo" class="badge">0 con stock</span>
+            </div>
+            <p class="help-text">Capital invertido y valor de venta según tus productos con stock registrado.</p>
+            <div class="inv-grid">
+              <div class="inv-stat">
+                <span class="inv-label">Capital (costo)</span>
+                <strong id="res-inv-costo">S/ 0.00</strong>
+              </div>
+              <div class="inv-stat">
+                <span class="inv-label">Valor venta</span>
+                <strong id="res-inv-venta" class="accent-value">S/ 0.00</strong>
+              </div>
+              <div class="inv-stat">
+                <span class="inv-label">Ganancia est.</span>
+                <strong id="res-inv-ganancia" class="profit-positive">S/ 0.00</strong>
+              </div>
+            </div>
+            <small id="res-inv-nota" class="help-text"></small>
+          </div>
+
+          <!-- Panel Próximos a Vencer -->
+          <div class="panel-card">
+            <div class="panel-header-row">
+              <h3>Control de vencimientos</h3>
+              <span id="res-venc-badge" class="badge">0 alertas</span>
+            </div>
+            <p class="help-text">Productos vencidos o que vencen en los próximos 15 días.</p>
+            <div id="resumen-vencimientos" class="alert-list"></div>
           </div>
 
           <!-- Panel Lista de Reposición (Stock Bajo) -->
@@ -536,7 +588,7 @@
                   <label for="input-archivo">Selecciona archivo (.csv, .xlsx, .xls, .txt)</label>
                   <input type="file" id="input-archivo" accept=".csv,.xlsx,.xls,.txt" />
                   <small class="help-text">
-                    Reconoce automáticamente plantillas de facturas/Gemini (<code>fecha, proveedor, codigo, producto, costo_unitario, precio_venta</code>) y columnas opcionales como <code>Categoría, Unidad, Precio Mayor, Stock</code>.
+                    Reconoce automáticamente plantillas de facturas/Gemini (<code>fecha, proveedor, codigo, producto, costo_unitario, precio_venta</code>) y columnas opcionales como <code>Categoría, Unidad, Precio Mayor, Stock, Vencimiento</code>.
                   </small>
                 </div>
               </div>
@@ -577,6 +629,7 @@
               </div>
 
               <div id="import-preview" class="import-preview hidden"></div>
+              <div id="import-cost-alerts" class="cost-alerts-box hidden"></div>
               <div id="import-error" class="import-error hidden"></div>
 
               <button
@@ -630,7 +683,7 @@
             <div>
               <div class="update-section-head">
                 <h3>Actualizaciones</h3>
-                <span id="ajuste-version-pill" class="badge">v1.10.0</span>
+                <span id="ajuste-version-pill" class="badge">v2.0.0</span>
               </div>
               <p class="help-text">
                 Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
@@ -753,7 +806,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v1.10.0 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v2.0.0 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -936,10 +989,19 @@
           </div>
         </div>
 
-        <!-- Opciones avanzadas: Proveedor, Código, Favorito y Oferta / Por mayor al final -->
+        <!-- Opciones avanzadas: Vencimiento, Proveedor, Código, Favorito y Oferta / Por mayor al final -->
         <details class="modal-extra-box">
-          <summary>Más opciones (proveedor, código y oferta / por mayor)</summary>
+          <summary>Más opciones (vencimiento, proveedor, código y oferta)</summary>
           <div class="modal-extra-content">
+            <div class="form-group">
+              <label for="producto-vencimiento">Fecha de vencimiento (opcional)</label>
+              <input
+                type="date"
+                id="producto-vencimiento"
+              />
+              <small class="help-text">Ideal para lácteos, helados, embutidos y bebidas. Te avisa 15 días antes.</small>
+            </div>
+
             <div class="form-group">
               <label for="producto-proveedor">Proveedor (opcional)</label>
               <input
@@ -1162,6 +1224,6 @@
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script src="./app.js?v=1.10.0" defer></script>
+    <script src="./app.js?v=2.0.0" defer></script>
   </body>
 </html>

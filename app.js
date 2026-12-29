@@ -26,6 +26,8 @@ const SVG_COPY =
   '<svg class="ico ico-sm" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
 const SVG_SNOWFLAKE =
   '<svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>';
+const SVG_UNDO =
+  '<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>';
 
 const PRODUCTOS_EJEMPLO = [
   { id: "1", nombre: "Arroz extra Costeño", categoria: "Abarrotes", unidad: "Kg", precioCosto: 3.80, precioVenta: 4.80, precioMayor: 4.40, cantidadMayor: 5, stock: 18, stockMinimo: 5, codigo: "7750243001012", favorito: true },
@@ -44,8 +46,10 @@ let ajustes = cargarAjustes();
 let productos = cargarProductos();
 let estadoCuentas = cargarCuentas();
 let ventas = cargarVentas();
-let filtroActual = "todas"; // "todas" | "__favoritos__" | "__stock_bajo__" | nombre categoria
+let filtroActual = "todas"; // "todas" | "__favoritos__" | "__stock_bajo__" | "__por_vencer__" | nombre categoria
 let vistaActual = "catalogo";
+let periodoResumen = "hoy"; // "hoy" | "ayer" | "7dias" | "mes" | "todo"
+let fiadoPickerAbiertoId = null;
 let productosPendientesImportar = [];
 let modoSeleccion = false;
 let seleccionados = new Set();
@@ -117,6 +121,11 @@ const elManualCantidad = document.getElementById("manual-cantidad");
 const elManualPrecio = document.getElementById("manual-precio");
 
 // Resumen
+const elResumenPeriodoBtns = document.querySelectorAll("#resumen-periodo-tabs .period-opt");
+const elResLabelVendido = document.getElementById("res-label-vendido");
+const elResLabelGanancia = document.getElementById("res-label-ganancia");
+const elResLabelVentas = document.getElementById("res-label-ventas");
+const elResTituloVentas = document.getElementById("res-titulo-ventas");
 const elResVendidoHoy = document.getElementById("res-vendido-hoy");
 const elResGananciaHoy = document.getElementById("res-ganancia-hoy");
 const elResVentasCount = document.getElementById("res-ventas-count");
@@ -124,6 +133,15 @@ const elResStockBajo = document.getElementById("res-stock-bajo");
 const elResAlertaDesc = document.getElementById("res-alerta-desc");
 const elResumenMetodosHoy = document.getElementById("resumen-metodos-hoy");
 const elResumenVentasLista = document.getElementById("resumen-ventas-lista");
+const elResumenFiadosTotal = document.getElementById("resumen-fiados-total");
+const elResumenFiadosLista = document.getElementById("resumen-fiados-lista");
+const elResInvConteo = document.getElementById("res-inv-conteo");
+const elResInvCosto = document.getElementById("res-inv-costo");
+const elResInvVenta = document.getElementById("res-inv-venta");
+const elResInvGanancia = document.getElementById("res-inv-ganancia");
+const elResInvNota = document.getElementById("res-inv-nota");
+const elResVencBadge = document.getElementById("res-venc-badge");
+const elResumenVencimientos = document.getElementById("resumen-vencimientos");
 const elResumenReposicion = document.getElementById("resumen-reposicion");
 const elResumenCategoriasLista = document.getElementById("resumen-categorias-lista");
 const elResumenAlertas = document.getElementById("resumen-alertas");
@@ -160,6 +178,7 @@ const elGrupoHelada = document.getElementById("grupo-helada");
 const elInputRecargoHelada = document.getElementById("producto-recargo-helada");
 const elPreviewHelada = document.getElementById("preview-helada");
 const elHeladaChips = document.querySelectorAll("[data-helada]");
+const elInputVencimiento = document.getElementById("producto-vencimiento");
 const elInputProveedor = document.getElementById("producto-proveedor");
 const elInputCodigo = document.getElementById("producto-codigo");
 const elInputFavorito = document.getElementById("producto-favorito");
@@ -211,6 +230,7 @@ const elModoImportar = document.getElementById("modo-importar");
 const elGrupoModoStock = document.getElementById("grupo-modo-stock");
 const elModoStockImportar = document.getElementById("modo-stock-importar");
 const elImportPreview = document.getElementById("import-preview");
+const elImportCostAlerts = document.getElementById("import-cost-alerts");
 const elImportError = document.getElementById("import-error");
 const elBtnConfirmarImportar = document.getElementById("btn-confirmar-importar");
 const elTabBtns = document.querySelectorAll(".tab-btn");
@@ -243,6 +263,66 @@ function fechaHoyISO() {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
+}
+
+function fechaHaceDiasISO(dias) {
+  const d = new Date();
+  d.setDate(d.getDate() - dias);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function formatearFechaCorta(isoStr) {
+  const m = String(isoStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return String(isoStr || "");
+  return `${m[3]}/${m[2]}`;
+}
+
+function normalizarFechaISO(valor) {
+  const txt = String(valor || "").trim();
+  if (!txt) return "";
+  const iso = txt.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (iso) {
+    return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
+  }
+  const latam = txt.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (latam) {
+    return `${latam[3]}-${latam[2].padStart(2, "0")}-${latam[1].padStart(2, "0")}`;
+  }
+  return "";
+}
+
+function estadoVencimiento(producto) {
+  const fecha = normalizarFechaISO(producto && producto.fechaVencimiento);
+  if (!fecha) return { dias: null, estado: null, fecha: "" };
+  const [y, m, d] = fecha.split("-").map(Number);
+  const hoy = new Date();
+  const baseHoy = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  const objetivo = new Date(y, m - 1, d);
+  const dias = Math.round((objetivo.getTime() - baseHoy.getTime()) / 86400000);
+  if (dias < 0) return { dias, estado: "vencido", fecha };
+  if (dias <= 15) return { dias, estado: "por_vencer", fecha };
+  return { dias, estado: "ok", fecha };
+}
+
+function esPorVencer(producto) {
+  const info = estadoVencimiento(producto);
+  return info.estado === "vencido" || info.estado === "por_vencer";
+}
+
+function obtenerBadgeVencimientoHTML(producto) {
+  const info = estadoVencimiento(producto);
+  if (!info.estado || info.estado === "ok") return "";
+  if (info.estado === "vencido") {
+    const hace = Math.abs(info.dias);
+    return `<span class="expiry-pill is-expired">Vencido${hace > 0 ? ` (${hace}d)` : ""}</span>`;
+  }
+  if (info.dias === 0) {
+    return '<span class="expiry-pill is-expired">Vence hoy</span>';
+  }
+  return `<span class="expiry-pill is-soon">Vence en ${info.dias}d</span>`;
 }
 
 // --- Ajustes ---
@@ -367,6 +447,7 @@ function normalizarProducto(item) {
       recargoHeladaRaw !== null && Number.isFinite(recargoHeladaRaw) && recargoHeladaRaw >= 0
         ? Number(recargoHeladaRaw.toFixed(2))
         : null,
+    fechaVencimiento: normalizarFechaISO(item.fechaVencimiento),
     proveedor: String(item.proveedor || "").trim(),
     fechaPrecio: String(item.fechaPrecio || "").trim(),
     codigo: limpiarCodigo(item.codigo),
@@ -703,11 +784,13 @@ function renderizarChipsCategorias() {
   const categorias = obtenerCategoriasUnicas();
   const cantFavoritos = productos.filter((p) => p.favorito).length;
   const cantStockBajo = productos.filter(esStockBajo).length;
+  const cantPorVencer = productos.filter(esPorVencer).length;
 
   if (
     filtroActual !== "todas" &&
     filtroActual !== "__favoritos__" &&
     filtroActual !== "__stock_bajo__" &&
+    filtroActual !== "__por_vencer__" &&
     !categorias.includes(filtroActual)
   ) {
     filtroActual = "todas";
@@ -733,6 +816,9 @@ function renderizarChipsCategorias() {
   }
   if (cantStockBajo > 0) {
     agregarChip("__stock_bajo__", `Stock bajo (${cantStockBajo})`, "chip-alert");
+  }
+  if (cantPorVencer > 0) {
+    agregarChip("__por_vencer__", `Por vencer (${cantPorVencer})`, "chip-alert");
   }
   categorias.forEach((cat) => agregarChip(cat, cat));
 
@@ -904,6 +990,7 @@ function obtenerProductosFiltrados() {
     let coincideFiltro = true;
     if (filtroActual === "__favoritos__") coincideFiltro = p.favorito;
     else if (filtroActual === "__stock_bajo__") coincideFiltro = esStockBajo(p);
+    else if (filtroActual === "__por_vencer__") coincideFiltro = esPorVencer(p);
     else if (filtroActual !== "todas") coincideFiltro = p.categoria === filtroActual;
 
     return coincideTexto && coincideFiltro;
@@ -1124,9 +1211,10 @@ function renderizarCatalogo() {
       const prodName = document.createElement("div");
       prodName.className = "prod-name";
       prodName.textContent = producto.nombre;
+      const expiryHtml = obtenerBadgeVencimientoHTML(producto);
       const prodSub = document.createElement("div");
       prodSub.className = "prod-sub";
-      prodSub.innerHTML = `<span>${producto.unidad}</span>${mayorHtml}${
+      prodSub.innerHTML = `<span>${producto.unidad}</span>${mayorHtml}${expiryHtml}${
         producto.proveedor ? `<span>· ${producto.proveedor}</span>` : ""
       }${producto.codigo ? `<span>· ${producto.codigo}</span>` : ""}`;
       prodInfo.append(prodName, prodSub);
@@ -1246,7 +1334,7 @@ function renderizarCatalogo() {
 
       const meta = document.createElement("div");
       meta.className = "product-card-meta";
-      meta.innerHTML = `<span class="badge">${producto.categoria}</span><span>· ${producto.unidad}</span>${mayorHtml}`;
+      meta.innerHTML = `<span class="badge">${producto.categoria}</span><span>· ${producto.unidad}</span>${mayorHtml}${expiryHtml}`;
       info.append(title, meta);
       titleWrap.appendChild(info);
 
@@ -1567,37 +1655,45 @@ function cobrarYGuardarVenta() {
   const ahora = new Date();
   const horaStr = ahora.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
 
+  // Descontar stock automáticamente en productos con control de stock
+  const itemsVenta = c.items.map((it) => {
+    const { precio, esHelada } = precioEfectivoItem(it);
+    let stockDescontado = false;
+    if (it.productoId) {
+      const prod = productos.find((p) => p.id === it.productoId);
+      if (prod && prod.stock !== null) {
+        prod.stock = Math.max(0, Number((prod.stock - it.cantidad).toFixed(3)));
+        stockDescontado = true;
+      }
+    }
+    return {
+      productoId: it.productoId || null,
+      nombreBase: it.nombre,
+      nombre: esHelada ? `${it.nombre} (Helada)` : it.nombre,
+      cantidad: it.cantidad,
+      precio,
+      subtotal: precio * it.cantidad,
+      esHelada,
+      stockDescontado
+    };
+  });
+  guardarProductos();
+
   const venta = {
     id: generarId(),
     fecha: fechaHoyISO(),
     hora: horaStr,
     cliente: c.cliente.trim() || "Cliente",
     metodoPago: c.metodoPago,
+    fueFiado: c.metodoPago === "Fiado",
+    pagado: c.metodoPago !== "Fiado",
+    fechaPago: c.metodoPago !== "Fiado" ? fechaHoyISO() : "",
     subtotal: totales.subtotalBruto,
     descuento: totales.descuentoMonto,
     total: totales.totalVenta,
     ganancia: totales.totalGanancia,
-    items: c.items.map((it) => {
-      const { precio, esHelada } = precioEfectivoItem(it);
-      return {
-        nombre: esHelada ? `${it.nombre} (Helada)` : it.nombre,
-        cantidad: it.cantidad,
-        precio,
-        subtotal: precio * it.cantidad,
-        esHelada
-      };
-    })
+    items: itemsVenta
   };
-
-  // Descontar stock automáticamente en productos con control de stock
-  c.items.forEach((it) => {
-    if (!it.productoId) return;
-    const prod = productos.find((p) => p.id === it.productoId);
-    if (prod && prod.stock !== null) {
-      prod.stock = Math.max(0, Number((prod.stock - it.cantidad).toFixed(3)));
-    }
-  });
-  guardarProductos();
 
   ventas.unshift(venta);
   if (ventas.length > 500) ventas = ventas.slice(0, 500);
@@ -1937,27 +2033,76 @@ function aplicarPorMonto(event) {
   mostrarToast(`Ajustado a ${formatearPrecio(monto)}`);
 }
 
-// --- Vista Resumen (Ventas del día + Reposición + Categorías + Margen) ---
-function renderizarResumen() {
-  const hoy = fechaHoyISO();
-  const ventasHoy = ventas.filter((v) => v.fecha === hoy);
+// --- Vista Resumen (Período + Anular venta + Fiados + Inventario + Vencimientos + Reposición + Margen) ---
+function etiquetaPeriodoResumen(periodo) {
+  switch (periodo) {
+    case "ayer":
+      return { corto: "ayer", titulo: "Ventas de ayer" };
+    case "7dias":
+      return { corto: "7 días", titulo: "Ventas (últimos 7 días)" };
+    case "mes":
+      return { corto: "este mes", titulo: "Ventas de este mes" };
+    case "todo":
+      return { corto: "total", titulo: "Todas las ventas" };
+    case "hoy":
+    default:
+      return { corto: "hoy", titulo: "Ventas de hoy" };
+  }
+}
 
-  const totalVendidoHoy = ventasHoy.reduce((acc, v) => acc + Number(v.total || 0), 0);
-  const totalGananciaHoy = ventasHoy.reduce((acc, v) => acc + Number(v.ganancia || 0), 0);
+function obtenerVentasPorPeriodo(periodo = periodoResumen) {
+  const hoy = fechaHoyISO();
+  if (periodo === "hoy") {
+    return ventas.filter((v) => v.fecha === hoy);
+  }
+  if (periodo === "ayer") {
+    const ayer = fechaHaceDiasISO(1);
+    return ventas.filter((v) => v.fecha === ayer);
+  }
+  if (periodo === "7dias") {
+    const desde = fechaHaceDiasISO(6);
+    return ventas.filter((v) => v.fecha >= desde && v.fecha <= hoy);
+  }
+  if (periodo === "mes") {
+    const prefijoMes = hoy.slice(0, 7);
+    return ventas.filter((v) => String(v.fecha || "").startsWith(prefijoMes));
+  }
+  return [...ventas];
+}
+
+function esVentaFiadoPendiente(v) {
+  return v.metodoPago === "Fiado" && v.pagado !== true;
+}
+
+function renderizarResumen() {
+  const ventasPeriodo = obtenerVentasPorPeriodo(periodoResumen);
+  const etq = etiquetaPeriodoResumen(periodoResumen);
+
+  elResumenPeriodoBtns.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.period === periodoResumen);
+  });
+
+  if (elResLabelVendido) elResLabelVendido.textContent = `Vendido (${etq.corto})`;
+  if (elResLabelGanancia) elResLabelGanancia.textContent = `Ganancia (${etq.corto})`;
+  if (elResLabelVentas) elResLabelVentas.textContent = `Ventas (${etq.corto})`;
+  if (elResTituloVentas) elResTituloVentas.textContent = etq.titulo;
+
+  const totalVendido = ventasPeriodo.reduce((acc, v) => acc + Number(v.total || 0), 0);
+  const totalGanancia = ventasPeriodo.reduce((acc, v) => acc + Number(v.ganancia || 0), 0);
   const paraReponer = productos
     .filter(esStockBajo)
     .sort((a, b) => (a.stock ?? 0) - (b.stock ?? 0));
 
-  elResVendidoHoy.textContent = formatearPrecio(totalVendidoHoy);
-  elResGananciaHoy.textContent = formatearPrecio(totalGananciaHoy);
-  elResVentasCount.textContent = String(ventasHoy.length);
+  elResVendidoHoy.textContent = formatearPrecio(totalVendido);
+  elResGananciaHoy.textContent = formatearPrecio(totalGanancia);
+  elResVentasCount.textContent = String(ventasPeriodo.length);
   elResStockBajo.textContent = String(paraReponer.length);
   elResStockBajo.className = paraReponer.length > 0 ? "profit-negative" : "profit-positive";
 
-  // Desglose por método de pago hoy
+  // Desglose por método de pago del período
   elResumenMetodosHoy.innerHTML = "";
   ["Efectivo", "Yape", "Plin", "Fiado"].forEach((metodo) => {
-    const suma = ventasHoy
+    const suma = ventasPeriodo
       .filter((v) => v.metodoPago === metodo)
       .reduce((acc, v) => acc + Number(v.total || 0), 0);
     if (suma > 0) {
@@ -1968,18 +2113,28 @@ function renderizarResumen() {
     }
   });
 
-  // Lista de ventas de hoy
+  // Lista de ventas del período (con botón Anular que devuelve stock)
   elResumenVentasLista.innerHTML = "";
-  if (ventasHoy.length === 0) {
-    elResumenVentasLista.innerHTML =
-      '<p class="help-text">Aún no registras ventas hoy. Arma una cuenta en <strong>Lista</strong> y toca <strong>Cobrar y guardar venta</strong>.</p>';
+  if (ventasPeriodo.length === 0) {
+    elResumenVentasLista.innerHTML = `<p class="help-text">No hay ventas registradas para <strong>${etq.corto}</strong>. Arma una cuenta en <strong>Lista</strong> y toca <strong>Cobrar y guardar venta</strong>.</p>`;
   } else {
-    ventasHoy.forEach((v) => {
+    const mostrarFecha = periodoResumen !== "hoy" && periodoResumen !== "ayer";
+    ventasPeriodo.forEach((v) => {
       const row = document.createElement("div");
       row.className = "sale-item";
       const cantItems = Array.isArray(v.items) ? v.items.length : 0;
+
       const left = document.createElement("div");
-      left.innerHTML = `<strong>${v.cliente}</strong><div class="help-text">${v.hora} · ${v.metodoPago} · ${cantItems} ${cantItems === 1 ? "item" : "items"}</div>`;
+      const titleEl = document.createElement("strong");
+      titleEl.textContent = v.cliente || "Cliente";
+      const metaEl = document.createElement("div");
+      metaEl.className = "help-text";
+      const fechaParte = mostrarFecha ? `${formatearFechaCorta(v.fecha)} · ` : "";
+      const notaFiado = v.fueFiado && v.pagado ? ` (fiado pagado)` : "";
+      metaEl.textContent = `${fechaParte}${v.hora} · ${v.metodoPago}${notaFiado} · ${cantItems} ${
+        cantItems === 1 ? "item" : "items"
+      }`;
+      left.append(titleEl, metaEl);
 
       const right = document.createElement("div");
       right.className = "sale-item-right";
@@ -1987,17 +2142,165 @@ function renderizarResumen() {
       totalEl.className = "price-cell";
       totalEl.textContent = formatearPrecio(v.total);
 
-      const btnDel = document.createElement("button");
-      btnDel.type = "button";
-      btnDel.className = "btn-icon delete";
-      btnDel.innerHTML = SVG_TRASH;
-      btnDel.title = "Eliminar venta";
-      btnDel.addEventListener("click", () => eliminarVenta(v.id));
+      const btnAnular = document.createElement("button");
+      btnAnular.type = "button";
+      btnAnular.className = "btn-icon delete";
+      btnAnular.innerHTML = SVG_UNDO;
+      btnAnular.title = "Anular venta y devolver stock";
+      btnAnular.addEventListener("click", () => anularVenta(v.id));
 
-      right.append(totalEl, btnDel);
+      right.append(totalEl, btnAnular);
       row.append(left, right);
       elResumenVentasLista.appendChild(row);
     });
+  }
+
+  // Fiados pendientes (todas las fechas)
+  const fiadosPendientes = ventas.filter(esVentaFiadoPendiente);
+  const totalFiados = fiadosPendientes.reduce((acc, v) => acc + Number(v.total || 0), 0);
+  if (elResumenFiadosTotal) {
+    elResumenFiadosTotal.textContent = formatearPrecio(totalFiados);
+    elResumenFiadosTotal.className = totalFiados > 0 ? "profit-negative" : "profit-positive";
+  }
+  if (elResumenFiadosLista) {
+    elResumenFiadosLista.innerHTML = "";
+    if (fiadosPendientes.length === 0) {
+      elResumenFiadosLista.innerHTML =
+        '<div class="import-preview">No tienes cuentas fiadas pendientes de cobro.</div>';
+    } else {
+      fiadosPendientes.forEach((v) => {
+        const row = document.createElement("div");
+        row.className = "sale-item fiado-item";
+
+        const top = document.createElement("div");
+        top.className = "fiado-top";
+
+        const left = document.createElement("div");
+        const cli = document.createElement("strong");
+        cli.textContent = v.cliente || "Cliente sin nombre";
+        const sub = document.createElement("div");
+        sub.className = "help-text";
+        const cantItems = Array.isArray(v.items) ? v.items.length : 0;
+        sub.textContent = `${formatearFechaCorta(v.fecha)} · ${v.hora} · ${cantItems} ${
+          cantItems === 1 ? "item" : "items"
+        }`;
+        left.append(cli, sub);
+
+        const right = document.createElement("div");
+        right.className = "fiado-actions";
+        const montoEl = document.createElement("strong");
+        montoEl.className = "profit-negative";
+        montoEl.textContent = formatearPrecio(v.total);
+
+        const btnWa = document.createElement("button");
+        btnWa.type = "button";
+        btnWa.className = "btn-icon";
+        btnWa.innerHTML = SVG_MSG;
+        btnWa.title = "Enviar recordatorio por WhatsApp";
+        btnWa.addEventListener("click", () => recordarFiadoWhatsApp(v));
+
+        const btnPagar = document.createElement("button");
+        btnPagar.type = "button";
+        btnPagar.className = "btn btn-sm btn-primary";
+        btnPagar.textContent = fiadoPickerAbiertoId === v.id ? "Cerrar" : "Marcar pagado";
+        btnPagar.addEventListener("click", () => {
+          fiadoPickerAbiertoId = fiadoPickerAbiertoId === v.id ? null : v.id;
+          renderizarResumen();
+        });
+
+        right.append(montoEl, btnWa, btnPagar);
+        top.append(left, right);
+        row.appendChild(top);
+
+        if (fiadoPickerAbiertoId === v.id) {
+          const picker = document.createElement("div");
+          picker.className = "fiado-pay-picker";
+          const lbl = document.createElement("span");
+          lbl.className = "help-text";
+          lbl.textContent = "¿Cómo pagó?";
+          picker.appendChild(lbl);
+
+          ["Efectivo", "Yape", "Plin"].forEach((metodo) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "btn btn-sm btn-secondary";
+            b.textContent = metodo;
+            b.addEventListener("click", () => marcarFiadoPagado(v.id, metodo));
+            picker.appendChild(b);
+          });
+          row.appendChild(picker);
+        }
+
+        elResumenFiadosLista.appendChild(row);
+      });
+    }
+  }
+
+  // Valor total del inventario (capital invertido vs valor venta)
+  const conStock = productos.filter((p) => p.stock !== null && p.stock > 0);
+  const capitalCosto = conStock.reduce((acc, p) => acc + p.precioCosto * p.stock, 0);
+  const valorVentaInv = conStock.reduce((acc, p) => acc + p.precioVenta * p.stock, 0);
+  const gananciaInv = valorVentaInv - capitalCosto;
+  const unidadesInv = conStock.reduce((acc, p) => acc + p.stock, 0);
+  const sinStockCount = productos.length - conStock.length;
+
+  if (elResInvConteo) {
+    elResInvConteo.textContent = `${conStock.length} de ${productos.length} con stock`;
+  }
+  if (elResInvCosto) elResInvCosto.textContent = formatearPrecio(capitalCosto);
+  if (elResInvVenta) elResInvVenta.textContent = formatearPrecio(valorVentaInv);
+  if (elResInvGanancia) {
+    elResInvGanancia.textContent = formatearPrecio(gananciaInv);
+    elResInvGanancia.className = gananciaInv >= 0 ? "profit-positive" : "profit-negative";
+  }
+  if (elResInvNota) {
+    elResInvNota.textContent =
+      conStock.length > 0
+        ? `Total: ${formatearCantidad(unidadesInv)} unidades registradas.${
+            sinStockCount > 0 ? ` (${sinStockCount} producto(s) sin stock asignado)` : ""
+          }`
+        : "Registra el stock actual de tus productos para ver cuánto capital tienes invertido en tienda.";
+  }
+
+  // Control de vencimientos (vencidos o próximos 15 días)
+  const porVencer = productos
+    .map((p) => ({ p, info: estadoVencimiento(p) }))
+    .filter(({ info }) => info.estado === "vencido" || info.estado === "por_vencer")
+    .sort((a, b) => a.info.dias - b.info.dias);
+
+  if (elResVencBadge) {
+    elResVencBadge.textContent = `${porVencer.length} ${
+      porVencer.length === 1 ? "alerta" : "alertas"
+    }`;
+  }
+  if (elResumenVencimientos) {
+    elResumenVencimientos.innerHTML = "";
+    if (porVencer.length === 0) {
+      elResumenVencimientos.innerHTML =
+        '<div class="import-preview">No tienes productos vencidos ni por vencer en los próximos 15 días.</div>';
+    } else {
+      porVencer.forEach(({ p, info }) => {
+        const div = document.createElement("div");
+        div.className = `alert-item ${info.estado === "vencido" || info.dias === 0 ? "is-loss" : ""}`;
+        div.style.cursor = "pointer";
+        div.title = "Toca para editar fecha de vencimiento";
+        div.addEventListener("click", () => abrirModalEditar(p));
+
+        const left = document.createElement("div");
+        const strong = document.createElement("strong");
+        strong.textContent = p.nombre;
+        const sub = document.createElement("div");
+        sub.className = "help-text";
+        const stockTxt = p.stock !== null ? ` · Stock: ${formatearCantidad(p.stock)}` : "";
+        sub.textContent = `${p.categoria} · Vence: ${formatearFechaCorta(info.fecha)}${stockTxt}`;
+        left.append(strong, sub);
+
+        const badgeWrap = document.createElement("div");
+        badgeWrap.innerHTML = obtenerBadgeVencimientoHTML(p);
+        div.append(left, badgeWrap);
+        elResumenVencimientos.appendChild(div);
+      });
+    }
   }
 
   // Lista de reposición (stock bajo / agotado)
@@ -2009,6 +2312,9 @@ function renderizarResumen() {
     paraReponer.forEach((p) => {
       const div = document.createElement("div");
       div.className = `alert-item ${p.stock <= 0 ? "is-loss" : ""}`;
+      div.style.cursor = "pointer";
+      div.title = "Toca para restockear rápido";
+      div.addEventListener("click", () => abrirModalRapido(p));
       div.innerHTML = `
         <div>
           <strong>${p.nombre}</strong>
@@ -2078,26 +2384,102 @@ function renderizarResumen() {
   }
 }
 
-function eliminarVenta(ventaId) {
-  if (!confirm("¿Eliminar esta venta del historial?")) return;
+function anularVenta(ventaId) {
+  const venta = ventas.find((v) => v.id === ventaId);
+  if (!venta) return;
+
+  const tieneItems = Array.isArray(venta.items) && venta.items.length > 0;
+  const msg = tieneItems
+    ? `¿Anular la venta de "${venta.cliente}" (${formatearPrecio(
+        venta.total
+      )})?\n\nSe devolverá automáticamente el stock a los productos con inventario controlado.`
+    : `¿Eliminar esta venta de "${venta.cliente}" (${formatearPrecio(venta.total)})?`;
+
+  if (!confirm(msg)) return;
+
+  let restaurados = 0;
+  if (tieneItems) {
+    venta.items.forEach((it) => {
+      let prod = null;
+      if (it.productoId) {
+        prod = productos.find((p) => p.id === it.productoId);
+      } else if (it.stockDescontado !== false) {
+        const nombreLimpio = String(it.nombreBase || it.nombre || "").replace(/\s*\(Helada\)\s*$/i, "");
+        const clave = normalizarBusqueda(nombreLimpio);
+        if (clave) {
+          prod = productos.find((p) => normalizarBusqueda(p.nombre) === clave);
+        }
+      }
+      if (prod && prod.stock !== null && Number(it.cantidad) > 0) {
+        prod.stock = Number((prod.stock + Number(it.cantidad)).toFixed(3));
+        restaurados++;
+      }
+    });
+    if (restaurados > 0) guardarProductos();
+  }
+
   ventas = ventas.filter((v) => v.id !== ventaId);
+  if (fiadoPickerAbiertoId === ventaId) fiadoPickerAbiertoId = null;
+  guardarVentas();
+  renderizarTodo();
+  mostrarToast(
+    restaurados > 0
+      ? `Venta anulada y stock devuelto (${restaurados} prod.)`
+      : "Venta anulada del historial"
+  );
+}
+
+function marcarFiadoPagado(ventaId, metodoPagoReal) {
+  const venta = ventas.find((v) => v.id === ventaId);
+  if (!venta) return;
+
+  venta.pagado = true;
+  venta.fueFiado = true;
+  venta.metodoPago = metodoPagoReal;
+  venta.fechaPago = fechaHoyISO();
+  fiadoPickerAbiertoId = null;
   guardarVentas();
   renderizarResumen();
-  mostrarToast("Venta eliminada");
+  mostrarToast(`Fiado de ${venta.cliente} cobrado en ${metodoPagoReal}`);
+}
+
+function recordarFiadoWhatsApp(venta) {
+  const items = Array.isArray(venta.items) ? venta.items : [];
+  const detalle = items
+    .map(
+      (it) =>
+        `• ${formatearCantidad(it.cantidad)} x ${it.nombre} = ${formatearPrecio(
+          it.subtotal ?? it.precio * it.cantidad
+        )}`
+    )
+    .join("\n");
+  const tienda = ajustes.nombreTienda || "la tienda";
+  const texto = `Hola *${venta.cliente}*, te comparto el detalle de tu cuenta pendiente en *${tienda}* (${formatearFechaCorta(
+    venta.fecha
+  )}):\n\n${detalle}\n\n*Total pendiente: ${formatearPrecio(venta.total)}*`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
 }
 
 function limpiarVentasHoy() {
-  const hoy = fechaHoyISO();
-  const hayHoy = ventas.some((v) => v.fecha === hoy);
-  if (!hayHoy) {
-    mostrarToast("No hay ventas hoy para limpiar");
+  const visibles = obtenerVentasPorPeriodo(periodoResumen);
+  const etq = etiquetaPeriodoResumen(periodoResumen);
+  if (visibles.length === 0) {
+    mostrarToast(`No hay ventas en ${etq.corto} para limpiar`);
     return;
   }
-  if (!confirm("¿Borrar el historial de ventas de hoy?")) return;
-  ventas = ventas.filter((v) => v.fecha !== hoy);
+  if (
+    !confirm(
+      `¿Borrar las ${visibles.length} venta(s) de "${etq.corto}" del historial? (Esto no modifica tu stock actual).`
+    )
+  ) {
+    return;
+  }
+  const idsBorrar = new Set(visibles.map((v) => v.id));
+  ventas = ventas.filter((v) => !idsBorrar.has(v.id));
+  fiadoPickerAbiertoId = null;
   guardarVentas();
   renderizarResumen();
-  mostrarToast("Historial de hoy limpiado");
+  mostrarToast(`Historial (${etq.corto}) limpiado`);
 }
 
 function compartirPedidoReposicion() {
@@ -2213,6 +2595,7 @@ function abrirModalNuevo(codigoInicial = "") {
   elInputStockMin.value = "5";
   elInputCantMayor.value = "6";
   if (elInputRecargoHelada) elInputRecargoHelada.value = "";
+  if (elInputVencimiento) elInputVencimiento.value = "";
   elInputCodigo.value = codigoInicial;
   elInputFavorito.checked = false;
   elInputCategoriaNueva.value = "";
@@ -2244,6 +2627,9 @@ function abrirModalEditar(producto) {
       producto.recargoHelada !== null && producto.recargoHelada !== undefined
         ? Number(producto.recargoHelada).toFixed(2)
         : "";
+  }
+  if (elInputVencimiento) {
+    elInputVencimiento.value = normalizarFechaISO(producto.fechaVencimiento);
   }
   elInputProveedor.value = producto.proveedor || "";
   elInputCodigo.value = producto.codigo || "";
@@ -2288,6 +2674,9 @@ function guardarDesdeFormulario(event) {
     elInputRecargoHelada && elInputRecargoHelada.value.trim() !== ""
       ? parseFloat(elInputRecargoHelada.value)
       : null;
+  const fechaVencimiento = elInputVencimiento
+    ? normalizarFechaISO(elInputVencimiento.value)
+    : "";
   const proveedor = elInputProveedor.value.trim();
   const codigo = limpiarCodigo(elInputCodigo.value);
   const favorito = elInputFavorito.checked;
@@ -2318,6 +2707,7 @@ function guardarDesdeFormulario(event) {
       recargoHelada !== null && !Number.isNaN(recargoHelada) && recargoHelada >= 0
         ? Number(recargoHelada.toFixed(2))
         : null,
+    fechaVencimiento,
     proveedor,
     fechaPrecio: fechaHoyISO(),
     codigo,
@@ -2360,6 +2750,7 @@ function guardarDesdeFormulario(event) {
         stockMinimo: datos.stock !== null ? datos.stockMinimo : previo.stockMinimo,
         recargoHelada:
           datos.recargoHelada !== null ? datos.recargoHelada : previo.recargoHelada,
+        fechaVencimiento: datos.fechaVencimiento || previo.fechaVencimiento,
         proveedor: datos.proveedor || previo.proveedor,
         fechaPrecio: fechaHoyISO(),
         codigo: datos.codigo || previo.codigo,
@@ -2825,7 +3216,8 @@ function detectarMapaColumnas(fila) {
     stock: -1,
     codigo: -1,
     proveedor: -1,
-    fecha: -1
+    fecha: -1,
+    vencimiento: -1
   };
 
   headers.forEach((h, idx) => {
@@ -2847,6 +3239,8 @@ function detectarMapaColumnas(fila) {
       mapa.codigo = idx;
     } else if (mapa.proveedor === -1 && /(proveedor|distribuidor|distribuidora|marca)/.test(h)) {
       mapa.proveedor = idx;
+    } else if (mapa.vencimiento === -1 && /(vencimiento|caducidad|expira|vence)/.test(h)) {
+      mapa.vencimiento = idx;
     } else if (mapa.fecha === -1 && /(fecha|date)/.test(h)) {
       mapa.fecha = idx;
     }
@@ -2886,6 +3280,7 @@ function convertirFilasAProductos(filas) {
     let codigo = "";
     let proveedor = "";
     let fechaPrecio = "";
+    let fechaVencimiento = "";
 
     if (esEncabezado) {
       nombre = mapa.nombre !== -1 ? fila[mapa.nombre] || "" : fila[0] || "";
@@ -2902,6 +3297,8 @@ function convertirFilasAProductos(filas) {
       codigo = mapa.codigo !== -1 ? limpiarCodigo(fila[mapa.codigo]) : "";
       proveedor = mapa.proveedor !== -1 ? String(fila[mapa.proveedor] || "").trim() : "";
       fechaPrecio = mapa.fecha !== -1 ? String(fila[mapa.fecha] || "").trim() : "";
+      fechaVencimiento =
+        mapa.vencimiento !== -1 ? normalizarFechaISO(fila[mapa.vencimiento]) : "";
     } else if (fila.length >= 5) {
       nombre = fila[0];
       categoria = fila[1] || "";
@@ -2939,6 +3336,7 @@ function convertirFilasAProductos(filas) {
         precioVenta,
         precioMayor,
         stock,
+        fechaVencimiento,
         proveedor,
         fechaPrecio,
         codigo
@@ -2963,6 +3361,103 @@ function actualizarVisibilidadModoStock() {
   elGrupoModoStock.classList.toggle("hidden", elModoImportar.value !== "actualizar");
 }
 
+function renderizarAlertasCostoImportacion(lista, modo) {
+  if (!elImportCostAlerts) return;
+  elImportCostAlerts.innerHTML = "";
+  if (modo !== "actualizar" || lista.length === 0) {
+    elImportCostAlerts.classList.add("hidden");
+    return;
+  }
+
+  const subidas = [];
+  let bajadas = 0;
+  const vistos = new Set();
+
+  lista.forEach((entrante) => {
+    const idx = encontrarProductoExistenteIndex(productos, entrante);
+    if (idx === -1) return;
+    const previo = productos[idx];
+    if (vistos.has(previo.id)) return;
+    vistos.add(previo.id);
+
+    if (previo.precioCosto > 0 && entrante.precioCosto > previo.precioCosto + 0.005) {
+      const diff = entrante.precioCosto - previo.precioCosto;
+      const pct = (diff / previo.precioCosto) * 100;
+      const margenNuevo =
+        entrante.precioCosto > 0
+          ? ((entrante.precioVenta - entrante.precioCosto) / entrante.precioCosto) * 100
+          : 0;
+      const sugerido =
+        margenNuevo < ajustes.margenAlerta
+          ? Math.ceil((entrante.precioCosto * (1 + ajustes.margenAlerta / 100)) * 10) / 10
+          : null;
+      subidas.push({
+        nombre: previo.nombre,
+        costoAntes: previo.precioCosto,
+        costoAhora: entrante.precioCosto,
+        pct,
+        ventaNueva: entrante.precioVenta,
+        margenNuevo,
+        sugerido
+      });
+    } else if (previo.precioCosto > 0 && entrante.precioCosto < previo.precioCosto - 0.005) {
+      bajadas++;
+    }
+  });
+
+  if (subidas.length === 0) {
+    elImportCostAlerts.classList.add("hidden");
+    return;
+  }
+
+  subidas.sort((a, b) => b.pct - a.pct);
+
+  const title = document.createElement("div");
+  title.className = "cost-alerts-title";
+  title.textContent = `Alerta de costos: ${subidas.length} producto(s) subieron respecto a tu precio anterior`;
+  elImportCostAlerts.appendChild(title);
+
+  const listEl = document.createElement("div");
+  listEl.className = "cost-alerts-list";
+
+  subidas.forEach((s) => {
+    const row = document.createElement("div");
+    row.className = "cost-alert-row";
+
+    const left = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = s.nombre;
+    const sub = document.createElement("div");
+    sub.className = "cost-alert-sub";
+    const sugTxt =
+      s.sugerido !== null
+        ? ` · Margen ${s.margenNuevo.toFixed(0)}% (sug. ${formatearPrecio(s.sugerido)})`
+        : ` · Venta ${formatearPrecio(s.ventaNueva)}`;
+    sub.textContent = `Costo: ${formatearPrecio(s.costoAntes)} → ${formatearPrecio(
+      s.costoAhora
+    )}${sugTxt}`;
+    left.append(name, sub);
+
+    const pctEl = document.createElement("strong");
+    pctEl.className = "profit-negative";
+    pctEl.textContent = `+${s.pct.toFixed(0)}%`;
+
+    row.append(left, pctEl);
+    listEl.appendChild(row);
+  });
+
+  elImportCostAlerts.appendChild(listEl);
+
+  if (bajadas > 0) {
+    const dropEl = document.createElement("div");
+    dropEl.className = "cost-alerts-drop";
+    dropEl.textContent = `Además, ${bajadas} producto(s) bajaron de costo en esta boleta.`;
+    elImportCostAlerts.appendChild(dropEl);
+  }
+
+  elImportCostAlerts.classList.remove("hidden");
+}
+
 function actualizarEstadoImportacion(lista, errorTexto = "") {
   productosPendientesImportar = lista;
   actualizarVisibilidadModoStock();
@@ -2971,6 +3466,7 @@ function actualizarEstadoImportacion(lista, errorTexto = "") {
     elImportError.textContent = errorTexto;
     elImportError.classList.remove("hidden");
     elImportPreview.classList.add("hidden");
+    if (elImportCostAlerts) elImportCostAlerts.classList.add("hidden");
     elBtnConfirmarImportar.disabled = true;
     return;
   }
@@ -3032,9 +3528,11 @@ function actualizarEstadoImportacion(lista, errorTexto = "") {
     const extra = lista.length > 3 ? ` y ${lista.length - 3} más` : "";
     elImportPreview.textContent = `Archivo con ${lista.length} producto(s) — ${resumenModo}. Ej: ${ejemplos}${extra}.`;
     elImportPreview.classList.remove("hidden");
+    renderizarAlertasCostoImportacion(lista, modo);
     elBtnConfirmarImportar.disabled = false;
   } else {
     elImportPreview.classList.add("hidden");
+    if (elImportCostAlerts) elImportCostAlerts.classList.add("hidden");
     elBtnConfirmarImportar.disabled = true;
   }
 }
@@ -3143,12 +3641,16 @@ function confirmarImportacion(event) {
     let actualizados = 0;
     let nuevos = 0;
     let stockSumados = 0;
+    let subidasCosto = 0;
 
     productosPendientesImportar.forEach((entrante) => {
       const idx = encontrarProductoExistenteIndex(productos, entrante);
 
       if (idx !== -1) {
         const previo = productos[idx];
+        if (previo.precioCosto > 0 && entrante.precioCosto > previo.precioCosto + 0.005) {
+          subidasCosto++;
+        }
         let stockFinal = previo.stock;
         if (entrante.stock !== null && modoStock !== "ignorar") {
           if (modoStock === "sumar") {
@@ -3164,6 +3666,7 @@ function confirmarImportacion(event) {
           precioVenta: entrante.precioVenta,
           precioMayor: entrante.precioMayor !== null ? entrante.precioMayor : previo.precioMayor,
           stock: stockFinal,
+          fechaVencimiento: entrante.fechaVencimiento || previo.fechaVencimiento,
           proveedor: entrante.proveedor || previo.proveedor,
           fechaPrecio: entrante.fechaPrecio || fechaHoyISO(),
           codigo: entrante.codigo || previo.codigo,
@@ -3178,7 +3681,10 @@ function confirmarImportacion(event) {
 
     mensaje = `Importado: ${nuevos} nuevo(s), ${actualizados} actualizado(s)`;
     if (stockSumados > 0) {
-      mensaje += ` (${stockSumados} con stock sumado)`;
+      mensaje += ` · ${stockSumados} restock`;
+    }
+    if (subidasCosto > 0) {
+      mensaje += ` · ${subidasCosto} subió costo`;
     }
   } else {
     productos = [...productos, ...productosPendientesImportar];
@@ -3229,7 +3735,8 @@ function exportarCSV() {
     "Costo Unitario",
     "Precio Venta",
     "Precio Mayor",
-    "Stock"
+    "Stock",
+    "Vencimiento"
   ];
   const filas = productos.map((p) =>
     [
@@ -3242,7 +3749,8 @@ function exportarCSV() {
       Number(p.precioCosto).toFixed(2),
       Number(p.precioVenta).toFixed(2),
       p.precioMayor !== null ? Number(p.precioMayor).toFixed(2) : "",
-      p.stock !== null ? p.stock : ""
+      p.stock !== null ? p.stock : "",
+      escaparCSV(p.fechaVencimiento || "")
     ].join(",")
   );
 
@@ -3493,6 +4001,12 @@ elCuentaPagoCon.addEventListener("input", () => {
 elFormItemManual.addEventListener("submit", agregarItemManualACuenta);
 
 // Resumen
+elResumenPeriodoBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    periodoResumen = btn.dataset.period || "hoy";
+    renderizarResumen();
+  });
+});
 document.getElementById("btn-limpiar-ventas-hoy").addEventListener("click", limpiarVentasHoy);
 document.getElementById("btn-reponer-whatsapp").addEventListener("click", compartirPedidoReposicion);
 
@@ -3527,7 +4041,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "1.10.0";
+const APP_VERSION = "2.0.0";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");
