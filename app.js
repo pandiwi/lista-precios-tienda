@@ -57,6 +57,7 @@ let ventaDetalleActualId = null;
 let clienteDetalleActualId = null;
 let productosPendientesImportar = [];
 let ajustesStockPendientes = [];
+let mostrarFavoritosLista = false;
 let modoSeleccion = false;
 let seleccionados = new Set();
 let toastTimer = null;
@@ -106,9 +107,15 @@ const elBtnBulkEliminar = document.getElementById("btn-bulk-eliminar");
 
 // Lista / Cuentita
 const elCuentasTabs = document.getElementById("cuentas-tabs");
+const elCuentaResumenRapido = document.getElementById("cuenta-resumen-rapido");
+const elCuentaRapidoTotal = document.getElementById("cuenta-rapido-total");
+const elCuentaRapidoMeta = document.getElementById("cuenta-rapido-meta");
+const elBtnIrACobrar = document.getElementById("btn-ir-a-cobrar");
+const elCuentaResumenCard = document.getElementById("cuenta-resumen-card");
 const elCuentaCliente = document.getElementById("cuenta-cliente");
 const elCuentaBuscar = document.getElementById("cuenta-buscar");
 const elCuentaSugerencias = document.getElementById("cuenta-sugerencias");
+const elBtnToggleFavoritosLista = document.getElementById("btn-toggle-favoritos-lista");
 const elCuentaItems = document.getElementById("cuenta-items");
 const elCuentaVacia = document.getElementById("cuenta-vacia");
 const elCuentaContadorItems = document.getElementById("cuenta-contador-items");
@@ -1870,8 +1877,14 @@ function actualizarVuelto() {
   }
 }
 
-function renderizarSugerenciasClientes() {
+function renderizarSugerenciasClientes(forzarMostrar = false) {
   if (!elCuentaClientesSug) return;
+  const estaEnfocado = document.activeElement === elCuentaCliente;
+  if (!forzarMostrar && !estaEnfocado) {
+    elCuentaClientesSug.classList.add("hidden");
+    return;
+  }
+
   const q = normalizarBusqueda(elCuentaCliente.value);
   elCuentaClientesSug.innerHTML = "";
 
@@ -1930,8 +1943,29 @@ function renderizarSugerenciasClientes() {
 
 function renderizarSugerenciasCuenta() {
   const q = elCuentaBuscar.value.trim();
+
+  if (elBtnToggleFavoritosLista) {
+    elBtnToggleFavoritosLista.classList.toggle("active", mostrarFavoritosLista && !q);
+    elBtnToggleFavoritosLista.setAttribute("aria-expanded", String(mostrarFavoritosLista && !q));
+    elBtnToggleFavoritosLista.textContent =
+      mostrarFavoritosLista && !q ? "★ Ocultar favoritos" : "★ Favoritos rápidos";
+  }
+
+  // Ocultar atajos por defecto para no ocupar pantalla al despachar
+  if (!q && !mostrarFavoritosLista) {
+    elCuentaSugerencias.innerHTML = "";
+    elCuentaSugerencias.classList.add("hidden");
+    return;
+  }
+
   const limite = q ? 10 : 6;
-  const coincidencias = [...productos]
+  let listaBase = productos;
+  if (!q) {
+    const favs = productos.filter((p) => p.favorito);
+    listaBase = favs.length > 0 ? favs : productos;
+  }
+
+  const coincidencias = [...listaBase]
     .filter((p) => coincideBusquedaProducto(p, q))
     .sort((a, b) => {
       if (a.favorito !== b.favorito) return a.favorito ? -1 : 1;
@@ -1940,6 +1974,11 @@ function renderizarSugerenciasCuenta() {
     .slice(0, limite);
 
   elCuentaSugerencias.innerHTML = "";
+  if (coincidencias.length === 0) {
+    elCuentaSugerencias.classList.add("hidden");
+    return;
+  }
+
   coincidencias.forEach((prod) => {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -1955,6 +1994,7 @@ function renderizarSugerenciasCuenta() {
     });
     elCuentaSugerencias.appendChild(btn);
   });
+  elCuentaSugerencias.classList.remove("hidden");
 }
 
 function renderizarListaCuenta() {
@@ -1969,7 +2009,7 @@ function renderizarListaCuenta() {
     btn.classList.toggle("active", btn.dataset.pay === c.metodoPago);
   });
 
-  renderizarSugerenciasClientes();
+  renderizarSugerenciasClientes(false);
   renderizarSugerenciasCuenta();
   elCuentaItems.innerHTML = "";
 
@@ -2135,6 +2175,18 @@ function renderizarListaCuenta() {
   elCuentaTotalGanancia.textContent = formatearPrecio(totalGanancia);
   elCuentaTotalGanancia.className =
     totalGanancia >= 0 ? "profit-positive" : "profit-negative";
+
+  if (elCuentaResumenRapido) {
+    if (cantidadLineas > 0) {
+      elCuentaRapidoTotal.textContent = formatearPrecio(totalVenta);
+      elCuentaRapidoMeta.textContent = `${cantidadLineas} ${
+        cantidadLineas === 1 ? "item" : "items"
+      } · ${formatearCantidad(totalUnidades)} unid.`;
+      elCuentaResumenRapido.classList.remove("hidden");
+    } else {
+      elCuentaResumenRapido.classList.add("hidden");
+    }
+  }
 
   actualizarVuelto();
   actualizarBadgesCuenta();
@@ -5146,9 +5198,28 @@ elCuentaCliente.addEventListener("input", () => {
   cuentaActiva().cliente = elCuentaCliente.value;
   guardarCuentas();
   renderizarTabsCuentas();
-  renderizarSugerenciasClientes();
+  renderizarSugerenciasClientes(true);
 });
-elCuentaCliente.addEventListener("focus", renderizarSugerenciasClientes);
+elCuentaCliente.addEventListener("focus", () => renderizarSugerenciasClientes(true));
+document.addEventListener("click", (e) => {
+  if (!elCuentaClientesSug || elCuentaClientesSug.classList.contains("hidden")) return;
+  if (e.target === elCuentaCliente || elCuentaClientesSug.contains(e.target)) return;
+  elCuentaClientesSug.classList.add("hidden");
+});
+if (elBtnToggleFavoritosLista) {
+  elBtnToggleFavoritosLista.addEventListener("click", () => {
+    mostrarFavoritosLista = !mostrarFavoritosLista;
+    if (mostrarFavoritosLista) elCuentaBuscar.value = "";
+    renderizarSugerenciasCuenta();
+  });
+}
+if (elBtnIrACobrar) {
+  elBtnIrACobrar.addEventListener("click", () => {
+    if (elCuentaResumenCard) {
+      elCuentaResumenCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
+}
 if (elBtnAbrirClientes) {
   elBtnAbrirClientes.addEventListener("click", abrirModalClientes);
 }
@@ -5291,7 +5362,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "2.3.0";
+const APP_VERSION = "2.4.0";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");

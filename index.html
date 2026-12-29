@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json?v=2.3.0" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.3.0" />
-    <link rel="apple-touch-icon" href="./icon.svg?v=2.3.0" />
+    <link rel="manifest" href="./manifest.json?v=2.4.0" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.4.0" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=2.4.0" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=2.3.0" />
+    <link rel="stylesheet" href="./styles.css?v=2.4.0" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg?v=2.3.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=2.4.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -256,11 +256,25 @@
           </button>
         </div>
 
+        <!-- Barra rápida de total (visible cuando hay productos en la cuenta) -->
+        <div id="cuenta-resumen-rapido" class="quick-total-bar hidden">
+          <div class="quick-total-info">
+            <span class="quick-total-label">Total a cobrar</span>
+            <div class="quick-total-values">
+              <strong id="cuenta-rapido-total">S/ 0.00</strong>
+              <span id="cuenta-rapido-meta" class="help-text">0 items</span>
+            </div>
+          </div>
+          <button id="btn-ir-a-cobrar" type="button" class="btn btn-primary btn-sm">
+            Cobrar ↓
+          </button>
+        </div>
+
         <div class="cuenta-grid">
           <div class="cuenta-main">
-            <div class="panel-card">
+            <div class="panel-card panel-card-compact">
               <div class="form-row">
-                <div class="form-group">
+                <div class="form-group" style="margin-bottom: 0;">
                   <label for="cuenta-cliente">Cliente (opcional)</label>
                   <div class="search-row">
                     <input
@@ -281,8 +295,8 @@
                   </div>
                   <div id="cuenta-clientes-sugerencias" class="client-chips hidden"></div>
                 </div>
-                <div class="form-group">
-                  <label for="cuenta-buscar">Agregar por nombre o código</label>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="cuenta-buscar">Agregar producto</label>
                   <div class="search-row">
                     <input
                       type="search"
@@ -303,37 +317,47 @@
                 </div>
               </div>
 
-              <div id="cuenta-sugerencias" class="quick-pick-grid"></div>
+              <div id="cuenta-sugerencias" class="quick-pick-grid hidden"></div>
 
-              <details class="manual-item-box">
-                <summary>+ Producto rápido fuera del catálogo</summary>
-                <form id="form-item-manual" class="manual-item-form">
-                  <input
-                    type="text"
-                    id="manual-nombre"
-                    placeholder="Producto (ej. Pan francés)"
-                    required
-                  />
-                  <input
-                    type="number"
-                    id="manual-cantidad"
-                    min="0.01"
-                    step="0.01"
-                    value="1"
-                    placeholder="Cant."
-                    required
-                  />
-                  <input
-                    type="number"
-                    id="manual-precio"
-                    min="0"
-                    step="0.01"
-                    placeholder="Precio"
-                    required
-                  />
-                  <button type="submit" class="btn btn-primary">Agregar</button>
-                </form>
-              </details>
+              <div class="lista-quick-tools">
+                <button
+                  id="btn-toggle-favoritos-lista"
+                  type="button"
+                  class="btn-link-pill"
+                  aria-expanded="false"
+                >
+                  ★ Favoritos rápidos
+                </button>
+                <details class="manual-item-box manual-item-inline">
+                  <summary>+ Fuera del catálogo</summary>
+                  <form id="form-item-manual" class="manual-item-form">
+                    <input
+                      type="text"
+                      id="manual-nombre"
+                      placeholder="Producto (ej. Pan francés)"
+                      required
+                    />
+                    <input
+                      type="number"
+                      id="manual-cantidad"
+                      min="0.01"
+                      step="0.01"
+                      value="1"
+                      placeholder="Cant."
+                      required
+                    />
+                    <input
+                      type="number"
+                      id="manual-precio"
+                      min="0"
+                      step="0.01"
+                      placeholder="Precio"
+                      required
+                    />
+                    <button type="submit" class="btn btn-primary">Agregar</button>
+                  </form>
+                </details>
+              </div>
             </div>
 
             <div class="panel-card">
@@ -347,14 +371,14 @@
               <div id="cuenta-vacia" class="empty-inline">
                 <p>Todavía no agregas productos a esta cuenta.</p>
                 <p class="help-text">
-                  Toca un producto arriba, escanea su código o pulsa <strong>+ Lista</strong> desde el catálogo.
+                  Busca arriba, toca <strong>★ Favoritos rápidos</strong>, escanea un código o pulsa <strong>+ Lista</strong> desde el catálogo.
                 </p>
               </div>
             </div>
           </div>
 
           <aside class="cuenta-sidebar">
-            <div class="panel-card receipt-card">
+            <div id="cuenta-resumen-card" class="panel-card receipt-card">
               <h3>Resumen de cuenta</h3>
 
               <div class="receipt-meta-row">
@@ -712,7 +736,7 @@
             <div>
               <div class="update-section-head">
                 <h3>Actualizaciones</h3>
-                <span id="ajuste-version-pill" class="badge">v2.3.0</span>
+                <span id="ajuste-version-pill" class="badge">v2.4.0</span>
               </div>
               <p class="help-text">
                 Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
@@ -835,7 +859,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v2.3.0 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v2.4.0 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -1383,6 +1407,6 @@
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script src="./app.js?v=2.3.0" defer></script>
+    <script src="./app.js?v=2.4.0" defer></script>
   </body>
 </html>
