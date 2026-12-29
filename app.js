@@ -44,6 +44,8 @@ let ventas = cargarVentas();
 let filtroActual = "todas"; // "todas" | "__favoritos__" | "__stock_bajo__" | nombre categoria
 let vistaActual = "catalogo";
 let productosPendientesImportar = [];
+let modoSeleccion = false;
+let seleccionados = new Set();
 let toastTimer = null;
 
 // Escáner estado
@@ -81,6 +83,13 @@ const elSinResultados = document.getElementById("sin-resultados");
 const elStatTotal = document.getElementById("stat-total");
 const elStatStockBajo = document.getElementById("stat-stock-bajo");
 const elStatCuentaTotal = document.getElementById("stat-cuenta-total");
+
+// Selección múltiple
+const elBtnModoSeleccion = document.getElementById("btn-modo-seleccion");
+const elBulkBar = document.getElementById("bulk-bar");
+const elBulkCount = document.getElementById("bulk-count");
+const elBulkDelLabel = document.getElementById("bulk-del-label");
+const elBtnBulkEliminar = document.getElementById("btn-bulk-eliminar");
 
 // Lista / Cuentita
 const elCuentasTabs = document.getElementById("cuentas-tabs");
@@ -733,8 +742,70 @@ function toggleFavorito(productoId) {
   renderizarTodo();
 }
 
+function actualizarBarraSeleccion() {
+  // Limpiar IDs que ya no existan
+  const idsExistentes = new Set(productos.map((p) => p.id));
+  for (const id of [...seleccionados]) {
+    if (!idsExistentes.has(id)) seleccionados.delete(id);
+  }
+
+  elBulkBar.classList.toggle("hidden", !modoSeleccion);
+  if (elBtnModoSeleccion) {
+    elBtnModoSeleccion.classList.toggle("btn-primary", modoSeleccion);
+    elBtnModoSeleccion.classList.toggle("btn-secondary", !modoSeleccion);
+  }
+
+  const n = seleccionados.size;
+  elBulkCount.textContent = `${n} ${n === 1 ? "seleccionado" : "seleccionados"}`;
+  elBulkDelLabel.textContent = `Eliminar (${n})`;
+  elBtnBulkEliminar.disabled = n === 0;
+}
+
+function alternarModoSeleccion(forzarEstado) {
+  modoSeleccion = typeof forzarEstado === "boolean" ? forzarEstado : !modoSeleccion;
+  if (!modoSeleccion) {
+    seleccionados.clear();
+  }
+  renderizarCatalogo();
+}
+
+function toggleSeleccionProducto(id) {
+  if (seleccionados.has(id)) {
+    seleccionados.delete(id);
+  } else {
+    seleccionados.add(id);
+  }
+  renderizarCatalogo();
+}
+
+function seleccionarTodosVisibles() {
+  const filtrados = obtenerProductosFiltrados();
+  filtrados.forEach((p) => seleccionados.add(p.id));
+  renderizarCatalogo();
+}
+
+function limpiarSeleccion() {
+  seleccionados.clear();
+  renderizarCatalogo();
+}
+
+function eliminarSeleccionados() {
+  const cantidad = seleccionados.size;
+  if (cantidad === 0) return;
+  if (!confirm(`¿Eliminar los ${cantidad} producto(s) seleccionados? Esta acción no se puede deshacer.`)) {
+    return;
+  }
+  productos = productos.filter((p) => !seleccionados.has(p.id));
+  seleccionados.clear();
+  modoSeleccion = false;
+  guardarProductos();
+  renderizarTodo();
+  mostrarToast(`Se eliminaron ${cantidad} producto(s)`);
+}
+
 function renderizarCatalogo() {
   renderizarChipsCategorias();
+  actualizarBarraSeleccion();
   const filtrados = obtenerProductosFiltrados();
 
   elListaTabla.innerHTML = "";
@@ -747,6 +818,7 @@ function renderizarCatalogo() {
 
     filtrados.forEach((producto) => {
       const infoGanancia = formatearGanancia(producto);
+      const estaSeleccionado = modoSeleccion && seleccionados.has(producto.id);
       const cantEnCuenta = cantidadEnCuentaActiva(producto.id);
       const etiquetaLista =
         cantEnCuenta > 0 ? `Lista (${formatearCantidad(cantEnCuenta)})` : "Lista";
@@ -757,17 +829,36 @@ function renderizarCatalogo() {
 
       // Fila escritorio
       const tr = document.createElement("tr");
+      if (modoSeleccion) {
+        tr.classList.add("selectable-row");
+        if (estaSeleccionado) tr.classList.add("is-selected");
+        tr.addEventListener("click", (e) => {
+          if (e.target.closest("button, input")) return;
+          toggleSeleccionProducto(producto.id);
+        });
+      }
 
       const tdNombre = document.createElement("td");
       const prodCell = document.createElement("div");
       prodCell.className = "prod-cell";
 
-      const btnStar = document.createElement("button");
-      btnStar.type = "button";
-      btnStar.className = `btn-star ${producto.favorito ? "active" : ""}`;
-      btnStar.innerHTML = SVG_STAR;
-      btnStar.title = producto.favorito ? "Quitar de favoritos" : "Marcar favorito";
-      btnStar.addEventListener("click", () => toggleFavorito(producto.id));
+      if (modoSeleccion) {
+        const chk = document.createElement("input");
+        chk.type = "checkbox";
+        chk.className = "select-checkbox";
+        chk.checked = estaSeleccionado;
+        chk.setAttribute("aria-label", `Seleccionar ${producto.nombre}`);
+        chk.addEventListener("change", () => toggleSeleccionProducto(producto.id));
+        prodCell.appendChild(chk);
+      } else {
+        const btnStar = document.createElement("button");
+        btnStar.type = "button";
+        btnStar.className = `btn-star ${producto.favorito ? "active" : ""}`;
+        btnStar.innerHTML = SVG_STAR;
+        btnStar.title = producto.favorito ? "Quitar de favoritos" : "Marcar favorito";
+        btnStar.addEventListener("click", () => toggleFavorito(producto.id));
+        prodCell.appendChild(btnStar);
+      }
 
       const prodInfo = document.createElement("div");
       const prodName = document.createElement("div");
@@ -779,7 +870,7 @@ function renderizarCatalogo() {
         producto.proveedor ? `<span>· ${producto.proveedor}</span>` : ""
       }${producto.codigo ? `<span>· ${producto.codigo}</span>` : ""}`;
       prodInfo.append(prodName, prodSub);
-      prodCell.append(btnStar, prodInfo);
+      prodCell.appendChild(prodInfo);
       tdNombre.appendChild(prodCell);
 
       const tdCategoria = document.createElement("td");
@@ -844,6 +935,14 @@ function renderizarCatalogo() {
       // Tarjeta móvil
       const card = document.createElement("article");
       card.className = "product-card";
+      if (modoSeleccion) {
+        card.classList.add("selectable-row");
+        if (estaSeleccionado) card.classList.add("is-selected");
+        card.addEventListener("click", (e) => {
+          if (e.target.closest("button, input")) return;
+          toggleSeleccionProducto(producto.id);
+        });
+      }
 
       const top = document.createElement("div");
       top.className = "product-card-top";
@@ -851,11 +950,22 @@ function renderizarCatalogo() {
       const titleWrap = document.createElement("div");
       titleWrap.className = "product-card-title-wrap";
 
-      const btnStarMob = document.createElement("button");
-      btnStarMob.type = "button";
-      btnStarMob.className = `btn-star ${producto.favorito ? "active" : ""}`;
-      btnStarMob.innerHTML = SVG_STAR;
-      btnStarMob.addEventListener("click", () => toggleFavorito(producto.id));
+      if (modoSeleccion) {
+        const chkMob = document.createElement("input");
+        chkMob.type = "checkbox";
+        chkMob.className = "select-checkbox";
+        chkMob.checked = estaSeleccionado;
+        chkMob.setAttribute("aria-label", `Seleccionar ${producto.nombre}`);
+        chkMob.addEventListener("change", () => toggleSeleccionProducto(producto.id));
+        titleWrap.appendChild(chkMob);
+      } else {
+        const btnStarMob = document.createElement("button");
+        btnStarMob.type = "button";
+        btnStarMob.className = `btn-star ${producto.favorito ? "active" : ""}`;
+        btnStarMob.innerHTML = SVG_STAR;
+        btnStarMob.addEventListener("click", () => toggleFavorito(producto.id));
+        titleWrap.appendChild(btnStarMob);
+      }
 
       const info = document.createElement("div");
       const title = document.createElement("div");
@@ -866,7 +976,7 @@ function renderizarCatalogo() {
       meta.className = "product-card-meta";
       meta.innerHTML = `<span class="badge">${producto.categoria}</span><span>· ${producto.unidad}</span>${mayorHtml}`;
       info.append(title, meta);
-      titleWrap.append(btnStarMob, info);
+      titleWrap.appendChild(info);
 
       const stockWrap = document.createElement("div");
       if (producto.stock !== null) {
@@ -934,7 +1044,10 @@ function renderizarCatalogo() {
 
       rightMob.append(btnWaMob, btnEditMob, btnDelMob);
       actions.append(btnAddMob, rightMob);
-      card.append(top, prices, actions);
+      card.append(top, prices);
+      if (!modoSeleccion) {
+        card.appendChild(actions);
+      }
       elListaCards.appendChild(card);
     });
   }
@@ -2630,7 +2743,7 @@ elScannerManualInput.addEventListener("keydown", (e) => {
   }
 });
 
-// Catálogo filtros
+// Catálogo filtros y selección múltiple
 elBusqueda.addEventListener("input", renderizarCatalogo);
 elOrdenar.addEventListener("change", renderizarCatalogo);
 document.getElementById("btn-limpiar-filtros").addEventListener("click", () => {
@@ -2638,6 +2751,11 @@ document.getElementById("btn-limpiar-filtros").addEventListener("click", () => {
   filtroActual = "todas";
   renderizarCatalogo();
 });
+elBtnModoSeleccion.addEventListener("click", () => alternarModoSeleccion());
+document.getElementById("btn-bulk-todos").addEventListener("click", seleccionarTodosVisibles);
+document.getElementById("btn-bulk-ninguno").addEventListener("click", limpiarSeleccion);
+elBtnBulkEliminar.addEventListener("click", eliminarSeleccionados);
+document.getElementById("btn-bulk-cancelar").addEventListener("click", () => alternarModoSeleccion(false));
 
 // Lista / Cuentita
 document.getElementById("btn-nueva-cuenta-tab").addEventListener("click", agregarNuevaCuentaTab);
@@ -2698,7 +2816,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "1.6.2";
+const APP_VERSION = "1.7.0";
 const elUpdateBanner = document.getElementById("update-banner");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");
 const elBtnBuscarActualizacion = document.getElementById("btn-buscar-actualizacion");
