@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json?v=1.9.0" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=1.9.0" />
-    <link rel="apple-touch-icon" href="./icon.svg?v=1.9.0" />
+    <link rel="manifest" href="./manifest.json?v=1.10.0" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=1.10.0" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=1.10.0" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=1.9.0" />
+    <link rel="stylesheet" href="./styles.css?v=1.10.0" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg?v=1.9.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=1.10.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -630,7 +630,7 @@
             <div>
               <div class="update-section-head">
                 <h3>Actualizaciones</h3>
-                <span id="ajuste-version-pill" class="badge">v1.9.0</span>
+                <span id="ajuste-version-pill" class="badge">v1.10.0</span>
               </div>
               <p class="help-text">
                 Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
@@ -702,6 +702,21 @@
                 </div>
               </div>
 
+              <div class="form-group">
+                <label for="ajuste-recargo-helada">Recargo bebida helada por defecto (<span class="currency-symbol">S/</span>)</label>
+                <input
+                  type="number"
+                  id="ajuste-recargo-helada"
+                  min="0"
+                  max="10"
+                  step="0.05"
+                  value="0.20"
+                />
+                <small class="help-text">
+                  Se aplica a tus bebidas al marcar <strong>Helada</strong> en la Lista (ej. 0.20 alta rotación, 0.30–0.40 baja rotación). También puedes personalizarlo en cada bebida.
+                </small>
+              </div>
+
               <button type="submit" class="btn btn-primary btn-block">Guardar ajustes</button>
             </form>
           </div>
@@ -738,7 +753,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v1.9.0 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v1.10.0 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -890,6 +905,34 @@
               step="1"
               value="5"
             />
+          </div>
+        </div>
+
+        <!-- Versión helada (visible automáticamente en Bebidas o si tiene recargo) -->
+        <div id="grupo-helada" class="cold-box hidden">
+          <div class="cold-box-head">
+            <span class="cold-box-title">
+              <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>
+              Recargo versión helada (<span class="currency-symbol">S/</span>)
+            </span>
+            <div class="restock-chips">
+              <button type="button" class="margin-chip" data-helada="0.20">+0.20</button>
+              <button type="button" class="margin-chip" data-helada="0.30">+0.30</button>
+              <button type="button" class="margin-chip" data-helada="0.40">+0.40</button>
+              <button type="button" class="margin-chip" data-helada="0.50">+0.50</button>
+              <button type="button" class="margin-chip" data-helada="0">Sin</button>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <input
+              type="number"
+              id="producto-recargo-helada"
+              min="0"
+              max="10"
+              step="0.05"
+              placeholder="Vacío = usar recargo por defecto"
+            />
+            <small id="preview-helada" class="help-text"></small>
           </div>
         </div>
 
@@ -1119,6 +1162,6 @@
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script src="./app.js?v=1.9.0" defer></script>
+    <script src="./app.js?v=1.10.0" defer></script>
   </body>
 </html>

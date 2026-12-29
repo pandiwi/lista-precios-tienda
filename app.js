@@ -8,7 +8,8 @@ const THEME_KEY = "lista_precios_tema";
 const DEFAULT_SETTINGS = {
   nombreTienda: "PrecioTienda",
   moneda: "S/",
-  margenAlerta: 15
+  margenAlerta: 15,
+  recargoHelada: 0.2
 };
 
 const SVG_PLUS =
@@ -23,6 +24,8 @@ const SVG_STAR =
   '<svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
 const SVG_COPY =
   '<svg class="ico ico-sm" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+const SVG_SNOWFLAKE =
+  '<svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>';
 
 const PRODUCTOS_EJEMPLO = [
   { id: "1", nombre: "Arroz extra Costeño", categoria: "Abarrotes", unidad: "Kg", precioCosto: 3.80, precioVenta: 4.80, precioMayor: 4.40, cantidadMayor: 5, stock: 18, stockMinimo: 5, codigo: "7750243001012", favorito: true },
@@ -130,6 +133,7 @@ const elFormAjustes = document.getElementById("form-ajustes");
 const elAjusteNombre = document.getElementById("ajuste-nombre-tienda");
 const elAjusteMoneda = document.getElementById("ajuste-moneda");
 const elAjusteMargen = document.getElementById("ajuste-margen-alerta");
+const elAjusteRecargoHelada = document.getElementById("ajuste-recargo-helada");
 const elAjusteConteoInfo = document.getElementById("ajuste-conteo-info");
 
 // Modal producto
@@ -152,6 +156,10 @@ const elInputMayor = document.getElementById("producto-mayor");
 const elInputCantMayor = document.getElementById("producto-cant-mayor");
 const elInputStock = document.getElementById("producto-stock");
 const elInputStockMin = document.getElementById("producto-stock-min");
+const elGrupoHelada = document.getElementById("grupo-helada");
+const elInputRecargoHelada = document.getElementById("producto-recargo-helada");
+const elPreviewHelada = document.getElementById("preview-helada");
+const elHeladaChips = document.querySelectorAll("[data-helada]");
 const elInputProveedor = document.getElementById("producto-proveedor");
 const elInputCodigo = document.getElementById("producto-codigo");
 const elInputFavorito = document.getElementById("producto-favorito");
@@ -249,7 +257,13 @@ function cargarAjustes() {
         margenAlerta:
           Number.isFinite(Number(parsed.margenAlerta)) && Number(parsed.margenAlerta) >= 0
             ? Number(parsed.margenAlerta)
-            : DEFAULT_SETTINGS.margenAlerta
+            : DEFAULT_SETTINGS.margenAlerta,
+        recargoHelada:
+          parsed.recargoHelada !== undefined &&
+          Number.isFinite(Number(parsed.recargoHelada)) &&
+          Number(parsed.recargoHelada) >= 0
+            ? Number(parsed.recargoHelada)
+            : DEFAULT_SETTINGS.recargoHelada
       };
     }
   } catch (err) {}
@@ -275,6 +289,9 @@ function aplicarAjustesUI() {
   elAjusteNombre.value = ajustes.nombreTienda;
   elAjusteMoneda.value = ajustes.moneda;
   elAjusteMargen.value = String(ajustes.margenAlerta);
+  if (elAjusteRecargoHelada) {
+    elAjusteRecargoHelada.value = Number(ajustes.recargoHelada ?? DEFAULT_SETTINGS.recargoHelada).toFixed(2);
+  }
   elAjusteConteoInfo.textContent = `${productos.length} ${productos.length === 1 ? "producto" : "productos"}`;
 }
 
@@ -283,11 +300,16 @@ function guardarAjustesFormulario(event) {
   const nombre = elAjusteNombre.value.trim() || DEFAULT_SETTINGS.nombreTienda;
   const moneda = elAjusteMoneda.value || DEFAULT_SETTINGS.moneda;
   const margen = parseFloat(elAjusteMargen.value);
+  const recargoHelada = elAjusteRecargoHelada ? parseFloat(elAjusteRecargoHelada.value) : DEFAULT_SETTINGS.recargoHelada;
 
   ajustes = {
     nombreTienda: nombre,
     moneda,
-    margenAlerta: Number.isFinite(margen) && margen >= 0 ? margen : DEFAULT_SETTINGS.margenAlerta
+    margenAlerta: Number.isFinite(margen) && margen >= 0 ? margen : DEFAULT_SETTINGS.margenAlerta,
+    recargoHelada:
+      Number.isFinite(recargoHelada) && recargoHelada >= 0
+        ? Number(recargoHelada.toFixed(2))
+        : DEFAULT_SETTINGS.recargoHelada
   };
 
   guardarAjustesStorage();
@@ -319,6 +341,10 @@ function normalizarProducto(item) {
       ? Number(item.stock)
       : null;
   const stockMinRaw = Number(item.stockMinimo);
+  const recargoHeladaRaw =
+    item.recargoHelada !== undefined && item.recargoHelada !== null && item.recargoHelada !== ""
+      ? Number(item.recargoHelada)
+      : null;
 
   return {
     id: item.id ? String(item.id) : generarId(),
@@ -337,6 +363,10 @@ function normalizarProducto(item) {
       stockRaw !== null && Number.isFinite(stockRaw) && stockRaw >= 0 ? stockRaw : null,
     stockMinimo:
       Number.isFinite(stockMinRaw) && stockMinRaw >= 0 ? stockMinRaw : 5,
+    recargoHelada:
+      recargoHeladaRaw !== null && Number.isFinite(recargoHeladaRaw) && recargoHeladaRaw >= 0
+        ? Number(recargoHeladaRaw.toFixed(2))
+        : null,
     proveedor: String(item.proveedor || "").trim(),
     fechaPrecio: String(item.fechaPrecio || "").trim(),
     codigo: limpiarCodigo(item.codigo),
@@ -396,7 +426,13 @@ function normalizarCuenta(c, idx = 0) {
                 ? Number(it.precioMayor)
                 : null,
             cantidadMayor: Number(it.cantidadMayor) >= 2 ? Number(it.cantidadMayor) : 6,
-            cantidad: Number(it.cantidad) > 0 ? Number(it.cantidad) : 1
+            cantidad: Number(it.cantidad) > 0 ? Number(it.cantidad) : 1,
+            esBebida: Boolean(it.esBebida),
+            esHelada: Boolean(it.esHelada),
+            recargoHelada:
+              it.recargoHelada !== undefined && it.recargoHelada !== null && Number(it.recargoHelada) >= 0
+                ? Number(it.recargoHelada)
+                : 0
           }))
           .filter((it) => it.nombre)
       : [],
@@ -577,14 +613,34 @@ function obtenerBadgeStockHTML(producto) {
   return `<span class="stock-pill stock-ok">${formatearCantidad(producto.stock)}</span>`;
 }
 
+function esCategoriaBebida(categoria) {
+  const cat = normalizarBusqueda(categoria);
+  return /(bebida|gaseosa|cerveza|agua|jugo|refresco|licor|energizante)/.test(cat);
+}
+
+function obtenerRecargoHelada(producto) {
+  if (!producto) return 0;
+  if (producto.recargoHelada !== null && producto.recargoHelada !== undefined) {
+    const val = Number(producto.recargoHelada);
+    return Number.isFinite(val) && val >= 0 ? Number(val.toFixed(2)) : 0;
+  }
+  return esCategoriaBebida(producto.categoria)
+    ? Number(ajustes.recargoHelada ?? DEFAULT_SETTINGS.recargoHelada)
+    : 0;
+}
+
 function precioEfectivoItem(item) {
   const aplicaMayor =
     item.precioMayor !== null &&
     item.precioMayor >= 0 &&
     item.cantidad >= (item.cantidadMayor || 6);
+  const base = aplicaMayor ? item.precioMayor : item.precioVenta;
+  const recargoHelada = item.esHelada ? Math.max(0, Number(item.recargoHelada || 0)) : 0;
   return {
-    precio: aplicaMayor ? item.precioMayor : item.precioVenta,
-    aplicaMayor
+    precio: Number((base + recargoHelada).toFixed(2)),
+    aplicaMayor,
+    esHelada: Boolean(item.esHelada && recargoHelada > 0),
+    recargoHelada
   };
 }
 
@@ -1092,6 +1148,7 @@ function renderizarCatalogo() {
 
       const tdVenta = document.createElement("td");
       tdVenta.className = "text-right price-cell";
+      const recargoHelada = obtenerRecargoHelada(producto);
       const btnPrecioRapido = document.createElement("button");
       btnPrecioRapido.type = "button";
       btnPrecioRapido.className = "price-quick-btn";
@@ -1099,6 +1156,15 @@ function renderizarCatalogo() {
       btnPrecioRapido.title = "Toca para editar precio o stock rápido";
       btnPrecioRapido.addEventListener("click", () => abrirModalRapido(producto));
       tdVenta.appendChild(btnPrecioRapido);
+      if (recargoHelada > 0) {
+        const coldDesk = document.createElement("div");
+        coldDesk.className = "cold-price-hint";
+        coldDesk.style.justifyContent = "flex-end";
+        coldDesk.innerHTML = `${SVG_SNOWFLAKE}<span>Helada ${formatearPrecio(
+          producto.precioVenta + recargoHelada
+        )}</span>`;
+        tdVenta.appendChild(coldDesk);
+      }
 
       const tdGanancia = document.createElement("td");
       tdGanancia.className = `text-right profit-cell ${infoGanancia.clase}`;
@@ -1208,6 +1274,14 @@ function renderizarCatalogo() {
       btnPrecioMob.textContent = formatearPrecio(producto.precioVenta);
       btnPrecioMob.addEventListener("click", () => abrirModalRapido(producto));
       colVenta.appendChild(btnPrecioMob);
+      if (recargoHelada > 0) {
+        const coldMob = document.createElement("div");
+        coldMob.className = "cold-price-hint";
+        coldMob.innerHTML = `${SVG_SNOWFLAKE}<span>Helada ${formatearPrecio(
+          producto.precioVenta + recargoHelada
+        )}</span>`;
+        colVenta.appendChild(coldMob);
+      }
 
       const colGan = document.createElement("div");
       colGan.className = "price-col";
@@ -1335,6 +1409,8 @@ function cerrarCuentaTab(cuentaId) {
 
 function agregarProductoACuenta(producto) {
   const c = cuentaActiva();
+  const recargo = obtenerRecargoHelada(producto);
+  const esBebida = esCategoriaBebida(producto.categoria) || recargo > 0;
   const existente = c.items.find((it) => it.productoId === producto.id);
   if (existente) {
     existente.cantidad = Number((existente.cantidad + 1).toFixed(3));
@@ -1342,6 +1418,10 @@ function agregarProductoACuenta(producto) {
     existente.precioCosto = producto.precioCosto;
     existente.precioMayor = producto.precioMayor;
     existente.cantidadMayor = producto.cantidadMayor;
+    existente.esBebida = esBebida;
+    if (!existente.esHelada || existente.recargoHelada === 0) {
+      existente.recargoHelada = recargo;
+    }
   } else {
     c.items.push({
       id: generarId(),
@@ -1352,7 +1432,10 @@ function agregarProductoACuenta(producto) {
       precioVenta: producto.precioVenta,
       precioMayor: producto.precioMayor,
       cantidadMayor: producto.cantidadMayor,
-      cantidad: 1
+      cantidad: 1,
+      esBebida,
+      esHelada: false,
+      recargoHelada: recargo
     });
   }
 
@@ -1362,6 +1445,44 @@ function agregarProductoACuenta(producto) {
     renderizarListaCuenta();
   }
   mostrarToast(`+1 ${producto.nombre} en ${c.cliente.trim() || c.etiqueta}`);
+}
+
+function toggleHeladaItem(itemId) {
+  const c = cuentaActiva();
+  c.items = c.items.map((it) => {
+    if (it.id !== itemId) return it;
+    const prodRef = it.productoId ? productos.find((p) => p.id === it.productoId) : null;
+    const recargoBase =
+      it.recargoHelada > 0
+        ? it.recargoHelada
+        : obtenerRecargoHelada(prodRef) || Number(ajustes.recargoHelada ?? DEFAULT_SETTINGS.recargoHelada) || 0.2;
+    return {
+      ...it,
+      esHelada: !it.esHelada,
+      recargoHelada: recargoBase
+    };
+  });
+  guardarCuentas();
+  renderizarListaCuenta();
+  renderizarCatalogo();
+}
+
+function cambiarRecargoHeladaItem(itemId, nuevoRecargo) {
+  const valor = Number(nuevoRecargo);
+  if (!Number.isFinite(valor) || valor < 0) return;
+  const c = cuentaActiva();
+  c.items = c.items.map((it) =>
+    it.id === itemId
+      ? {
+          ...it,
+          esHelada: valor > 0,
+          recargoHelada: Number(valor.toFixed(2))
+        }
+      : it
+  );
+  guardarCuentas();
+  renderizarListaCuenta();
+  renderizarCatalogo();
 }
 
 function agregarItemManualACuenta(event) {
@@ -1384,7 +1505,10 @@ function agregarItemManualACuenta(event) {
     precioVenta,
     precioMayor: null,
     cantidadMayor: 6,
-    cantidad
+    cantidad,
+    esBebida: false,
+    esHelada: false,
+    recargoHelada: 0
   });
 
   guardarCuentas();
@@ -1454,12 +1578,13 @@ function cobrarYGuardarVenta() {
     total: totales.totalVenta,
     ganancia: totales.totalGanancia,
     items: c.items.map((it) => {
-      const { precio } = precioEfectivoItem(it);
+      const { precio, esHelada } = precioEfectivoItem(it);
       return {
-        nombre: it.nombre,
+        nombre: esHelada ? `${it.nombre} (Helada)` : it.nombre,
         cantidad: it.cantidad,
         precio,
-        subtotal: precio * it.cantidad
+        subtotal: precio * it.cantidad,
+        esHelada
       };
     })
   };
@@ -1565,7 +1690,7 @@ function renderizarListaCuenta() {
     elCuentaVacia.classList.add("hidden");
 
     c.items.forEach((item) => {
-      const { precio, aplicaMayor } = precioEfectivoItem(item);
+      const { precio, aplicaMayor, esHelada, recargoHelada } = precioEfectivoItem(item);
       const subtotal = precio * item.cantidad;
       const row = document.createElement("div");
       row.className = "cuenta-item";
@@ -1574,9 +1699,22 @@ function renderizarListaCuenta() {
       info.className = "cuenta-item-info";
       const name = document.createElement("div");
       name.className = "cuenta-item-name";
-      name.innerHTML = `<span>${item.nombre}</span>${
-        aplicaMayor ? '<span class="wholesale-pill">Por mayor</span>' : ""
-      }`;
+      const nameSpan = document.createElement("span");
+      nameSpan.textContent = item.nombre;
+      name.appendChild(nameSpan);
+      if (aplicaMayor) {
+        const mayorPill = document.createElement("span");
+        mayorPill.className = "wholesale-pill";
+        mayorPill.textContent = "Por mayor";
+        name.appendChild(mayorPill);
+      }
+      if (esHelada) {
+        const coldPill = document.createElement("span");
+        coldPill.className = "cold-pill";
+        coldPill.textContent = `Helada +${formatearPrecio(recargoHelada)}`;
+        name.appendChild(coldPill);
+      }
+
       const unit = document.createElement("div");
       unit.className = "cuenta-item-unit";
       const prodRef = item.productoId ? productos.find((p) => p.id === item.productoId) : null;
@@ -1594,6 +1732,51 @@ function renderizarListaCuenta() {
         unit.append(stockSpan);
       }
       info.append(name, unit);
+
+      const recargoProd = prodRef ? obtenerRecargoHelada(prodRef) : 0;
+      const admiteHelada =
+        item.esBebida ||
+        item.esHelada ||
+        item.recargoHelada > 0 ||
+        (prodRef && (esCategoriaBebida(prodRef.categoria) || recargoProd > 0));
+      if (admiteHelada) {
+        const recargoMostrar =
+          item.recargoHelada > 0
+            ? item.recargoHelada
+            : recargoProd > 0
+            ? recargoProd
+            : Number(ajustes.recargoHelada ?? DEFAULT_SETTINGS.recargoHelada) || 0.2;
+
+        const coldRow = document.createElement("div");
+        coldRow.className = "cold-toggle-row";
+
+        const btnCold = document.createElement("button");
+        btnCold.type = "button";
+        btnCold.className = `cold-toggle-btn ${item.esHelada ? "active" : ""}`;
+        btnCold.setAttribute("aria-pressed", String(Boolean(item.esHelada)));
+        btnCold.innerHTML = `${item.esHelada ? "✓ " : ""}${SVG_SNOWFLAKE}<span>Helada (+${formatearPrecio(recargoMostrar)})</span>`;
+        btnCold.addEventListener("click", () => toggleHeladaItem(item.id));
+        coldRow.appendChild(btnCold);
+
+        if (item.esHelada) {
+          const ratesWrap = document.createElement("div");
+          ratesWrap.className = "cold-rate-chips";
+          [0.2, 0.3, 0.4, 0.5].forEach((monto) => {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = `cold-rate-chip ${
+              Math.abs(recargoMostrar - monto) < 0.001 ? "active" : ""
+            }`;
+            chip.textContent = `+${monto.toFixed(2)}`;
+            chip.title = `Cambiar recargo helada a +${formatearPrecio(monto)}`;
+            chip.addEventListener("click", () => cambiarRecargoHeladaItem(item.id, monto));
+            ratesWrap.appendChild(chip);
+          });
+          coldRow.appendChild(ratesWrap);
+        }
+
+        info.appendChild(coldRow);
+      }
 
       const controls = document.createElement("div");
       controls.className = "cuenta-item-controls";
@@ -1676,9 +1859,10 @@ function construirTextoCuentita(c = cuentaActiva()) {
     : `${prefijo}Cuenta de compra`;
 
   const lineas = c.items.map((it) => {
-    const { precio } = precioEfectivoItem(it);
+    const { precio, esHelada } = precioEfectivoItem(it);
     const sub = precio * it.cantidad;
-    return `• ${formatearCantidad(it.cantidad)} x ${it.nombre} (${formatearPrecio(precio)}) = *${formatearPrecio(sub)}*`;
+    const etiqueta = esHelada ? `${it.nombre} (Helada)` : it.nombre;
+    return `• ${formatearCantidad(it.cantidad)} x ${etiqueta} (${formatearPrecio(precio)}) = *${formatearPrecio(sub)}*`;
   });
 
   const extraDesc =
@@ -1942,6 +2126,40 @@ function actualizarPreviewGanancia() {
   const venta = parseFloat(elInputVenta.value) || 0;
   const info = formatearGanancia({ precioCosto: costo, precioVenta: venta });
   elPreviewGanancia.innerHTML = `Ganancia estimada: <strong class="${info.clase}">${info.texto}</strong>`;
+  sincronizarHeladaEnModal();
+}
+
+function sincronizarHeladaEnModal() {
+  if (!elGrupoHelada) return;
+  const cat =
+    elInputCategoria.value === "__nueva__"
+      ? elInputCategoriaNueva.value.trim()
+      : elInputCategoria.value.trim();
+  const rawVal = elInputRecargoHelada.value.trim();
+  const tieneCustom = rawVal !== "";
+  const esBebida = esCategoriaBebida(cat);
+
+  elGrupoHelada.classList.toggle("hidden", !esBebida && !tieneCustom);
+
+  const venta = parseFloat(elInputVenta.value) || 0;
+  const recargoDefault = Number(ajustes.recargoHelada ?? DEFAULT_SETTINGS.recargoHelada);
+  const recargo = tieneCustom ? Math.max(0, parseFloat(rawVal) || 0) : esBebida ? recargoDefault : 0;
+
+  if (!tieneCustom && esBebida) {
+    elInputRecargoHelada.placeholder = `Automático (+${formatearPrecio(recargoDefault)})`;
+  } else {
+    elInputRecargoHelada.placeholder = "Ej. 0.20 (alta rotación) o 0.30 (baja)";
+  }
+
+  if (elPreviewHelada) {
+    if (recargo > 0) {
+      elPreviewHelada.textContent = `Precio helada: ${formatearPrecio(
+        venta + recargo
+      )} (+${formatearPrecio(recargo)} sobre el precio base).`;
+    } else {
+      elPreviewHelada.textContent = "Sin recargo por helada (mismo precio base).";
+    }
+  }
 }
 
 function aplicarMargenSugerido(porcentaje) {
@@ -1994,6 +2212,7 @@ function abrirModalNuevo(codigoInicial = "") {
   elInputId.value = "";
   elInputStockMin.value = "5";
   elInputCantMayor.value = "6";
+  if (elInputRecargoHelada) elInputRecargoHelada.value = "";
   elInputCodigo.value = codigoInicial;
   elInputFavorito.checked = false;
   elInputCategoriaNueva.value = "";
@@ -2020,6 +2239,12 @@ function abrirModalEditar(producto) {
   elInputCantMayor.value = String(producto.cantidadMayor || 6);
   elInputStock.value = producto.stock !== null ? String(producto.stock) : "";
   elInputStockMin.value = String(producto.stockMinimo ?? 5);
+  if (elInputRecargoHelada) {
+    elInputRecargoHelada.value =
+      producto.recargoHelada !== null && producto.recargoHelada !== undefined
+        ? Number(producto.recargoHelada).toFixed(2)
+        : "";
+  }
   elInputProveedor.value = producto.proveedor || "";
   elInputCodigo.value = producto.codigo || "";
   elInputFavorito.checked = Boolean(producto.favorito);
@@ -2059,6 +2284,10 @@ function guardarDesdeFormulario(event) {
     elInputStock.value.trim() !== "" ? parseFloat(elInputStock.value) : null;
   const stockMinimo =
     elInputStockMin.value.trim() !== "" ? parseFloat(elInputStockMin.value) : 5;
+  const recargoHelada =
+    elInputRecargoHelada && elInputRecargoHelada.value.trim() !== ""
+      ? parseFloat(elInputRecargoHelada.value)
+      : null;
   const proveedor = elInputProveedor.value.trim();
   const codigo = limpiarCodigo(elInputCodigo.value);
   const favorito = elInputFavorito.checked;
@@ -2085,6 +2314,10 @@ function guardarDesdeFormulario(event) {
     cantidadMayor: cantidadMayor >= 2 ? cantidadMayor : 6,
     stock: stock !== null && !Number.isNaN(stock) && stock >= 0 ? stock : null,
     stockMinimo: !Number.isNaN(stockMinimo) && stockMinimo >= 0 ? stockMinimo : 5,
+    recargoHelada:
+      recargoHelada !== null && !Number.isNaN(recargoHelada) && recargoHelada >= 0
+        ? Number(recargoHelada.toFixed(2))
+        : null,
     proveedor,
     fechaPrecio: fechaHoyISO(),
     codigo,
@@ -2125,6 +2358,8 @@ function guardarDesdeFormulario(event) {
         cantidadMayor: datos.precioMayor !== null ? datos.cantidadMayor : previo.cantidadMayor,
         stock: stockSumado,
         stockMinimo: datos.stock !== null ? datos.stockMinimo : previo.stockMinimo,
+        recargoHelada:
+          datos.recargoHelada !== null ? datos.recargoHelada : previo.recargoHelada,
         proveedor: datos.proveedor || previo.proveedor,
         fechaPrecio: fechaHoyISO(),
         codigo: datos.codigo || previo.codigo,
@@ -2405,7 +2640,10 @@ function construirTextoListaPublica(lista) {
       p.precioMayor !== null
         ? ` (Mayor ≥${p.cantidadMayor}: ${formatearPrecio(p.precioMayor)})`
         : "";
-    return `• ${p.nombre} (${p.unidad}): *${formatearPrecio(p.precioVenta)}*${extraMayor}`;
+    const recargo = obtenerRecargoHelada(p);
+    const extraHelada =
+      recargo > 0 ? ` · Helada: ${formatearPrecio(p.precioVenta + recargo)}` : "";
+    return `• ${p.nombre} (${p.unidad}): *${formatearPrecio(p.precioVenta)}*${extraHelada}${extraMayor}`;
   });
   return `${titulo}\n\n${lineas.join("\n")}`;
 }
@@ -2420,7 +2658,10 @@ function compartirListaWhatsApp() {
 }
 
 function compartirProductoWhatsApp(producto) {
-  const texto = `*${producto.nombre}* (${producto.unidad})\nPrecio: *${formatearPrecio(producto.precioVenta)}*`;
+  const recargo = obtenerRecargoHelada(producto);
+  const lineaHelada =
+    recargo > 0 ? `\nHelada: *${formatearPrecio(producto.precioVenta + recargo)}*` : "";
+  const texto = `*${producto.nombre}* (${producto.unidad})\nPrecio: *${formatearPrecio(producto.precioVenta)}*${lineaHelada}`;
   window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
 }
 
@@ -3062,7 +3303,13 @@ async function restaurarRespaldoJSON(event) {
         moneda: String(data.ajustes.moneda || ajustes.moneda).trim() || DEFAULT_SETTINGS.moneda,
         margenAlerta: Number.isFinite(Number(data.ajustes.margenAlerta))
           ? Number(data.ajustes.margenAlerta)
-          : ajustes.margenAlerta
+          : ajustes.margenAlerta,
+        recargoHelada:
+          data.ajustes.recargoHelada !== undefined &&
+          Number.isFinite(Number(data.ajustes.recargoHelada)) &&
+          Number(data.ajustes.recargoHelada) >= 0
+            ? Number(data.ajustes.recargoHelada)
+            : ajustes.recargoHelada
       };
       guardarAjustesStorage();
     }
@@ -3116,7 +3363,19 @@ elInputCosto.addEventListener("input", actualizarPreviewGanancia);
 elInputVenta.addEventListener("input", actualizarPreviewGanancia);
 elInputCategoria.addEventListener("change", () => {
   sincronizarInputsPersonalizados();
+  sincronizarHeladaEnModal();
   if (elInputCategoria.value === "__nueva__") elInputCategoriaNueva.focus();
+});
+elInputCategoriaNueva.addEventListener("input", sincronizarHeladaEnModal);
+if (elInputRecargoHelada) {
+  elInputRecargoHelada.addEventListener("input", sincronizarHeladaEnModal);
+}
+elHeladaChips.forEach((chip) => {
+  chip.addEventListener("click", () => {
+    if (!elInputRecargoHelada) return;
+    elInputRecargoHelada.value = chip.dataset.helada;
+    sincronizarHeladaEnModal();
+  });
 });
 elInputUnidad.addEventListener("change", () => {
   sincronizarInputsPersonalizados();
@@ -3268,7 +3527,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "1.9.0";
+const APP_VERSION = "1.10.0";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");
