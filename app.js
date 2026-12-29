@@ -1569,7 +1569,20 @@ function renderizarListaCuenta() {
       }`;
       const unit = document.createElement("div");
       unit.className = "cuenta-item-unit";
+      const prodRef = item.productoId ? productos.find((p) => p.id === item.productoId) : null;
       unit.textContent = `${formatearPrecio(precio)} c/u · ${item.unidad}`;
+      if (prodRef && prodRef.stock !== null) {
+        const quedaran = Number((prodRef.stock - item.cantidad).toFixed(3));
+        unit.append(document.createTextNode(" · "));
+        const stockSpan = document.createElement("span");
+        if (quedaran < 0) {
+          stockSpan.className = "profit-negative";
+          stockSpan.textContent = `Stock: ${formatearCantidad(prodRef.stock)} (insuficiente)`;
+        } else {
+          stockSpan.textContent = `Stock: ${formatearCantidad(prodRef.stock)} → quedarán ${formatearCantidad(quedaran)}`;
+        }
+        unit.append(stockSpan);
+      }
       info.append(name, unit);
 
       const controls = document.createElement("div");
@@ -3074,7 +3087,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "1.8.4";
+const APP_VERSION = "1.8.5";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");

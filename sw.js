@@ -1,11 +1,11 @@
-const CACHE_NAME = "preciotienda-pwa-v14";
+const CACHE_NAME = "preciotienda-pwa-v15";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css?v=1.8.4",
-  "./app.js?v=1.8.4",
-  "./manifest.json?v=1.8.4",
-  "./icon.svg?v=1.8.4"
+  "./styles.css?v=1.8.5",
+  "./app.js?v=1.8.5",
+  "./manifest.json?v=1.8.5",
+  "./icon.svg?v=1.8.5"
 ];
 
 self.addEventListener("install", (event) => {

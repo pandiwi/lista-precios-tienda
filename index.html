@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json?v=1.8.4" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=1.8.4" />
-    <link rel="apple-touch-icon" href="./icon.svg?v=1.8.4" />
+    <link rel="manifest" href="./manifest.json?v=1.8.5" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=1.8.5" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=1.8.5" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=1.8.4" />
+    <link rel="stylesheet" href="./styles.css?v=1.8.5" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg?v=1.8.4" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=1.8.5" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -618,7 +618,7 @@
             <div>
               <div class="update-section-head">
                 <h3>Actualizaciones</h3>
-                <span id="ajuste-version-pill" class="badge">v1.8.4</span>
+                <span id="ajuste-version-pill" class="badge">v1.8.5</span>
               </div>
               <p class="help-text">
                 Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
@@ -726,7 +726,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v1.8.4 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v1.8.5 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -850,56 +850,34 @@
           Ganancia estimada: <strong>S/ 0.00 (0%)</strong>
         </div>
 
-        <!-- Opcionales: Por mayor, Stock y Código de barras -->
+        <!-- Stock visible directamente en el formulario principal -->
+        <div class="form-row" style="margin-top: 0.85rem;">
+          <div class="form-group">
+            <label for="producto-stock">Stock actual (opcional)</label>
+            <input
+              type="number"
+              id="producto-stock"
+              min="0"
+              step="0.1"
+              placeholder="Vacío = sin control"
+            />
+          </div>
+          <div class="form-group">
+            <label for="producto-stock-min">Avisar si baja de</label>
+            <input
+              type="number"
+              id="producto-stock-min"
+              min="0"
+              step="1"
+              value="5"
+            />
+          </div>
+        </div>
+
+        <!-- Opciones avanzadas: Proveedor, Código, Favorito y Oferta / Por mayor al final -->
         <details class="modal-extra-box">
-          <summary>Opciones avanzadas (por mayor, stock y código)</summary>
+          <summary>Más opciones (proveedor, código y oferta / por mayor)</summary>
           <div class="modal-extra-content">
-            <div class="form-row">
-              <div class="form-group">
-                <label for="producto-mayor">Precio por mayor (<span class="currency-symbol">S/</span>)</label>
-                <input
-                  type="number"
-                  id="producto-mayor"
-                  min="0"
-                  step="0.01"
-                  placeholder="Opcional"
-                />
-              </div>
-              <div class="form-group">
-                <label for="producto-cant-mayor">Desde cuántas unid.</label>
-                <input
-                  type="number"
-                  id="producto-cant-mayor"
-                  min="2"
-                  step="1"
-                  placeholder="Ej. 6"
-                />
-              </div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label for="producto-stock">Stock actual (opcional)</label>
-                <input
-                  type="number"
-                  id="producto-stock"
-                  min="0"
-                  step="0.1"
-                  placeholder="Vacío = sin control"
-                />
-              </div>
-              <div class="form-group">
-                <label for="producto-stock-min">Avisar si baja de</label>
-                <input
-                  type="number"
-                  id="producto-stock-min"
-                  min="0"
-                  step="1"
-                  value="5"
-                />
-              </div>
-            </div>
-
             <div class="form-group">
               <label for="producto-proveedor">Proveedor (opcional)</label>
               <input
@@ -930,10 +908,33 @@
               </div>
             </div>
 
-            <label class="checkbox-row">
+            <label class="checkbox-row" style="margin-bottom: 0.85rem;">
               <input type="checkbox" id="producto-favorito" />
               <span>Marcar como producto favorito / más vendido</span>
             </label>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="producto-mayor">Oferta / por mayor (<span class="currency-symbol">S/</span>)</label>
+                <input
+                  type="number"
+                  id="producto-mayor"
+                  min="0"
+                  step="0.01"
+                  placeholder="Opcional"
+                />
+              </div>
+              <div class="form-group">
+                <label for="producto-cant-mayor">Desde cuántas unid.</label>
+                <input
+                  type="number"
+                  id="producto-cant-mayor"
+                  min="2"
+                  step="1"
+                  placeholder="Ej. 6"
+                />
+              </div>
+            </div>
           </div>
         </details>
 
@@ -1078,6 +1079,6 @@
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script src="./app.js?v=1.8.4" defer></script>
+    <script src="./app.js?v=1.8.5" defer></script>
   </body>
 </html>
