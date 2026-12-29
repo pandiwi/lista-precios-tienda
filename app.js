@@ -720,12 +720,30 @@ function cuentaActiva() {
 }
 
 // --- Ventas ---
+function formatearHora12h(horaStr) {
+  const s = String(horaStr || "").trim();
+  const m = s.match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return s;
+  const h24 = parseInt(m[1], 10);
+  const min = m[2];
+  if (Number.isNaN(h24) || h24 < 0 || h24 > 23) return s;
+  const sufijo = h24 >= 12 ? "p. m." : "a. m.";
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${String(h12).padStart(2, "0")}:${min} ${sufijo}`;
+}
+
 function cargarVentas() {
   try {
     const guardado = localStorage.getItem(VENTAS_KEY);
     if (guardado) {
       const parsed = JSON.parse(guardado);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) {
+        return parsed.map((v) =>
+          v && v.hora && /^\d{1,2}:\d{2}$/.test(String(v.hora).trim())
+            ? { ...v, hora: formatearHora12h(v.hora) }
+            : v
+        );
+      }
     }
   } catch (err) {}
   return [];
@@ -1974,7 +1992,7 @@ function cobrarYGuardarVenta() {
   const fechaVenta = c.fechaCustom && /^\d{4}-\d{2}-\d{2}$/.test(c.fechaCustom) ? c.fechaCustom : hoy;
   const horaStr =
     c.horaCustom && /^\d{2}:\d{2}$/.test(c.horaCustom)
-      ? c.horaCustom
+      ? formatearHora12h(c.horaCustom)
       : ahora.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
 
   // Descontar stock automáticamente en productos con control de stock
@@ -2259,7 +2277,7 @@ function renderizarListaCuenta() {
     elCuentaFechaBox.classList.toggle("has-custom-date", tieneCustom);
     if (tieneCustom) {
       const fTxt = c.fechaCustom ? formatearFechaCorta(c.fechaCustom) : "Hoy";
-      const hTxt = c.horaCustom ? ` · ${c.horaCustom}` : "";
+      const hTxt = c.horaCustom ? ` · ${formatearHora12h(c.horaCustom)}` : "";
       elCuentaFechaSummary.textContent = `Fecha de registro: ${fTxt}${hTxt}`;
     } else {
       elCuentaFechaSummary.textContent = "Fecha y hora pasada (opcional)";
@@ -2772,7 +2790,7 @@ function guardarFiadoPasado(event) {
   const fecha = elFiadoPasadoFecha.value || fechaHoyISO();
   const hora =
     elFiadoPasadoHora && elFiadoPasadoHora.value && /^\d{2}:\d{2}$/.test(elFiadoPasadoHora.value)
-      ? elFiadoPasadoHora.value
+      ? formatearHora12h(elFiadoPasadoHora.value)
       : "Anterior";
   const monto = redondearMoneda(parseFloat(elFiadoPasadoMonto.value));
   const abonoRaw = Math.max(0, redondearMoneda(parseFloat(elFiadoPasadoAbono.value) || 0));
@@ -3691,7 +3709,7 @@ function guardarEdicionVenta(event) {
   const cliente = elEditarVentaCliente.value.trim() || "Cliente";
   const fecha = elEditarVentaFecha.value || venta.fecha || fechaHoyISO();
   const horaVal = elEditarVentaHora.value.trim();
-  const hora = /^\d{2}:\d{2}$/.test(horaVal) ? horaVal : venta.hora || "Anterior";
+  const hora = /^\d{2}:\d{2}$/.test(horaVal) ? formatearHora12h(horaVal) : venta.hora || "Anterior";
 
   const itemsLimpios = itemsEditandoVenta
     .map((it) => ({
@@ -7959,7 +7977,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "2.9.1";
+const APP_VERSION = "2.9.2";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");
