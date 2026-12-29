@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json?v=2.5.0" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.5.0" />
-    <link rel="apple-touch-icon" href="./icon.svg?v=2.5.0" />
+    <link rel="manifest" href="./manifest.json?v=2.6.0" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.6.0" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=2.6.0" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=2.5.0" />
+    <link rel="stylesheet" href="./styles.css?v=2.6.0" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg?v=2.5.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=2.6.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -541,6 +541,7 @@
               <h3>Fiados pendientes</h3>
               <div class="panel-header-actions">
                 <strong id="resumen-fiados-total" class="profit-negative">S/ 0.00</strong>
+                <button id="btn-nuevo-fiado-pasado" type="button" class="btn btn-primary btn-sm">+ Fiado pasado</button>
                 <button id="btn-resumen-clientes" type="button" class="btn btn-secondary btn-sm">Clientes</button>
               </div>
             </div>
@@ -758,7 +759,7 @@
             <div>
               <div class="update-section-head">
                 <h3>Actualizaciones</h3>
-                <span id="ajuste-version-pill" class="badge">v2.5.0</span>
+                <span id="ajuste-version-pill" class="badge">v2.6.0</span>
               </div>
               <p class="help-text">
                 Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
@@ -881,7 +882,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v2.5.0 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v2.6.0 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -1253,19 +1254,53 @@
       </form>
     </dialog>
 
-    <!-- Modal Venta por Monto (ej. "S/ 2 de azúcar") -->
+    <!-- Modal Venta a Granel / Por Monto (ej. "½ kg o S/ 2 de arroz") -->
     <dialog id="modal-monto" class="modal modal-compact">
       <form id="form-monto" method="dialog">
         <div class="modal-header">
-          <h2>Calcular por monto</h2>
+          <h2 id="monto-modal-titulo">Calcular por monto</h2>
           <button type="button" id="btn-cerrar-monto" class="btn-close" aria-label="Cerrar">&times;</button>
         </div>
         <input type="hidden" id="monto-item-id" />
         <p id="monto-producto-info" class="help-text"></p>
-        <div class="form-group">
-          <label for="monto-valor">¿Cuánto lleva en <span class="currency-symbol">S/</span>?</label>
-          <input type="number" id="monto-valor" min="0.10" step="0.10" required placeholder="Ej. 2.00" />
+
+        <!-- Atajos rápidos de peso (solo visible para productos a granel / Kg) -->
+        <div id="granel-pesos-wrap" class="granel-quick-section hidden">
+          <span class="field-mini-label">Peso rápido</span>
+          <div class="granel-quick-chips" id="granel-pesos-chips">
+            <button type="button" class="btn btn-sm btn-secondary" data-granel-kg="0.1">100 g</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-granel-kg="0.25">¼ kg</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-granel-kg="0.5">½ kg</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-granel-kg="0.75">¾ kg</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-granel-kg="1">1 kg</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-granel-kg="1.5">1½ kg</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-granel-kg="2">2 kg</button>
+          </div>
         </div>
+
+        <!-- Atajos rápidos en soles -->
+        <div class="granel-quick-section">
+          <span class="field-mini-label">Monto rápido (<span class="currency-symbol">S/</span>)</span>
+          <div class="granel-quick-chips" id="granel-montos-chips">
+            <button type="button" class="btn btn-sm btn-secondary" data-granel-monto="1">S/ 1</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-granel-monto="2">S/ 2</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-granel-monto="3">S/ 3</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-granel-monto="5">S/ 5</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-granel-monto="10">S/ 10</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="monto-valor">Por plata (<span class="currency-symbol">S/</span>)</label>
+            <input type="number" id="monto-valor" min="0.01" step="0.10" required placeholder="Ej. 2.00" />
+          </div>
+          <div id="granel-peso-input-group" class="form-group hidden">
+            <label for="granel-gramos">Por peso (gramos)</label>
+            <input type="number" id="granel-gramos" min="1" step="10" placeholder="Ej. 500" />
+          </div>
+        </div>
+
         <div id="monto-preview" class="profit-preview">
           Cantidad calculada: <strong>0</strong>
         </div>
@@ -1403,6 +1438,7 @@
           <div class="client-detail-head">
             <button type="button" id="btn-cliente-volver" class="btn btn-secondary btn-sm">← Volver a clientes</button>
             <div class="fiado-actions">
+              <button type="button" id="btn-cliente-fiado-pasado" class="btn btn-secondary btn-sm">+ Fiado pasado</button>
               <button type="button" id="btn-cliente-detalle-usar" class="btn btn-primary btn-sm">Usar en Lista</button>
               <button type="button" id="btn-cliente-detalle-wa" class="btn btn-whatsapp btn-sm">
                 <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
@@ -1463,10 +1499,91 @@
       </div>
     </dialog>
 
+    <!-- Modal Agregar Fiado Pasado (cuentas anteriores de cuaderno) -->
+    <dialog id="modal-fiado-pasado" class="modal modal-compact">
+      <form id="form-fiado-pasado" method="dialog">
+        <div class="modal-header">
+          <h2>Agregar fiado pasado</h2>
+          <button type="button" id="btn-cerrar-fiado-pasado" class="btn-close" aria-label="Cerrar">&times;</button>
+        </div>
+        <p class="help-text" style="margin-bottom: 0.75rem;">
+          Registra cuentas pendientes de días anteriores (ej. de tu cuaderno). No descuenta tu stock actual.
+        </p>
+
+        <div class="form-group">
+          <label for="fiado-pasado-cliente">Cliente *</label>
+          <input
+            type="text"
+            id="fiado-pasado-cliente"
+            list="datalist-clientes-fiado"
+            required
+            placeholder="Ej. Sra. María"
+            autocomplete="off"
+          />
+          <datalist id="datalist-clientes-fiado"></datalist>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="fiado-pasado-fecha">Fecha del fiado *</label>
+            <input type="date" id="fiado-pasado-fecha" required />
+          </div>
+          <div class="form-group">
+            <label for="fiado-pasado-monto">Monto total (<span class="currency-symbol">S/</span>) *</label>
+            <input
+              type="number"
+              id="fiado-pasado-monto"
+              min="0.10"
+              step="0.10"
+              required
+              placeholder="Ej. 25.00"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="fiado-pasado-abono">¿Ya abonó algo antes? (<span class="currency-symbol">S/</span> · opcional)</label>
+          <div class="abono-inicial-row">
+            <input
+              type="number"
+              id="fiado-pasado-abono"
+              min="0"
+              step="0.10"
+              placeholder="0.00"
+            />
+            <select id="fiado-pasado-abono-metodo" aria-label="Método del abono previo">
+              <option value="Efectivo">Efectivo</option>
+              <option value="Yape">Yape</option>
+              <option value="Plin">Plin</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="fiado-pasado-detalle">Detalle / qué llevó (opcional)</label>
+          <input
+            type="text"
+            id="fiado-pasado-detalle"
+            placeholder="Ej. Arroz, aceite y azúcar (del cuaderno)"
+            autocomplete="off"
+          />
+        </div>
+
+        <div id="fiado-pasado-preview" class="profit-preview">
+          Queda debiendo: <strong class="profit-negative">S/ 0.00</strong>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-cancelar-fiado-pasado" class="btn btn-secondary">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar fiado</button>
+        </div>
+      </form>
+    </dialog>
+
     <!-- Toast -->
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script src="./app.js?v=2.5.0" defer></script>
+    <script src="./app.js?v=2.6.0" defer></script>
   </body>
 </html>

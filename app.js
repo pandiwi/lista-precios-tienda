@@ -229,13 +229,33 @@ const elLoteValor = document.getElementById("lote-valor");
 const elLoteRedondeo = document.getElementById("lote-redondeo");
 const elLotePreview = document.getElementById("lote-preview");
 
-// Modal por monto
+// Modal por monto / granel
 const elModalMonto = document.getElementById("modal-monto");
 const elFormMonto = document.getElementById("form-monto");
+const elMontoModalTitulo = document.getElementById("monto-modal-titulo");
 const elMontoItemId = document.getElementById("monto-item-id");
 const elMontoInfo = document.getElementById("monto-producto-info");
+const elGranelPesosWrap = document.getElementById("granel-pesos-wrap");
+const elGranelPesoInputGroup = document.getElementById("granel-peso-input-group");
+const elGranelGramos = document.getElementById("granel-gramos");
+const elGranelPesosBtns = document.querySelectorAll("[data-granel-kg]");
+const elGranelMontosBtns = document.querySelectorAll("[data-granel-monto]");
 const elMontoValor = document.getElementById("monto-valor");
 const elMontoPreview = document.getElementById("monto-preview");
+
+// Modal fiado pasado
+const elBtnNuevoFiadoPasado = document.getElementById("btn-nuevo-fiado-pasado");
+const elBtnClienteFiadoPasado = document.getElementById("btn-cliente-fiado-pasado");
+const elModalFiadoPasado = document.getElementById("modal-fiado-pasado");
+const elFormFiadoPasado = document.getElementById("form-fiado-pasado");
+const elFiadoPasadoCliente = document.getElementById("fiado-pasado-cliente");
+const elDatalistClientesFiado = document.getElementById("datalist-clientes-fiado");
+const elFiadoPasadoFecha = document.getElementById("fiado-pasado-fecha");
+const elFiadoPasadoMonto = document.getElementById("fiado-pasado-monto");
+const elFiadoPasadoAbono = document.getElementById("fiado-pasado-abono");
+const elFiadoPasadoAbonoMetodo = document.getElementById("fiado-pasado-abono-metodo");
+const elFiadoPasadoDetalle = document.getElementById("fiado-pasado-detalle");
+const elFiadoPasadoPreview = document.getElementById("fiado-pasado-preview");
 
 // Modal escáner
 const elModalScanner = document.getElementById("modal-scanner");
@@ -718,6 +738,20 @@ function redondearMoneda(n) {
   return Math.round((Number(n) || 0) * 100) / 100;
 }
 
+function esUnidadGranelKg(unidad) {
+  const u = normalizarBusqueda(unidad);
+  return u === "kg" || u === "kilo" || u === "kilos" || u === "granel";
+}
+
+function formatearPesoGranel(cantidadKg) {
+  const kg = Number(cantidadKg) || 0;
+  if (kg <= 0) return "0 g";
+  const gramos = Math.round(kg * 1000);
+  if (gramos < 1000) return `${gramos} g`;
+  if (gramos % 1000 === 0) return `${gramos / 1000} Kg`;
+  return `${formatearCantidad(kg)} Kg (${gramos} g)`;
+}
+
 function totalAbonadoVenta(v) {
   if (!v) return 0;
   if (Array.isArray(v.abonos) && v.abonos.length > 0) {
@@ -973,10 +1007,19 @@ function renderizarChipsCategorias() {
   const agregarChip = (valor, texto, extraClass = "") => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = `chip ${extraClass} ${filtroActual === valor ? "active" : ""}`.trim();
+    const activo = filtroActual === valor;
+    btn.className = `chip ${extraClass} ${activo ? "active" : ""}`.trim();
     btn.textContent = texto;
+    btn.setAttribute("aria-pressed", String(activo));
+    if (activo && valor !== "todas") {
+      btn.title = "Toca de nuevo para quitar este filtro";
+    }
     btn.addEventListener("click", () => {
-      filtroActual = valor;
+      if (valor !== "todas" && filtroActual === valor) {
+        filtroActual = "todas";
+      } else {
+        filtroActual = valor;
+      }
       renderizarCatalogo();
     });
     elChipsCategorias.appendChild(btn);
@@ -1425,6 +1468,14 @@ function renderizarCatalogo() {
         )}</span>`;
         tdVenta.appendChild(coldDesk);
       }
+      if (esUnidadGranelKg(producto.unidad) && Number(producto.precioVenta) > 0) {
+        const fracDesk = document.createElement("div");
+        fracDesk.className = "granel-frac-hint";
+        fracDesk.textContent = `¼: ${formatearPrecio(producto.precioVenta * 0.25)} · ½: ${formatearPrecio(
+          producto.precioVenta * 0.5
+        )}`;
+        tdVenta.appendChild(fracDesk);
+      }
 
       const tdGanancia = document.createElement("td");
       tdGanancia.className = `text-right profit-cell ${infoGanancia.clase}`;
@@ -1541,6 +1592,14 @@ function renderizarCatalogo() {
           producto.precioVenta + recargoHelada
         )}</span>`;
         colVenta.appendChild(coldMob);
+      }
+      if (esUnidadGranelKg(producto.unidad) && Number(producto.precioVenta) > 0) {
+        const fracMob = document.createElement("div");
+        fracMob.className = "granel-frac-hint";
+        fracMob.textContent = `¼: ${formatearPrecio(producto.precioVenta * 0.25)} · ½: ${formatearPrecio(
+          producto.precioVenta * 0.5
+        )}`;
+        colVenta.appendChild(fracMob);
       }
 
       const colGan = document.createElement("div");
@@ -2202,25 +2261,66 @@ function renderizarListaCuenta() {
         info.appendChild(coldRow);
       }
 
+      const esGranel = esUnidadGranelKg(item.unidad);
+      if (esGranel) {
+        const granelBar = document.createElement("div");
+        granelBar.className = "granel-inline-bar";
+        [
+          { label: "¼ kg", kg: 0.25 },
+          { label: "½ kg", kg: 0.5 },
+          { label: "¾ kg", kg: 0.75 },
+          { label: "1 kg", kg: 1 }
+        ].forEach((opt) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = `granel-inline-chip ${
+            Math.abs(item.cantidad - opt.kg) < 0.002 ? "is-active" : ""
+          }`;
+          chip.textContent = opt.label;
+          chip.title = `Poner ${opt.label} (${Math.round(opt.kg * 1000)} g)`;
+          chip.addEventListener("click", () => actualizarCantidadItem(item.id, opt.kg));
+          granelBar.appendChild(chip);
+        });
+
+        const chipCalc = document.createElement("button");
+        chipCalc.type = "button";
+        chipCalc.className = "granel-inline-chip";
+        chipCalc.textContent = `Granel / ${ajustes.moneda}`;
+        chipCalc.title = "Calcular por gramos o por soles";
+        chipCalc.addEventListener("click", () => abrirModalMonto(item));
+        granelBar.appendChild(chipCalc);
+
+        if (item.cantidad > 0 && item.cantidad < 1) {
+          const pesoTag = document.createElement("span");
+          pesoTag.className = "help-text";
+          pesoTag.style.marginLeft = "0.2rem";
+          pesoTag.textContent = `(${formatearPesoGranel(item.cantidad)})`;
+          granelBar.appendChild(pesoTag);
+        }
+
+        info.appendChild(granelBar);
+      }
+
       const controls = document.createElement("div");
       controls.className = "cuenta-item-controls";
 
       const qtyBox = document.createElement("div");
       qtyBox.className = "qty-control";
+      const pasoQty = esGranel ? 0.25 : 1;
 
       const btnMenos = document.createElement("button");
       btnMenos.type = "button";
       btnMenos.className = "qty-btn";
       btnMenos.textContent = "−";
       btnMenos.addEventListener("click", () =>
-        actualizarCantidadItem(item.id, item.cantidad - 1)
+        actualizarCantidadItem(item.id, Number((item.cantidad - pasoQty).toFixed(3)))
       );
 
       const inputQty = document.createElement("input");
       inputQty.type = "number";
       inputQty.className = "qty-input";
       inputQty.min = "0.01";
-      inputQty.step = "0.1";
+      inputQty.step = esGranel ? "0.05" : "0.1";
       inputQty.value = formatearCantidad(item.cantidad);
       inputQty.addEventListener("change", () =>
         actualizarCantidadItem(item.id, parseFloat(inputQty.value))
@@ -2231,7 +2331,7 @@ function renderizarListaCuenta() {
       btnMas.className = "qty-btn";
       btnMas.textContent = "+";
       btnMas.addEventListener("click", () =>
-        actualizarCantidadItem(item.id, item.cantidad + 1)
+        actualizarCantidadItem(item.id, Number((item.cantidad + pasoQty).toFixed(3)))
       );
 
       qtyBox.append(btnMenos, inputQty, btnMas);
@@ -2240,7 +2340,9 @@ function renderizarListaCuenta() {
       btnMonto.type = "button";
       btnMonto.className = "btn-icon";
       btnMonto.textContent = ajustes.moneda;
-      btnMonto.title = `Calcular por monto en ${ajustes.moneda} (ej. ${ajustes.moneda} 2.00)`;
+      btnMonto.title = esGranel
+        ? `Calculadora a granel: por gramos o por ${ajustes.moneda}`
+        : `Calcular por monto en ${ajustes.moneda} (ej. ${ajustes.moneda} 2.00)`;
       btnMonto.addEventListener("click", () => abrirModalMonto(item));
 
       const elSub = document.createElement("div");
@@ -2333,29 +2435,83 @@ async function copiarCuenta() {
   }
 }
 
-// --- Modal Por Monto ---
+// --- Modal Por Monto / Calculadora a Granel ---
+let montoModoUltimo = "monto"; // "monto" | "peso"
+
+function actualizarChipsActivosGranel(kg, monto) {
+  elGranelPesosBtns.forEach((btn) => {
+    const val = parseFloat(btn.dataset.granelKg);
+    btn.classList.toggle("is-active", Math.abs(kg - val) < 0.002);
+  });
+  elGranelMontosBtns.forEach((btn) => {
+    const val = parseFloat(btn.dataset.granelMonto);
+    btn.classList.toggle("is-active", Math.abs(monto - val) < 0.01);
+  });
+}
+
 function abrirModalMonto(item) {
   const { precio } = precioEfectivoItem(item);
   if (precio <= 0) {
     mostrarToast("Este producto tiene precio 0");
     return;
   }
+  const esGranel = esUnidadGranelKg(item.unidad);
+  montoModoUltimo = "monto";
   elMontoItemId.value = item.id;
+  if (elMontoModalTitulo) {
+    elMontoModalTitulo.textContent = esGranel ? "Calculadora a granel" : "Calcular por monto";
+  }
   elMontoInfo.textContent = `${item.nombre} — ${formatearPrecio(precio)} por ${item.unidad}`;
-  elMontoValor.value = (precio * item.cantidad).toFixed(2);
-  actualizarPreviewMonto();
+
+  if (elGranelPesosWrap) elGranelPesosWrap.classList.toggle("hidden", !esGranel);
+  if (elGranelPesoInputGroup) elGranelPesoInputGroup.classList.toggle("hidden", !esGranel);
+
+  elGranelMontosBtns.forEach((btn) => {
+    const val = btn.dataset.granelMonto;
+    btn.textContent = `${ajustes.moneda} ${val}`;
+  });
+
+  const montoInicial = redondearMoneda(precio * item.cantidad);
+  elMontoValor.value = montoInicial.toFixed(2);
+  if (esGranel && elGranelGramos) {
+    elGranelGramos.value = String(Math.max(1, Math.round(item.cantidad * 1000)));
+  }
+
+  actualizarPreviewMonto("monto");
   elModalMonto.showModal();
   elMontoValor.select();
 }
 
-function actualizarPreviewMonto() {
+function actualizarPreviewMonto(origen = "monto") {
   const c = cuentaActiva();
   const item = c.items.find((it) => it.id === elMontoItemId.value);
   if (!item) return;
   const { precio } = precioEfectivoItem(item);
-  const monto = parseFloat(elMontoValor.value) || 0;
-  const cant = precio > 0 ? monto / precio : 0;
-  elMontoPreview.innerHTML = `Cantidad calculada: <strong>${formatearCantidad(cant)} ${item.unidad}</strong>`;
+  const esGranel = esUnidadGranelKg(item.unidad);
+  montoModoUltimo = origen;
+
+  let monto = 0;
+  let cant = 0;
+
+  if (esGranel && origen === "peso" && elGranelGramos) {
+    const gramos = Math.max(0, parseFloat(elGranelGramos.value) || 0);
+    cant = gramos / 1000;
+    monto = redondearMoneda(cant * precio);
+    elMontoValor.value = monto > 0 ? monto.toFixed(2) : "";
+  } else {
+    monto = Math.max(0, parseFloat(elMontoValor.value) || 0);
+    cant = precio > 0 ? monto / precio : 0;
+    if (esGranel && elGranelGramos) {
+      elGranelGramos.value = cant > 0 ? String(Math.round(cant * 1000)) : "";
+    }
+  }
+
+  if (esGranel) {
+    elMontoPreview.innerHTML = `Peso: <strong>${formatearPesoGranel(cant)}</strong> · Total: <strong>${formatearPrecio(monto)}</strong>`;
+  } else {
+    elMontoPreview.innerHTML = `Cantidad calculada: <strong>${formatearCantidad(cant)} ${item.unidad}</strong> · Total: <strong>${formatearPrecio(monto)}</strong>`;
+  }
+  actualizarChipsActivosGranel(cant, monto);
 }
 
 function aplicarPorMonto(event) {
@@ -2364,13 +2520,162 @@ function aplicarPorMonto(event) {
   const item = c.items.find((it) => it.id === elMontoItemId.value);
   if (!item) return;
   const { precio } = precioEfectivoItem(item);
-  const monto = parseFloat(elMontoValor.value);
-  if (Number.isNaN(monto) || monto <= 0 || precio <= 0) return;
+  if (precio <= 0) return;
 
-  const nuevaCantidad = monto / precio;
+  const esGranel = esUnidadGranelKg(item.unidad);
+  let nuevaCantidad = 0;
+  let montoAplicado = 0;
+
+  if (esGranel && montoModoUltimo === "peso" && elGranelGramos) {
+    const gramos = parseFloat(elGranelGramos.value);
+    if (Number.isNaN(gramos) || gramos <= 0) return;
+    nuevaCantidad = Number((gramos / 1000).toFixed(3));
+    montoAplicado = redondearMoneda(nuevaCantidad * precio);
+  } else {
+    const monto = parseFloat(elMontoValor.value);
+    if (Number.isNaN(monto) || monto <= 0) return;
+    nuevaCantidad = Number((monto / precio).toFixed(3));
+    montoAplicado = redondearMoneda(monto);
+  }
+
   elModalMonto.close();
   actualizarCantidadItem(item.id, nuevaCantidad);
-  mostrarToast(`Ajustado a ${formatearPrecio(monto)}`);
+  mostrarToast(
+    esGranel
+      ? `Ajustado: ${formatearPesoGranel(nuevaCantidad)} (${formatearPrecio(montoAplicado)})`
+      : `Ajustado a ${formatearPrecio(montoAplicado)}`
+  );
+}
+
+// --- Modal Agregar Fiado Pasado ---
+function abrirModalFiadoPasado(clientePreseleccionado = "") {
+  if (!elModalFiadoPasado) return;
+  if (elDatalistClientesFiado) {
+    elDatalistClientesFiado.innerHTML = "";
+    clientes.forEach((cli) => {
+      const opt = document.createElement("option");
+      opt.value = cli.nombre;
+      elDatalistClientesFiado.appendChild(opt);
+    });
+  }
+
+  elFiadoPasadoCliente.value = clientePreseleccionado || "";
+  const ayer = new Date();
+  ayer.setDate(ayer.getDate() - 1);
+  elFiadoPasadoFecha.value = ayer.toISOString().slice(0, 10);
+  elFiadoPasadoMonto.value = "";
+  elFiadoPasadoAbono.value = "";
+  elFiadoPasadoAbonoMetodo.value = "Efectivo";
+  elFiadoPasadoDetalle.value = "";
+  actualizarPreviewFiadoPasado();
+
+  elModalFiadoPasado.showModal();
+  if (clientePreseleccionado) {
+    elFiadoPasadoMonto.focus();
+  } else {
+    elFiadoPasadoCliente.focus();
+  }
+}
+
+function actualizarPreviewFiadoPasado() {
+  if (!elFiadoPasadoPreview) return;
+  const monto = Math.max(0, redondearMoneda(parseFloat(elFiadoPasadoMonto.value) || 0));
+  const abono = Math.max(0, redondearMoneda(parseFloat(elFiadoPasadoAbono.value) || 0));
+  const resta = Math.max(0, redondearMoneda(monto - abono));
+  if (monto > 0 && abono >= monto) {
+    elFiadoPasadoPreview.innerHTML = `Estado: <strong class="profit-positive">Ya cancelado completo (${formatearPrecio(monto)})</strong>`;
+  } else if (abono > 0) {
+    elFiadoPasadoPreview.innerHTML = `Total ${formatearPrecio(monto)} − Abonó ${formatearPrecio(abono)} → Queda debiendo: <strong class="profit-negative">${formatearPrecio(resta)}</strong>`;
+  } else {
+    elFiadoPasadoPreview.innerHTML = `Queda debiendo: <strong class="profit-negative">${formatearPrecio(resta)}</strong>`;
+  }
+}
+
+function guardarFiadoPasado(event) {
+  event.preventDefault();
+  const cliente = elFiadoPasadoCliente.value.trim();
+  const fecha = elFiadoPasadoFecha.value || fechaHoyISO();
+  const monto = redondearMoneda(parseFloat(elFiadoPasadoMonto.value));
+  const abonoRaw = Math.max(0, redondearMoneda(parseFloat(elFiadoPasadoAbono.value) || 0));
+  const abonoMetodo = ["Efectivo", "Yape", "Plin"].includes(elFiadoPasadoAbonoMetodo.value)
+    ? elFiadoPasadoAbonoMetodo.value
+    : "Efectivo";
+  const detalle = elFiadoPasadoDetalle.value.trim() || "Cuenta fiada anterior";
+
+  if (!cliente || Number.isNaN(monto) || monto <= 0) {
+    mostrarToast("Ingresa el cliente y el monto del fiado");
+    return;
+  }
+
+  const abonos = [];
+  let pagado = false;
+  let metodoFinal = "Fiado";
+  let fechaPago = "";
+
+  if (abonoRaw > 0) {
+    const montoAplicado = redondearMoneda(Math.min(monto, abonoRaw));
+    abonos.push({
+      id: generarId(),
+      fecha,
+      hora: "Previo",
+      monto: montoAplicado,
+      metodo: abonoMetodo
+    });
+    if (monto - montoAplicado <= 0.005) {
+      pagado = true;
+      metodoFinal = abonoMetodo;
+      fechaPago = fechaHoyISO();
+    }
+  }
+
+  const venta = {
+    id: generarId(),
+    fecha,
+    hora: "Anterior",
+    cliente,
+    metodoPago: metodoFinal,
+    fueFiado: true,
+    esFiadoPasado: true,
+    pagado,
+    fechaPago,
+    subtotal: monto,
+    descuento: 0,
+    total: monto,
+    ganancia: 0,
+    items: [
+      {
+        productoId: null,
+        nombreBase: detalle,
+        nombre: detalle,
+        cantidad: 1,
+        precio: monto,
+        subtotal: monto,
+        esHelada: false,
+        stockDescontado: false
+      }
+    ],
+    ...(abonos.length > 0 ? { abonos } : {})
+  };
+
+  registrarClienteSiNoExiste(cliente);
+  ventas.unshift(venta);
+  ventas.sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+  if (ventas.length > 500) ventas = ventas.slice(0, 500);
+  guardarVentas();
+
+  elModalFiadoPasado.close();
+  renderizarResumen();
+  renderizarSugerenciasClientes();
+  if (clienteDetalleActualId && elModalClientes && elModalClientes.open) {
+    abrirDetalleCliente(clienteDetalleActualId);
+  }
+
+  const saldo = saldoPendienteVenta(venta);
+  mostrarToast(
+    pagado
+      ? `Cuenta pasada de ${cliente} guardada como pagada`
+      : `Fiado pasado de ${cliente} agregado (${formatearPrecio(saldo)} pendiente)`
+  );
 }
 
 // --- Vista Resumen (Período + Anular venta + Fiados + Inventario + Vencimientos + Reposición + Margen) ---
@@ -5621,11 +5926,50 @@ elLoteTipo.addEventListener("change", actualizarPreviewLote);
 elLoteValor.addEventListener("input", actualizarPreviewLote);
 elFormLote.addEventListener("submit", aplicarAjusteLote);
 
-// Por monto
+// Por monto / Calculadora a granel
 document.getElementById("btn-cerrar-monto").addEventListener("click", () => elModalMonto.close());
 document.getElementById("btn-cancelar-monto").addEventListener("click", () => elModalMonto.close());
-elMontoValor.addEventListener("input", actualizarPreviewMonto);
+elMontoValor.addEventListener("input", () => actualizarPreviewMonto("monto"));
+if (elGranelGramos) {
+  elGranelGramos.addEventListener("input", () => actualizarPreviewMonto("peso"));
+}
+elGranelPesosBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const kg = parseFloat(btn.dataset.granelKg);
+    if (!Number.isNaN(kg) && kg > 0 && elGranelGramos) {
+      elGranelGramos.value = String(Math.round(kg * 1000));
+      actualizarPreviewMonto("peso");
+    }
+  });
+});
+elGranelMontosBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const m = parseFloat(btn.dataset.granelMonto);
+    if (!Number.isNaN(m) && m > 0) {
+      elMontoValor.value = m.toFixed(2);
+      actualizarPreviewMonto("monto");
+    }
+  });
+});
 elFormMonto.addEventListener("submit", aplicarPorMonto);
+
+// Fiado pasado
+if (elBtnNuevoFiadoPasado) {
+  elBtnNuevoFiadoPasado.addEventListener("click", () => abrirModalFiadoPasado(""));
+}
+if (elBtnClienteFiadoPasado) {
+  elBtnClienteFiadoPasado.addEventListener("click", () => {
+    const cli = clientes.find((c) => c.id === clienteDetalleActualId);
+    abrirModalFiadoPasado(cli ? cli.nombre : "");
+  });
+}
+if (elModalFiadoPasado) {
+  document.getElementById("btn-cerrar-fiado-pasado").addEventListener("click", () => elModalFiadoPasado.close());
+  document.getElementById("btn-cancelar-fiado-pasado").addEventListener("click", () => elModalFiadoPasado.close());
+  elFiadoPasadoMonto.addEventListener("input", actualizarPreviewFiadoPasado);
+  elFiadoPasadoAbono.addEventListener("input", actualizarPreviewFiadoPasado);
+  elFormFiadoPasado.addEventListener("submit", guardarFiadoPasado);
+}
 
 // Escáner
 document.getElementById("btn-scan-catalogo").addEventListener("click", escanearEnCatalogo);
@@ -5873,7 +6217,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "2.5.0";
+const APP_VERSION = "2.6.0";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");

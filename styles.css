@@ -2285,6 +2285,57 @@ select:focus {
   flex: 0 0 auto;
 }
 
+/* Productos a granel (v2.6.0) */
+.granel-quick-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.7rem;
+}
+
+.granel-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.granel-quick-chips .btn.is-active,
+.granel-inline-chip.is-active {
+  background-color: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.granel-inline-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.3rem;
+}
+
+.granel-inline-chip {
+  padding: 0.14rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background-color: var(--surface-alt);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.granel-inline-chip:hover {
+  border-color: var(--accent);
+}
+
+.granel-frac-hint {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-top: 0.12rem;
+}
+
 .sale-detail-actions {
   display: flex;
   flex-wrap: wrap;
