@@ -1812,8 +1812,8 @@ select:focus {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-top: 1px solid var(--border);
-  padding: 0.4rem 0.25rem calc(0.42rem + env(safe-area-inset-bottom, 0px));
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 0.42rem 0.35rem calc(0.42rem + env(safe-area-inset-bottom, 0px));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .bottom-nav-item {
@@ -1827,9 +1827,9 @@ select:focus {
   justify-content: center;
   gap: 0.18rem;
   font-family: inherit;
-  font-size: 0.67rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  padding: 0.28rem 0.1rem;
+  padding: 0.28rem 0.15rem;
   cursor: pointer;
   outline: none;
 }
@@ -1862,6 +1862,28 @@ select:focus {
 
 .bottom-nav-item.active {
   color: var(--accent-text);
+}
+
+/* Header gear button & update dot */
+.btn-header-gear {
+  position: relative;
+}
+
+.btn-header-gear.active {
+  border-color: var(--accent);
+  color: var(--accent-text);
+  background-color: var(--accent-soft);
+}
+
+.header-update-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface);
 }
 
 /* Toast */
@@ -1899,11 +1921,24 @@ select:focus {
   color: var(--accent-text);
 }
 
-.update-section-head {
+.update-hero-card {
+  margin-bottom: 1rem;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.update-hero-main {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.update-section-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.25rem;
 }
 
 .btn-danger {
@@ -1957,6 +1992,13 @@ select:focus {
 
 .selectable-row {
   cursor: pointer;
+}
+
+.product-card,
+.price-table tbody tr {
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .price-table tbody tr.is-selected {

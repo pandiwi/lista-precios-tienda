@@ -803,6 +803,60 @@ function eliminarSeleccionados() {
   mostrarToast(`Se eliminaron ${cantidad} producto(s)`);
 }
 
+let ignorarProximoClickHasta = 0;
+
+function adjuntarPulsacionLarga(elemento, productoId) {
+  let timer = null;
+  let inicioX = 0;
+  let inicioY = 0;
+
+  const cancelar = () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  };
+
+  elemento.addEventListener("pointerdown", (e) => {
+    if (modoSeleccion) return;
+    if (e.button && e.button !== 0) return;
+    if (e.target.closest("button, input, a, select")) return;
+
+    inicioX = e.clientX;
+    inicioY = e.clientY;
+    cancelar();
+
+    timer = setTimeout(() => {
+      timer = null;
+      modoSeleccion = true;
+      seleccionados.add(productoId);
+      ignorarProximoClickHasta = Date.now() + 400;
+      if (navigator.vibrate) {
+        try {
+          navigator.vibrate(25);
+        } catch (err) {}
+      }
+      renderizarCatalogo();
+    }, 450);
+  });
+
+  elemento.addEventListener("pointermove", (e) => {
+    if (!timer) return;
+    const dx = Math.abs(e.clientX - inicioX);
+    const dy = Math.abs(e.clientY - inicioY);
+    if (dx > 10 || dy > 10) cancelar();
+  });
+
+  elemento.addEventListener("pointerup", cancelar);
+  elemento.addEventListener("pointercancel", cancelar);
+  elemento.addEventListener("pointerleave", cancelar);
+  elemento.addEventListener("contextmenu", (e) => {
+    if (timer || Date.now() < ignorarProximoClickHasta) {
+      e.preventDefault();
+    }
+  });
+}
+
 function renderizarCatalogo() {
   renderizarChipsCategorias();
   actualizarBarraSeleccion();
@@ -829,10 +883,12 @@ function renderizarCatalogo() {
 
       // Fila escritorio
       const tr = document.createElement("tr");
+      adjuntarPulsacionLarga(tr, producto.id);
       if (modoSeleccion) {
         tr.classList.add("selectable-row");
         if (estaSeleccionado) tr.classList.add("is-selected");
         tr.addEventListener("click", (e) => {
+          if (Date.now() < ignorarProximoClickHasta) return;
           if (e.target.closest("button, input")) return;
           toggleSeleccionProducto(producto.id);
         });
@@ -935,10 +991,12 @@ function renderizarCatalogo() {
       // Tarjeta móvil
       const card = document.createElement("article");
       card.className = "product-card";
+      adjuntarPulsacionLarga(card, producto.id);
       if (modoSeleccion) {
         card.classList.add("selectable-row");
         if (estaSeleccionado) card.classList.add("is-selected");
         card.addEventListener("click", (e) => {
+          if (Date.now() < ignorarProximoClickHasta) return;
           if (e.target.closest("button, input")) return;
           toggleSeleccionProducto(producto.id);
         });
@@ -2816,8 +2874,9 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "1.7.0";
+const APP_VERSION = "1.8.0";
 const elUpdateBanner = document.getElementById("update-banner");
+const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");
 const elBtnBuscarActualizacion = document.getElementById("btn-buscar-actualizacion");
 const elAjusteUpdateEstado = document.getElementById("ajuste-update-estado");
@@ -2843,6 +2902,7 @@ function actualizarInfoVersion() {
 
 function mostrarActualizacionDisponible() {
   if (elUpdateBanner) elUpdateBanner.classList.remove("hidden");
+  if (elHeaderUpdateDot) elHeaderUpdateDot.classList.remove("hidden");
   if (elAjusteUpdateEstado) {
     elAjusteUpdateEstado.textContent = "Hay una nueva actualización lista para instalar.";
     elAjusteUpdateEstado.className = "help-text profit-positive";

@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json?v=1.7.0" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=1.7.0" />
-    <link rel="apple-touch-icon" href="./icon.svg?v=1.7.0" />
+    <link rel="manifest" href="./manifest.json?v=1.8.0" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=1.8.0" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=1.8.0" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=1.7.0" />
+    <link rel="stylesheet" href="./styles.css?v=1.8.0" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg?v=1.7.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=1.8.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -59,10 +59,6 @@
             <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             Importar
           </button>
-          <button type="button" class="nav-pill" data-view="ajustes">
-            <svg class="ico" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-            Ajustes
-          </button>
         </nav>
 
         <div class="header-actions">
@@ -75,6 +71,17 @@
           >
             <svg id="ico-luna" class="ico" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
             <svg id="ico-sol" class="ico hidden" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          </button>
+          <button
+            id="btn-header-ajustes"
+            class="btn-icon-round btn-header-gear"
+            type="button"
+            data-view="ajustes"
+            aria-label="Abrir ajustes"
+            title="Ajustes y actualizaciones"
+          >
+            <svg class="ico" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span id="header-update-dot" class="header-update-dot hidden" aria-hidden="true"></span>
           </button>
           <button id="btn-nuevo" class="btn btn-primary desktop-only" type="button">
             <svg class="ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -602,11 +609,49 @@
             <svg class="ico ico-md" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
             Ajustes
           </h2>
-          <p class="subtitle">Personaliza tu tienda, tema y copias de seguridad</p>
+          <p class="subtitle">Actualizaciones, tienda, apariencia y respaldos</p>
+        </div>
+
+        <!-- Primer bloque: Actualizaciones -->
+        <div class="panel-card update-hero-card">
+          <div class="update-hero-main">
+            <div>
+              <div class="update-section-head">
+                <h3>Actualizaciones</h3>
+                <span id="ajuste-version-pill" class="badge">v1.8.0</span>
+              </div>
+              <p class="help-text">
+                Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
+              </p>
+              <small id="ajuste-update-estado" class="help-text"></small>
+            </div>
+            <button id="btn-buscar-actualizacion" type="button" class="btn btn-primary">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+              Buscar e instalar actualización
+            </button>
+          </div>
         </div>
 
         <div class="dashboard-grid">
           <div class="panel-card">
+            <h3>Apariencia</h3>
+            <div class="theme-segmented" role="group" aria-label="Selector de tema">
+              <button type="button" class="theme-opt" data-theme-choice="light">
+                <svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                Claro
+              </button>
+              <button type="button" class="theme-opt" data-theme-choice="dark">
+                <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                Oscuro
+              </button>
+              <button type="button" class="theme-opt" data-theme-choice="system">
+                <svg class="ico ico-sm" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+                Auto
+              </button>
+            </div>
+
+            <hr class="divider" />
+
             <h3>Datos de la tienda</h3>
             <form id="form-ajustes" class="settings-form">
               <div class="form-group">
@@ -647,24 +692,6 @@
 
               <button type="submit" class="btn btn-primary btn-block">Guardar ajustes</button>
             </form>
-
-            <hr class="divider" />
-
-            <h3>Apariencia</h3>
-            <div class="theme-segmented" role="group" aria-label="Selector de tema">
-              <button type="button" class="theme-opt" data-theme-choice="light">
-                <svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-                Claro
-              </button>
-              <button type="button" class="theme-opt" data-theme-choice="dark">
-                <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-                Oscuro
-              </button>
-              <button type="button" class="theme-opt" data-theme-choice="system">
-                <svg class="ico ico-sm" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
-                Auto
-              </button>
-            </div>
           </div>
 
           <div class="panel-card">
@@ -687,21 +714,6 @@
 
             <hr class="divider" />
 
-            <div class="update-section-head">
-              <h3>Actualizaciones</h3>
-              <span id="ajuste-version-pill" class="badge">v1.7.0</span>
-            </div>
-            <p class="help-text">
-              Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
-            </p>
-            <button id="btn-buscar-actualizacion" type="button" class="btn btn-primary btn-block">
-              <svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
-              Buscar e instalar actualización
-            </button>
-            <small id="ajuste-update-estado" class="help-text"></small>
-
-            <hr class="divider" />
-
             <h3>Mantenimiento</h3>
             <div class="action-stack">
               <button id="btn-restaurar" type="button" class="btn btn-secondary btn-block">
@@ -714,7 +726,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v1.7.0 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v1.8.0 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -732,7 +744,7 @@
       <svg class="ico ico-md" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
     </button>
 
-    <!-- Navegación inferior móvil -->
+    <!-- Navegación inferior móvil (4 pestañas cómodas) -->
     <nav class="bottom-nav mobile-only" aria-label="Navegación móvil">
       <button type="button" class="bottom-nav-item active" data-view="catalogo">
         <svg class="ico nav-svg" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>
@@ -752,10 +764,6 @@
       <button type="button" class="bottom-nav-item" data-view="datos">
         <svg class="ico nav-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         <span>Importar</span>
-      </button>
-      <button type="button" class="bottom-nav-item" data-view="ajustes">
-        <svg class="ico nav-svg" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-        <span>Ajustes</span>
       </button>
     </nav>
 
@@ -1063,6 +1071,6 @@
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script src="./app.js?v=1.7.0" defer></script>
+    <script src="./app.js?v=1.8.0" defer></script>
   </body>
 </html>
