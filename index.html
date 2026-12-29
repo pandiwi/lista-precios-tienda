@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json?v=2.8.1" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.8.1" />
-    <link rel="apple-touch-icon" href="./icon.svg?v=2.8.1" />
+    <link rel="manifest" href="./manifest.json?v=2.9.0" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.9.0" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=2.9.0" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=2.8.1" />
+    <link rel="stylesheet" href="./styles.css?v=2.9.0" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg?v=2.8.1" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=2.9.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -475,6 +475,26 @@
                 </div>
               </div>
 
+              <details id="cuenta-fecha-pasada-box" class="past-date-details">
+                <summary id="cuenta-fecha-pasada-summary">Fecha y hora pasada (opcional)</summary>
+                <div class="past-date-fields">
+                  <div class="form-row">
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label for="cuenta-fecha-custom">Fecha</label>
+                      <input type="date" id="cuenta-fecha-custom" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label for="cuenta-hora-custom">Hora aprox.</label>
+                      <input type="time" id="cuenta-hora-custom" />
+                    </div>
+                  </div>
+                  <div class="past-date-foot">
+                    <small class="help-text">Si lo dejas vacío, se guarda con la fecha y hora de hoy.</small>
+                    <button type="button" id="btn-limpiar-fecha-cuenta" class="btn-link">Usar hoy</button>
+                  </div>
+                </div>
+              </details>
+
               <div class="action-stack">
                 <button id="btn-cobrar-venta" type="button" class="btn btn-primary btn-block">
                   <svg class="ico" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
@@ -873,7 +893,7 @@
             <div>
               <div class="update-section-head">
                 <h3>Actualizaciones</h3>
-                <span id="ajuste-version-pill" class="badge">v2.8.1</span>
+                <span id="ajuste-version-pill" class="badge">v2.9.0</span>
               </div>
               <p class="help-text">
                 Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
@@ -996,7 +1016,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v2.8.1 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v2.9.0 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -1493,6 +1513,9 @@
         </div>
 
         <div class="sale-detail-actions">
+          <button type="button" id="btn-detalle-venta-editar" class="btn btn-secondary btn-sm">
+            Editar cuenta
+          </button>
           <button type="button" id="btn-detalle-venta-wa" class="btn btn-whatsapp btn-sm">
             <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
             Enviar por WhatsApp
@@ -1641,16 +1664,21 @@
             <input type="date" id="fiado-pasado-fecha" required />
           </div>
           <div class="form-group">
-            <label for="fiado-pasado-monto">Monto total (<span class="currency-symbol">S/</span>) *</label>
-            <input
-              type="number"
-              id="fiado-pasado-monto"
-              min="0.10"
-              step="0.10"
-              required
-              placeholder="Ej. 25.00"
-            />
+            <label for="fiado-pasado-hora">Hora aprox. (opcional)</label>
+            <input type="time" id="fiado-pasado-hora" />
           </div>
+        </div>
+
+        <div class="form-group">
+          <label for="fiado-pasado-monto">Monto total (<span class="currency-symbol">S/</span>) *</label>
+          <input
+            type="number"
+            id="fiado-pasado-monto"
+            min="0.10"
+            step="0.10"
+            required
+            placeholder="Ej. 25.00"
+          />
         </div>
 
         <div class="form-group">
@@ -1730,10 +1758,70 @@
       </div>
     </dialog>
 
+    <!-- Modal Editar Venta / Cuenta Pasada -->
+    <dialog id="modal-editar-venta" class="modal">
+      <form id="form-editar-venta" method="dialog" class="sale-detail-body">
+        <div class="modal-header" style="margin-bottom: 0;">
+          <h2>Editar cuenta / venta</h2>
+          <button type="button" id="btn-cerrar-editar-venta" class="btn-close" aria-label="Cerrar">&times;</button>
+        </div>
+        <input type="hidden" id="editar-venta-id" />
+
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="editar-venta-cliente">Cliente *</label>
+          <input
+            type="text"
+            id="editar-venta-cliente"
+            list="datalist-clientes-fiado"
+            required
+            placeholder="Nombre del cliente"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="editar-venta-fecha">Fecha *</label>
+            <input type="date" id="editar-venta-fecha" required />
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="editar-venta-hora">Hora aprox.</label>
+            <input type="time" id="editar-venta-hora" />
+          </div>
+        </div>
+
+        <div class="editar-venta-items-head">
+          <span class="field-mini-label">Productos de la cuenta</span>
+          <button type="button" id="btn-editar-venta-add-item" class="btn btn-sm btn-secondary">+ Agregar item</button>
+        </div>
+
+        <div id="editar-venta-items" class="editar-venta-items-list"></div>
+
+        <div class="form-row">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="editar-venta-descuento">Descuento (<span class="currency-symbol">S/</span>)</label>
+            <input type="number" id="editar-venta-descuento" min="0" step="0.10" placeholder="0.00" />
+          </div>
+          <div class="form-group" style="margin-bottom: 0; display: flex; align-items: flex-end;">
+            <small class="help-text">Editar aquí corrige el registro sin alterar tu stock actual.</small>
+          </div>
+        </div>
+
+        <div id="editar-venta-preview" class="profit-preview">
+          Total: <strong>S/ 0.00</strong>
+        </div>
+
+        <div class="modal-actions" style="margin-top: 0;">
+          <button type="button" id="btn-cancelar-editar-venta" class="btn btn-secondary">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar cambios</button>
+        </div>
+      </form>
+    </dialog>
+
     <!-- Toast -->
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script src="./app.js?v=2.8.1" defer></script>
+    <script src="./app.js?v=2.9.0" defer></script>
   </body>
 </html>

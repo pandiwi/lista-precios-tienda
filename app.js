@@ -136,6 +136,11 @@ const elCuentaAbonoBox = document.getElementById("cuenta-abono-box");
 const elCuentaAbonoInicial = document.getElementById("cuenta-abono-inicial");
 const elCuentaAbonoMetodo = document.getElementById("cuenta-abono-metodo");
 const elCuentaAbonoResta = document.getElementById("cuenta-abono-resta");
+const elCuentaFechaBox = document.getElementById("cuenta-fecha-pasada-box");
+const elCuentaFechaSummary = document.getElementById("cuenta-fecha-pasada-summary");
+const elCuentaFechaCustom = document.getElementById("cuenta-fecha-custom");
+const elCuentaHoraCustom = document.getElementById("cuenta-hora-custom");
+const elBtnLimpiarFechaCuenta = document.getElementById("btn-limpiar-fecha-cuenta");
 const elFormItemManual = document.getElementById("form-item-manual");
 const elManualNombre = document.getElementById("manual-nombre");
 const elManualCantidad = document.getElementById("manual-cantidad");
@@ -255,6 +260,7 @@ const elFormFiadoPasado = document.getElementById("form-fiado-pasado");
 const elFiadoPasadoCliente = document.getElementById("fiado-pasado-cliente");
 const elDatalistClientesFiado = document.getElementById("datalist-clientes-fiado");
 const elFiadoPasadoFecha = document.getElementById("fiado-pasado-fecha");
+const elFiadoPasadoHora = document.getElementById("fiado-pasado-hora");
 const elFiadoPasadoMonto = document.getElementById("fiado-pasado-monto");
 const elFiadoPasadoAbono = document.getElementById("fiado-pasado-abono");
 const elFiadoPasadoAbonoMetodo = document.getElementById("fiado-pasado-abono-metodo");
@@ -364,6 +370,19 @@ const elPegarListaTexto = document.getElementById("pegar-lista-texto");
 const elPegarListaClienteBanner = document.getElementById("pegar-lista-cliente-banner");
 const elPegarListaPreview = document.getElementById("pegar-lista-preview");
 const elBtnConfirmarPegarLista = document.getElementById("btn-confirmar-pegar-lista");
+
+// Modal Editar Venta / Cuenta Pasada (v2.9.0)
+const elBtnDetalleVentaEditar = document.getElementById("btn-detalle-venta-editar");
+const elModalEditarVenta = document.getElementById("modal-editar-venta");
+const elFormEditarVenta = document.getElementById("form-editar-venta");
+const elEditarVentaId = document.getElementById("editar-venta-id");
+const elEditarVentaCliente = document.getElementById("editar-venta-cliente");
+const elEditarVentaFecha = document.getElementById("editar-venta-fecha");
+const elEditarVentaHora = document.getElementById("editar-venta-hora");
+const elEditarVentaItems = document.getElementById("editar-venta-items");
+const elEditarVentaDescuento = document.getElementById("editar-venta-descuento");
+const elEditarVentaPreview = document.getElementById("editar-venta-preview");
+const elBtnEditarVentaAddItem = document.getElementById("btn-editar-venta-add-item");
 
 // Toast
 const elToast = document.getElementById("toast");
@@ -613,7 +632,9 @@ function crearCuentaVacia(numero = 1) {
     metodoPago: "Efectivo",
     pagoCon: "",
     abonoInicial: "",
-    abonoMetodo: "Efectivo"
+    abonoMetodo: "Efectivo",
+    fechaCustom: "",
+    horaCustom: ""
   };
 }
 
@@ -654,7 +675,9 @@ function normalizarCuenta(c, idx = 0) {
       : "Efectivo",
     pagoCon: c.pagoCon !== undefined && c.pagoCon !== null ? String(c.pagoCon) : "",
     abonoInicial: c.abonoInicial !== undefined && c.abonoInicial !== null ? String(c.abonoInicial) : "",
-    abonoMetodo: ["Efectivo", "Yape", "Plin"].includes(c.abonoMetodo) ? c.abonoMetodo : "Efectivo"
+    abonoMetodo: ["Efectivo", "Yape", "Plin"].includes(c.abonoMetodo) ? c.abonoMetodo : "Efectivo",
+    fechaCustom: c.fechaCustom ? String(c.fechaCustom) : "",
+    horaCustom: c.horaCustom ? String(c.horaCustom) : ""
   };
 }
 
@@ -1930,6 +1953,8 @@ function limpiarCuentaActual() {
   c.descuentoValor = 0;
   c.pagoCon = "";
   c.abonoInicial = "";
+  c.fechaCustom = "";
+  c.horaCustom = "";
   guardarCuentas();
   renderizarListaCuenta();
   renderizarCatalogo();
@@ -1946,7 +1971,11 @@ function cobrarYGuardarVenta() {
   const totales = calcularTotalesDeCuenta(c);
   const ahora = new Date();
   const hoy = fechaHoyISO();
-  const horaStr = ahora.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+  const fechaVenta = c.fechaCustom && /^\d{4}-\d{2}-\d{2}$/.test(c.fechaCustom) ? c.fechaCustom : hoy;
+  const horaStr =
+    c.horaCustom && /^\d{2}:\d{2}$/.test(c.horaCustom)
+      ? c.horaCustom
+      : ahora.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
 
   // Descontar stock automáticamente en productos con control de stock
   const itemsVenta = c.items.map((it) => {
@@ -1982,13 +2011,13 @@ function cobrarYGuardarVenta() {
   const abonos = [];
   let pagado = !esFiado;
   let metodoFinal = c.metodoPago;
-  let fechaPago = !esFiado ? hoy : "";
+  let fechaPago = !esFiado ? fechaVenta : "";
 
   if (esFiado && abonoInicialRaw > 0) {
     const montoAplicado = redondearMoneda(Math.min(totalVenta, abonoInicialRaw));
     abonos.push({
       id: generarId(),
-      fecha: hoy,
+      fecha: fechaVenta,
       hora: horaStr,
       monto: montoAplicado,
       metodo: abonoMetodo
@@ -1996,13 +2025,13 @@ function cobrarYGuardarVenta() {
     if (totalVenta - montoAplicado <= 0.005) {
       pagado = true;
       metodoFinal = abonoMetodo;
-      fechaPago = hoy;
+      fechaPago = fechaVenta;
     }
   }
 
   const venta = {
     id: generarId(),
-    fecha: hoy,
+    fecha: fechaVenta,
     hora: horaStr,
     cliente: c.cliente.trim() || "Cliente",
     metodoPago: metodoFinal,
@@ -2020,6 +2049,9 @@ function cobrarYGuardarVenta() {
   registrarClienteSiNoExiste(venta.cliente);
 
   ventas.unshift(venta);
+  if (fechaVenta !== hoy) {
+    ventas.sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+  }
   if (ventas.length > 500) ventas = ventas.slice(0, 500);
   guardarVentas();
 
@@ -2033,6 +2065,8 @@ function cobrarYGuardarVenta() {
     c.descuentoValor = 0;
     c.pagoCon = "";
     c.abonoInicial = "";
+    c.fechaCustom = "";
+    c.horaCustom = "";
   }
 
   guardarCuentas();
@@ -2218,6 +2252,19 @@ function renderizarListaCuenta() {
   elCuentaPagoCon.value = c.pagoCon;
   if (elCuentaAbonoInicial) elCuentaAbonoInicial.value = c.abonoInicial || "";
   if (elCuentaAbonoMetodo) elCuentaAbonoMetodo.value = c.abonoMetodo || "Efectivo";
+  if (elCuentaFechaCustom) elCuentaFechaCustom.value = c.fechaCustom || "";
+  if (elCuentaHoraCustom) elCuentaHoraCustom.value = c.horaCustom || "";
+  if (elCuentaFechaBox && elCuentaFechaSummary) {
+    const tieneCustom = Boolean(c.fechaCustom || c.horaCustom);
+    elCuentaFechaBox.classList.toggle("has-custom-date", tieneCustom);
+    if (tieneCustom) {
+      const fTxt = c.fechaCustom ? formatearFechaCorta(c.fechaCustom) : "Hoy";
+      const hTxt = c.horaCustom ? ` · ${c.horaCustom}` : "";
+      elCuentaFechaSummary.textContent = `Fecha de registro: ${fTxt}${hTxt}`;
+    } else {
+      elCuentaFechaSummary.textContent = "Fecha y hora pasada (opcional)";
+    }
+  }
 
   elCuentaMetodos.forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.pay === c.metodoPago);
@@ -2690,6 +2737,7 @@ function abrirModalFiadoPasado(clientePreseleccionado = "") {
   const ayer = new Date();
   ayer.setDate(ayer.getDate() - 1);
   elFiadoPasadoFecha.value = ayer.toISOString().slice(0, 10);
+  if (elFiadoPasadoHora) elFiadoPasadoHora.value = "";
   elFiadoPasadoMonto.value = "";
   elFiadoPasadoAbono.value = "";
   elFiadoPasadoAbonoMetodo.value = "Efectivo";
@@ -2722,6 +2770,10 @@ function guardarFiadoPasado(event) {
   event.preventDefault();
   const cliente = elFiadoPasadoCliente.value.trim();
   const fecha = elFiadoPasadoFecha.value || fechaHoyISO();
+  const hora =
+    elFiadoPasadoHora && elFiadoPasadoHora.value && /^\d{2}:\d{2}$/.test(elFiadoPasadoHora.value)
+      ? elFiadoPasadoHora.value
+      : "Anterior";
   const monto = redondearMoneda(parseFloat(elFiadoPasadoMonto.value));
   const abonoRaw = Math.max(0, redondearMoneda(parseFloat(elFiadoPasadoAbono.value) || 0));
   const abonoMetodo = ["Efectivo", "Yape", "Plin"].includes(elFiadoPasadoAbonoMetodo.value)
@@ -2758,7 +2810,7 @@ function guardarFiadoPasado(event) {
   const venta = {
     id: generarId(),
     fecha,
-    hora: "Anterior",
+    hora,
     cliente,
     metodoPago: metodoFinal,
     fueFiado: true,
@@ -3410,6 +3462,272 @@ function confirmarPegarCuentita() {
   mostrarToast(
     `${activos.length} ${activos.length === 1 ? "producto agregado" : "productos agregados"} a la cuentita`
   );
+}
+
+// --- Modal Editar Venta / Cuenta Pasada (v2.9.0) ---
+let itemsEditandoVenta = [];
+
+function convertirHoraAInput(horaStr) {
+  const s = String(horaStr || "").trim().toLowerCase();
+  if (!s) return "";
+  // Formato 24h: "18:30" o "8:05"
+  let m = s.match(/^(\d{1,2}):(\d{2})$/);
+  if (m) {
+    const h = Math.min(23, Math.max(0, parseInt(m[1], 10)));
+    const min = Math.min(59, Math.max(0, parseInt(m[2], 10)));
+    return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+  }
+  // Formato 12h es-PE: "06:30 p. m." / "11:15 a. m."
+  m = s.match(/(\d{1,2}):(\d{2})\s*([ap])/);
+  if (m) {
+    let h = parseInt(m[1], 10);
+    const min = parseInt(m[2], 10);
+    const esPm = m[3] === "p";
+    if (esPm && h < 12) h += 12;
+    if (!esPm && h === 12) h = 0;
+    return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+  }
+  return "";
+}
+
+function abrirModalEditarVenta(ventaId) {
+  const venta = ventas.find((v) => v.id === ventaId);
+  if (!venta || !elModalEditarVenta) return;
+
+  if (elDatalistClientesFiado) {
+    elDatalistClientesFiado.innerHTML = "";
+    clientes.forEach((cli) => {
+      const opt = document.createElement("option");
+      opt.value = cli.nombre;
+      elDatalistClientesFiado.appendChild(opt);
+    });
+  }
+
+  elEditarVentaId.value = venta.id;
+  elEditarVentaCliente.value = venta.cliente || "";
+  elEditarVentaFecha.value = venta.fecha || fechaHoyISO();
+  elEditarVentaHora.value = convertirHoraAInput(venta.hora);
+  elEditarVentaDescuento.value = Number(venta.descuento || 0) > 0 ? String(venta.descuento) : "";
+
+  const baseItems = Array.isArray(venta.items) ? venta.items : [];
+  itemsEditandoVenta =
+    baseItems.length > 0
+      ? baseItems.map((it) => ({
+          id: generarId(),
+          productoId: it.productoId || null,
+          nombre: String(it.nombre || it.nombreBase || "Producto"),
+          cantidad: Number(it.cantidad) > 0 ? Number(it.cantidad) : 1,
+          precio: Number(it.precio || 0),
+          esHelada: Boolean(it.esHelada),
+          stockDescontado: Boolean(it.stockDescontado)
+        }))
+      : [
+          {
+            id: generarId(),
+            productoId: null,
+            nombre: "Cuenta",
+            cantidad: 1,
+            precio: Number(venta.total || 0),
+            esHelada: false,
+            stockDescontado: false
+          }
+        ];
+
+  renderizarItemsEditarVenta();
+  elModalEditarVenta.showModal();
+  elEditarVentaCliente.focus();
+}
+
+function actualizarPreviewEditarVenta() {
+  if (!elEditarVentaPreview) return;
+  const venta = ventas.find((v) => v.id === elEditarVentaId.value);
+  const subtotal = redondearMoneda(
+    itemsEditandoVenta.reduce(
+      (acc, it) => acc + Math.max(0, Number(it.cantidad || 0)) * Math.max(0, Number(it.precio || 0)),
+      0
+    )
+  );
+  const desc = Math.max(0, redondearMoneda(parseFloat(elEditarVentaDescuento.value) || 0));
+  const total = Math.max(0, redondearMoneda(subtotal - desc));
+  const abonado = venta && Array.isArray(venta.abonos)
+    ? redondearMoneda(venta.abonos.reduce((acc, a) => acc + Math.max(0, Number(a.monto || 0)), 0))
+    : 0;
+
+  if (venta && venta.fueFiado && abonado > 0) {
+    const resta = Math.max(0, redondearMoneda(total - abonado));
+    elEditarVentaPreview.innerHTML = `Total: <strong>${formatearPrecio(
+      total
+    )}</strong> · Abonado: <strong class="profit-positive">${formatearPrecio(
+      Math.min(total, abonado)
+    )}</strong> · Falta: <strong class="${resta > 0 ? "profit-negative" : "profit-positive"}">${formatearPrecio(
+      resta
+    )}</strong>`;
+  } else {
+    elEditarVentaPreview.innerHTML = `Total actualizado: <strong>${formatearPrecio(total)}</strong>`;
+  }
+}
+
+function renderizarItemsEditarVenta() {
+  if (!elEditarVentaItems) return;
+  elEditarVentaItems.innerHTML = "";
+
+  itemsEditandoVenta.forEach((it) => {
+    const row = document.createElement("div");
+    row.className = "editar-venta-item-row";
+
+    const top = document.createElement("div");
+    top.className = "editar-venta-item-top";
+
+    const inputNombre = document.createElement("input");
+    inputNombre.type = "text";
+    inputNombre.value = it.nombre;
+    inputNombre.placeholder = "Nombre del producto";
+    inputNombre.required = true;
+    inputNombre.addEventListener("input", () => {
+      it.nombre = inputNombre.value;
+    });
+
+    const btnDel = document.createElement("button");
+    btnDel.type = "button";
+    btnDel.className = "btn-icon delete";
+    btnDel.innerHTML = SVG_TRASH;
+    btnDel.title = "Quitar este item";
+    btnDel.addEventListener("click", () => {
+      if (itemsEditandoVenta.length <= 1) {
+        mostrarToast("La cuenta debe tener al menos 1 item");
+        return;
+      }
+      itemsEditandoVenta = itemsEditandoVenta.filter((x) => x.id !== it.id);
+      renderizarItemsEditarVenta();
+    });
+
+    top.append(inputNombre, btnDel);
+
+    const bottom = document.createElement("div");
+    bottom.className = "editar-venta-item-bottom";
+
+    const nums = document.createElement("div");
+    nums.className = "editar-venta-item-nums";
+
+    const lblCant = document.createElement("span");
+    lblCant.className = "help-text";
+    lblCant.textContent = "Cant:";
+    const inputCant = document.createElement("input");
+    inputCant.type = "number";
+    inputCant.className = "pegar-item-num";
+    inputCant.min = "0.01";
+    inputCant.step = "0.1";
+    inputCant.value = formatearCantidad(it.cantidad);
+
+    const lblPrecio = document.createElement("span");
+    lblPrecio.className = "help-text";
+    lblPrecio.textContent = `${ajustes.moneda}:`;
+    const inputPrecio = document.createElement("input");
+    inputPrecio.type = "number";
+    inputPrecio.className = "pegar-item-num";
+    inputPrecio.min = "0";
+    inputPrecio.step = "0.10";
+    inputPrecio.value = Number(it.precio || 0).toFixed(2);
+
+    const subEl = document.createElement("strong");
+    subEl.className = "price-cell";
+    subEl.textContent = formatearPrecio(Number(it.cantidad || 0) * Number(it.precio || 0));
+
+    const actualizarFila = () => {
+      const cVal = parseFloat(inputCant.value);
+      const pVal = parseFloat(inputPrecio.value);
+      it.cantidad = !Number.isNaN(cVal) && cVal > 0 ? Number(cVal.toFixed(3)) : 0;
+      it.precio = !Number.isNaN(pVal) && pVal >= 0 ? redondearMoneda(pVal) : 0;
+      subEl.textContent = formatearPrecio(it.cantidad * it.precio);
+      actualizarPreviewEditarVenta();
+    };
+    inputCant.addEventListener("input", actualizarFila);
+    inputPrecio.addEventListener("input", actualizarFila);
+
+    nums.append(lblCant, inputCant, lblPrecio, inputPrecio);
+    bottom.append(nums, subEl);
+    row.append(top, bottom);
+    elEditarVentaItems.appendChild(row);
+  });
+
+  actualizarPreviewEditarVenta();
+}
+
+function guardarEdicionVenta(event) {
+  event.preventDefault();
+  const venta = ventas.find((v) => v.id === elEditarVentaId.value);
+  if (!venta) return;
+
+  const cliente = elEditarVentaCliente.value.trim() || "Cliente";
+  const fecha = elEditarVentaFecha.value || venta.fecha || fechaHoyISO();
+  const horaVal = elEditarVentaHora.value.trim();
+  const hora = /^\d{2}:\d{2}$/.test(horaVal) ? horaVal : venta.hora || "Anterior";
+
+  const itemsLimpios = itemsEditandoVenta
+    .map((it) => ({
+      productoId: it.productoId || null,
+      nombreBase: String(it.nombre || "").trim() || "Producto",
+      nombre: String(it.nombre || "").trim() || "Producto",
+      cantidad: Number(it.cantidad) > 0 ? Number(it.cantidad) : 1,
+      precio: redondearMoneda(Math.max(0, Number(it.precio || 0))),
+      subtotal: redondearMoneda(
+        (Number(it.cantidad) > 0 ? Number(it.cantidad) : 1) * Math.max(0, Number(it.precio || 0))
+      ),
+      esHelada: Boolean(it.esHelada),
+      stockDescontado: Boolean(it.stockDescontado)
+    }))
+    .filter((it) => it.nombre);
+
+  if (itemsLimpios.length === 0) {
+    mostrarToast("Agrega al menos 1 producto a la cuenta");
+    return;
+  }
+
+  const subtotal = redondearMoneda(itemsLimpios.reduce((acc, it) => acc + it.subtotal, 0));
+  const descuento = Math.max(0, redondearMoneda(parseFloat(elEditarVentaDescuento.value) || 0));
+  const total = Math.max(0, redondearMoneda(subtotal - descuento));
+
+  venta.cliente = cliente;
+  venta.fecha = fecha;
+  venta.hora = hora;
+  venta.items = itemsLimpios;
+  venta.subtotal = subtotal;
+  venta.descuento = descuento;
+  venta.total = total;
+
+  // Recalcular estado de fiado según abonos registrados si fue fiado
+  if (venta.fueFiado) {
+    const abonos = Array.isArray(venta.abonos) ? venta.abonos : [];
+    const sumaAbonos = redondearMoneda(
+      abonos.reduce((acc, a) => acc + Math.max(0, Number(a.monto || 0)), 0)
+    );
+    if (abonos.length > 0) {
+      if (total - sumaAbonos <= 0.005) {
+        venta.pagado = true;
+        venta.metodoPago = abonos[abonos.length - 1].metodo || "Efectivo";
+        venta.fechaPago = venta.fechaPago || fechaHoyISO();
+      } else {
+        venta.pagado = false;
+        venta.metodoPago = "Fiado";
+        venta.fechaPago = "";
+      }
+    }
+  }
+
+  registrarClienteSiNoExiste(cliente);
+  ventas.sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+  guardarVentas();
+
+  elModalEditarVenta.close();
+  renderizarResumen();
+  renderizarSugerenciasClientes();
+  if (ventaDetalleActualId === venta.id && elModalDetalleVenta && elModalDetalleVenta.open) {
+    abrirModalDetalleVenta(venta.id);
+  }
+  if (clienteDetalleActualId && elModalClientes && elModalClientes.open) {
+    abrirDetalleCliente(clienteDetalleActualId);
+  }
+  mostrarToast(`Cuenta de ${cliente} actualizada (${formatearPrecio(total)})`);
 }
 
 // --- Vista Resumen (Período + Anular venta + Fiados + Inventario + Vencimientos + Reposición + Margen) ---
@@ -7417,6 +7735,36 @@ elDetallePagarBtns.forEach((btn) => {
     marcarFiadoPagado(ventaDetalleActualId, btn.dataset.detallePagar);
   });
 });
+if (elBtnDetalleVentaEditar) {
+  elBtnDetalleVentaEditar.addEventListener("click", () => {
+    if (!ventaDetalleActualId) return;
+    abrirModalEditarVenta(ventaDetalleActualId);
+  });
+}
+if (elModalEditarVenta) {
+  document.getElementById("btn-cerrar-editar-venta").addEventListener("click", () => elModalEditarVenta.close());
+  document.getElementById("btn-cancelar-editar-venta").addEventListener("click", () => elModalEditarVenta.close());
+  if (elBtnEditarVentaAddItem) {
+    elBtnEditarVentaAddItem.addEventListener("click", () => {
+      itemsEditandoVenta.push({
+        id: generarId(),
+        productoId: null,
+        nombre: "",
+        cantidad: 1,
+        precio: 0,
+        esHelada: false,
+        stockDescontado: false
+      });
+      renderizarItemsEditarVenta();
+    });
+  }
+  if (elEditarVentaDescuento) {
+    elEditarVentaDescuento.addEventListener("input", actualizarPreviewEditarVenta);
+  }
+  if (elFormEditarVenta) {
+    elFormEditarVenta.addEventListener("submit", guardarEdicionVenta);
+  }
+}
 elBtnDetalleVentaWa.addEventListener("click", () => {
   if (!ventaDetalleActualId) return;
   const venta = ventas.find((v) => v.id === ventaDetalleActualId);
@@ -7509,6 +7857,29 @@ if (elCuentaAbonoMetodo) {
     guardarCuentas();
   });
 }
+if (elCuentaFechaCustom) {
+  elCuentaFechaCustom.addEventListener("change", () => {
+    cuentaActiva().fechaCustom = elCuentaFechaCustom.value;
+    guardarCuentas();
+    renderizarListaCuenta();
+  });
+}
+if (elCuentaHoraCustom) {
+  elCuentaHoraCustom.addEventListener("change", () => {
+    cuentaActiva().horaCustom = elCuentaHoraCustom.value;
+    guardarCuentas();
+    renderizarListaCuenta();
+  });
+}
+if (elBtnLimpiarFechaCuenta) {
+  elBtnLimpiarFechaCuenta.addEventListener("click", () => {
+    cuentaActiva().fechaCustom = "";
+    cuentaActiva().horaCustom = "";
+    guardarCuentas();
+    renderizarListaCuenta();
+    if (elCuentaFechaBox) elCuentaFechaBox.open = false;
+  });
+}
 elFormItemManual.addEventListener("submit", agregarItemManualACuenta);
 
 // Resumen
@@ -7558,7 +7929,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "2.8.1";
+const APP_VERSION = "2.9.0";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");

@@ -2690,6 +2690,110 @@ select:focus {
   text-align: center;
 }
 
+/* Fecha/hora pasada en Lista y Modal Editar Cuenta (v2.9.0) */
+.past-date-details {
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.65rem;
+  background-color: var(--surface-alt);
+  margin-bottom: 0.75rem;
+}
+
+.past-date-details summary {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.past-date-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.past-date-details summary::before {
+  content: "▸ ";
+  color: var(--accent);
+}
+
+.past-date-details[open] summary::before {
+  content: "▾ ";
+}
+
+.past-date-details.has-custom-date {
+  border-color: var(--accent);
+}
+
+.past-date-details.has-custom-date summary {
+  color: var(--accent-text);
+}
+
+.past-date-fields {
+  margin-top: 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.past-date-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.editar-venta-items-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.editar-venta-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 250px;
+  overflow-y: auto;
+}
+
+.editar-venta-item-row {
+  padding: 0.5rem 0.6rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.editar-venta-item-top {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.editar-venta-item-top input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.34rem 0.5rem !important;
+  font-size: 0.84rem !important;
+}
+
+.editar-venta-item-bottom {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.editar-venta-item-nums {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
 .sale-detail-actions {
   display: flex;
   flex-wrap: wrap;
