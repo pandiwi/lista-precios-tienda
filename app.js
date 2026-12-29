@@ -3326,7 +3326,7 @@ function renderizarPreviewPegarCuentita() {
     inputCant.type = "number";
     inputCant.className = "pegar-item-num";
     inputCant.min = "0.01";
-    inputCant.step = "0.1";
+    inputCant.step = "any";
     inputCant.value = formatearCantidad(it.cantidad);
     inputCant.title = prodSel && esUnidadGranelKg(prodSel.unidad) ? "Cantidad en Kg" : "Cantidad";
     inputCant.addEventListener("change", () => {
@@ -3502,6 +3502,17 @@ function abrirModalEditarVenta(ventaId) {
       elDatalistClientesFiado.appendChild(opt);
     });
   }
+  const elDatalistProd = document.getElementById("datalist-productos-catalogo");
+  if (elDatalistProd) {
+    elDatalistProd.innerHTML = "";
+    [...productos]
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
+      .forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = p.nombre;
+        elDatalistProd.appendChild(opt);
+      });
+  }
 
   elEditarVentaId.value = venta.id;
   elEditarVentaCliente.value = venta.cliente || "";
@@ -3533,7 +3544,7 @@ function abrirModalEditarVenta(ventaId) {
           }
         ];
 
-  renderizarItemsEditarVenta();
+  renderizarItemsEditarVenta(false);
   elModalEditarVenta.showModal();
   elEditarVentaCliente.focus();
 }
@@ -3567,9 +3578,11 @@ function actualizarPreviewEditarVenta() {
   }
 }
 
-function renderizarItemsEditarVenta() {
+function renderizarItemsEditarVenta(enfocarUltimo = false) {
   if (!elEditarVentaItems) return;
   elEditarVentaItems.innerHTML = "";
+
+  let ultimoInputNombre = null;
 
   itemsEditandoVenta.forEach((it) => {
     const row = document.createElement("div");
@@ -3580,12 +3593,11 @@ function renderizarItemsEditarVenta() {
 
     const inputNombre = document.createElement("input");
     inputNombre.type = "text";
+    inputNombre.setAttribute("list", "datalist-productos-catalogo");
     inputNombre.value = it.nombre;
-    inputNombre.placeholder = "Nombre del producto";
+    inputNombre.placeholder = "Nombre del producto (escribe o elige)";
     inputNombre.required = true;
-    inputNombre.addEventListener("input", () => {
-      it.nombre = inputNombre.value;
-    });
+    ultimoInputNombre = inputNombre;
 
     const btnDel = document.createElement("button");
     btnDel.type = "button";
@@ -3598,7 +3610,7 @@ function renderizarItemsEditarVenta() {
         return;
       }
       itemsEditandoVenta = itemsEditandoVenta.filter((x) => x.id !== it.id);
-      renderizarItemsEditarVenta();
+      renderizarItemsEditarVenta(false);
     });
 
     top.append(inputNombre, btnDel);
@@ -3615,8 +3627,8 @@ function renderizarItemsEditarVenta() {
     const inputCant = document.createElement("input");
     inputCant.type = "number";
     inputCant.className = "pegar-item-num";
-    inputCant.min = "0.01";
-    inputCant.step = "0.1";
+    inputCant.min = "0.001";
+    inputCant.step = "any";
     inputCant.value = formatearCantidad(it.cantidad);
 
     const lblPrecio = document.createElement("span");
@@ -3626,7 +3638,7 @@ function renderizarItemsEditarVenta() {
     inputPrecio.type = "number";
     inputPrecio.className = "pegar-item-num";
     inputPrecio.min = "0";
-    inputPrecio.step = "0.10";
+    inputPrecio.step = "any";
     inputPrecio.value = Number(it.precio || 0).toFixed(2);
 
     const subEl = document.createElement("strong");
@@ -3644,6 +3656,19 @@ function renderizarItemsEditarVenta() {
     inputCant.addEventListener("input", actualizarFila);
     inputPrecio.addEventListener("input", actualizarFila);
 
+    inputNombre.addEventListener("input", () => {
+      it.nombre = inputNombre.value;
+      const prodMatch = productos.find(
+        (p) => normalizarBusqueda(p.nombre) === normalizarBusqueda(inputNombre.value)
+      );
+      if (prodMatch && Number(it.precio || 0) === 0) {
+        it.productoId = prodMatch.id;
+        it.precio = Number(prodMatch.precioVenta || 0);
+        inputPrecio.value = it.precio.toFixed(2);
+        actualizarFila();
+      }
+    });
+
     nums.append(lblCant, inputCant, lblPrecio, inputPrecio);
     bottom.append(nums, subEl);
     row.append(top, bottom);
@@ -3651,6 +3676,11 @@ function renderizarItemsEditarVenta() {
   });
 
   actualizarPreviewEditarVenta();
+
+  if (enfocarUltimo && ultimoInputNombre) {
+    elEditarVentaItems.scrollTop = elEditarVentaItems.scrollHeight;
+    ultimoInputNombre.focus();
+  }
 }
 
 function guardarEdicionVenta(event) {
@@ -7755,7 +7785,7 @@ if (elModalEditarVenta) {
         esHelada: false,
         stockDescontado: false
       });
-      renderizarItemsEditarVenta();
+      renderizarItemsEditarVenta(true);
     });
   }
   if (elEditarVentaDescuento) {
@@ -7929,7 +7959,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "2.9.0";
+const APP_VERSION = "2.9.1";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");
