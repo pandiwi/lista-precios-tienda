@@ -3520,17 +3520,6 @@ function abrirModalEditarVenta(ventaId) {
       elDatalistClientesFiado.appendChild(opt);
     });
   }
-  const elDatalistProd = document.getElementById("datalist-productos-catalogo");
-  if (elDatalistProd) {
-    elDatalistProd.innerHTML = "";
-    [...productos]
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
-      .forEach((p) => {
-        const opt = document.createElement("option");
-        opt.value = p.nombre;
-        elDatalistProd.appendChild(opt);
-      });
-  }
 
   elEditarVentaId.value = venta.id;
   elEditarVentaCliente.value = venta.cliente || "";
@@ -3611,9 +3600,9 @@ function renderizarItemsEditarVenta(enfocarUltimo = false) {
 
     const inputNombre = document.createElement("input");
     inputNombre.type = "text";
-    inputNombre.setAttribute("list", "datalist-productos-catalogo");
+    inputNombre.autocomplete = "off";
     inputNombre.value = it.nombre;
-    inputNombre.placeholder = "Nombre del producto (escribe o elige)";
+    inputNombre.placeholder = "Escribe para buscar producto o poner manual...";
     inputNombre.required = true;
     ultimoInputNombre = inputNombre;
 
@@ -3632,6 +3621,9 @@ function renderizarItemsEditarVenta(enfocarUltimo = false) {
     });
 
     top.append(inputNombre, btnDel);
+
+    const sugBox = document.createElement("div");
+    sugBox.className = "edit-item-sug-list hidden";
 
     const bottom = document.createElement("div");
     bottom.className = "editar-venta-item-bottom";
@@ -3674,22 +3666,72 @@ function renderizarItemsEditarVenta(enfocarUltimo = false) {
     inputCant.addEventListener("input", actualizarFila);
     inputPrecio.addEventListener("input", actualizarFila);
 
+    const renderSugerenciasFila = () => {
+      const q = normalizarBusqueda(inputNombre.value);
+      if (!q) {
+        sugBox.innerHTML = "";
+        sugBox.classList.add("hidden");
+        return;
+      }
+      const matches = productos
+        .filter((p) => {
+          const nom = normalizarBusqueda(p.nombre);
+          const cod = normalizarBusqueda(p.codigo || "");
+          return nom.includes(q) || (cod && cod.includes(q));
+        })
+        .sort((a, b) => {
+          const na = normalizarBusqueda(a.nombre);
+          const nb = normalizarBusqueda(b.nombre);
+          const sa = na.startsWith(q) ? 0 : 1;
+          const sb = nb.startsWith(q) ? 0 : 1;
+          if (sa !== sb) return sa - sb;
+          return a.nombre.localeCompare(b.nombre, "es");
+        })
+        .slice(0, 6);
+
+      // Si ya coincide exactamente con un producto único, ocultar sugerencias
+      if (matches.length === 0 || (matches.length === 1 && normalizarBusqueda(matches[0].nombre) === q)) {
+        sugBox.innerHTML = "";
+        sugBox.classList.add("hidden");
+        return;
+      }
+
+      sugBox.innerHTML = "";
+      matches.forEach((p) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "edit-item-sug-btn";
+        b.innerHTML = `<span class="edit-item-sug-name">${p.nombre}</span><span class="edit-item-sug-price">${formatearPrecio(p.precioVenta)}</span>`;
+        b.addEventListener("mousedown", (e) => e.preventDefault());
+        b.addEventListener("click", () => {
+          it.productoId = p.id;
+          it.nombre = p.nombre;
+          it.precio = Number(p.precioVenta || 0);
+          inputNombre.value = p.nombre;
+          inputPrecio.value = it.precio.toFixed(2);
+          sugBox.innerHTML = "";
+          sugBox.classList.add("hidden");
+          actualizarFila();
+        });
+        sugBox.appendChild(b);
+      });
+      sugBox.classList.remove("hidden");
+    };
+
     inputNombre.addEventListener("input", () => {
       it.nombre = inputNombre.value;
-      const prodMatch = productos.find(
-        (p) => normalizarBusqueda(p.nombre) === normalizarBusqueda(inputNombre.value)
-      );
-      if (prodMatch && Number(it.precio || 0) === 0) {
-        it.productoId = prodMatch.id;
-        it.precio = Number(prodMatch.precioVenta || 0);
-        inputPrecio.value = it.precio.toFixed(2);
-        actualizarFila();
-      }
+      renderSugerenciasFila();
+    });
+    inputNombre.addEventListener("focus", renderSugerenciasFila);
+    inputNombre.addEventListener("blur", () => {
+      setTimeout(() => {
+        sugBox.classList.add("hidden");
+      }, 150);
     });
 
     nums.append(lblCant, inputCant, lblPrecio, inputPrecio);
     bottom.append(nums, subEl);
-    row.append(top, bottom);
+    row.append(top, sugBox, bottom);
     elEditarVentaItems.appendChild(row);
   });
 
@@ -5528,7 +5570,11 @@ function renderizarSeccionClientes() {
     if (stats.ultimaFecha) {
       partes.push(`Última: ${formatearFechaCorta(stats.ultimaFecha)}`);
     }
-    metrics.textContent = partes.join(" · ");
+    partes.forEach((txt, idx) => {
+      const sp = document.createElement("span");
+      sp.textContent = idx > 0 ? `· ${txt}` : txt;
+      metrics.appendChild(sp);
+    });
 
     info.append(titleRow, metrics);
 
@@ -5569,12 +5615,12 @@ function renderizarSeccionClientes() {
         body.appendChild(extraEl);
       }
 
-      // Barra de acciones rápidas del cliente
+      // Barra de acciones rápidas del cliente (2 filas compactas sin espacio vacío)
       const actionsBar = document.createElement("div");
       actionsBar.className = "client-acc-actions-bar";
 
-      const leftActs = document.createElement("div");
-      leftActs.className = "fiado-actions";
+      const primaryRow = document.createElement("div");
+      primaryRow.className = "client-acc-primary-row";
 
       const btnUsar = document.createElement("button");
       btnUsar.type = "button";
@@ -5594,13 +5640,16 @@ function renderizarSeccionClientes() {
       btnWa.textContent = stats.totalDeuda > 0 ? "Cobrar WhatsApp" : "WhatsApp";
       btnWa.addEventListener("click", () => recordarDeudaTotalClienteWhatsApp(cli));
 
+      primaryRow.append(btnUsar, btnWa);
+
+      const secondaryRow = document.createElement("div");
+      secondaryRow.className = "client-acc-secondary-row";
+
       const btnFiadoPasado = document.createElement("button");
       btnFiadoPasado.type = "button";
-      btnFiadoPasado.className = "btn btn-sm btn-secondary";
+      btnFiadoPasado.className = "btn btn-sm btn-secondary btn-fiado-pass";
       btnFiadoPasado.textContent = "+ Fiado pasado";
       btnFiadoPasado.addEventListener("click", () => abrirModalFiadoPasado(cli.nombre));
-
-      leftActs.append(btnUsar, btnWa, btnFiadoPasado);
 
       const rightActs = document.createElement("div");
       rightActs.className = "fiado-actions";
@@ -5634,7 +5683,8 @@ function renderizarSeccionClientes() {
       });
 
       rightActs.append(btnEdit, btnDel);
-      actionsBar.append(leftActs, rightActs);
+      secondaryRow.append(btnFiadoPasado, rightActs);
+      actionsBar.append(primaryRow, secondaryRow);
       body.appendChild(actionsBar);
 
       // Barra de abono / cancelación total si tiene deuda pendiente
@@ -7977,7 +8027,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "2.9.2";
+const APP_VERSION = "2.9.3";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");
