@@ -139,7 +139,9 @@ const elForm = document.getElementById("form-producto");
 const elInputId = document.getElementById("producto-id");
 const elInputNombre = document.getElementById("producto-nombre");
 const elInputCategoria = document.getElementById("producto-categoria");
+const elInputCategoriaNueva = document.getElementById("producto-categoria-nueva");
 const elInputUnidad = document.getElementById("producto-unidad");
+const elInputUnidadNueva = document.getElementById("producto-unidad-nueva");
 const elInputCosto = document.getElementById("producto-costo");
 const elInputVenta = document.getElementById("producto-venta");
 const elInputMayor = document.getElementById("producto-mayor");
@@ -150,7 +152,6 @@ const elInputProveedor = document.getElementById("producto-proveedor");
 const elInputCodigo = document.getElementById("producto-codigo");
 const elInputFavorito = document.getElementById("producto-favorito");
 const elPreviewGanancia = document.getElementById("preview-ganancia");
-const elDatalistCategorias = document.getElementById("categorias-sugeridas");
 const elMarginChips = document.querySelectorAll(".margin-chip");
 
 // Modal edición rápida
@@ -669,19 +670,101 @@ function renderizarChipsCategorias() {
   }
   categorias.forEach((cat) => agregarChip(cat, cat));
 
-  // Datalist y select lote
-  elDatalistCategorias.innerHTML = "";
+  // Select lote y selects del modal producto
   elLoteCategoria.innerHTML = '<option value="todas">Todas las categorías</option>';
   categorias.forEach((cat) => {
-    const opt1 = document.createElement("option");
-    opt1.value = cat;
-    elDatalistCategorias.appendChild(opt1);
-
     const opt2 = document.createElement("option");
     opt2.value = cat;
     opt2.textContent = cat;
     elLoteCategoria.appendChild(opt2);
   });
+  poblarSelectsProducto();
+}
+
+const CATEGORIAS_BASE = [
+  "Abarrotes",
+  "Aseo personal",
+  "Bebidas",
+  "Lácteos",
+  "Limpieza",
+  "Panadería",
+  "Snacks y golosinas",
+  "General"
+];
+
+const UNIDADES_BASE = [
+  "Unidad",
+  "Botella",
+  "Kg",
+  "Lata",
+  "Bolsa",
+  "Caja",
+  "Paquete",
+  "Litro",
+  "Sixpack",
+  "Docena"
+];
+
+function poblarSelectsProducto(categoriaSeleccionadaVal, unidadSeleccionadaVal) {
+  const cats = [
+    ...new Set([...CATEGORIAS_BASE, ...obtenerCategoriasUnicas()])
+  ].sort((a, b) => a.localeCompare(b, "es"));
+
+  const prevCat = categoriaSeleccionadaVal !== undefined ? categoriaSeleccionadaVal : elInputCategoria.value;
+  elInputCategoria.innerHTML = "";
+  cats.forEach((cat) => {
+    const opt = document.createElement("option");
+    opt.value = cat;
+    opt.textContent = cat;
+    elInputCategoria.appendChild(opt);
+  });
+  const optNuevaCat = document.createElement("option");
+  optNuevaCat.value = "__nueva__";
+  optNuevaCat.textContent = "+ Nueva categoría...";
+  elInputCategoria.appendChild(optNuevaCat);
+
+  if (prevCat && cats.includes(prevCat)) {
+    elInputCategoria.value = prevCat;
+  } else if (prevCat === "__nueva__") {
+    elInputCategoria.value = "__nueva__";
+  } else {
+    elInputCategoria.value = cats.includes("Abarrotes") ? "Abarrotes" : cats[0];
+  }
+
+  const unidadesCatalogo = productos.map((p) => p.unidad.trim()).filter(Boolean);
+  const unidades = [...new Set([...UNIDADES_BASE, ...unidadesCatalogo])];
+  const prevUni = unidadSeleccionadaVal !== undefined ? unidadSeleccionadaVal : elInputUnidad.value;
+  elInputUnidad.innerHTML = "";
+  unidades.forEach((uni) => {
+    const opt = document.createElement("option");
+    opt.value = uni;
+    opt.textContent = uni;
+    elInputUnidad.appendChild(opt);
+  });
+  const optNuevaUni = document.createElement("option");
+  optNuevaUni.value = "__nueva__";
+  optNuevaUni.textContent = "+ Otra unidad...";
+  elInputUnidad.appendChild(optNuevaUni);
+
+  if (prevUni && unidades.includes(prevUni)) {
+    elInputUnidad.value = prevUni;
+  } else if (prevUni === "__nueva__") {
+    elInputUnidad.value = "__nueva__";
+  } else {
+    elInputUnidad.value = "Unidad";
+  }
+
+  sincronizarInputsPersonalizados();
+}
+
+function sincronizarInputsPersonalizados() {
+  const esNuevaCat = elInputCategoria.value === "__nueva__";
+  elInputCategoriaNueva.classList.toggle("hidden", !esNuevaCat);
+  elInputCategoriaNueva.required = esNuevaCat;
+
+  const esNuevaUni = elInputUnidad.value === "__nueva__";
+  elInputUnidadNueva.classList.toggle("hidden", !esNuevaUni);
+  elInputUnidadNueva.required = esNuevaUni;
 }
 
 function normalizarBusqueda(texto) {
@@ -1855,6 +1938,11 @@ function abrirModalNuevo(codigoInicial = "") {
   elInputCantMayor.value = "6";
   elInputCodigo.value = codigoInicial;
   elInputFavorito.checked = false;
+  elInputCategoriaNueva.value = "";
+  elInputUnidadNueva.value = "";
+  const catDefault =
+    filtroActual !== "todas" && !filtroActual.startsWith("__") ? filtroActual : "Abarrotes";
+  poblarSelectsProducto(catDefault, "Unidad");
   actualizarPreviewGanancia();
   elModal.showModal();
   elInputNombre.focus();
@@ -1864,8 +1952,9 @@ function abrirModalEditar(producto) {
   elModalTitulo.textContent = "Editar producto";
   elInputId.value = producto.id;
   elInputNombre.value = producto.nombre;
-  elInputCategoria.value = producto.categoria;
-  elInputUnidad.value = producto.unidad;
+  elInputCategoriaNueva.value = "";
+  elInputUnidadNueva.value = "";
+  poblarSelectsProducto(producto.categoria, producto.unidad);
   elInputCosto.value = Number(producto.precioCosto).toFixed(2);
   elInputVenta.value = Number(producto.precioVenta).toFixed(2);
   elInputMayor.value = producto.precioMayor !== null ? Number(producto.precioMayor).toFixed(2) : "";
@@ -1893,8 +1982,14 @@ function guardarDesdeFormulario(event) {
 
   const id = elInputId.value.trim();
   const nombre = elInputNombre.value.trim();
-  const categoria = elInputCategoria.value.trim();
-  const unidad = elInputUnidad.value.trim();
+  const categoria =
+    elInputCategoria.value === "__nueva__"
+      ? elInputCategoriaNueva.value.trim()
+      : elInputCategoria.value.trim();
+  const unidad =
+    elInputUnidad.value === "__nueva__"
+      ? elInputUnidadNueva.value.trim()
+      : elInputUnidad.value.trim();
   const precioCosto = parseFloat(elInputCosto.value);
   const precioVenta = parseFloat(elInputVenta.value);
   const precioMayor =
@@ -2800,6 +2895,14 @@ document.getElementById("btn-cerrar-modal").addEventListener("click", () => elMo
 document.getElementById("btn-cancelar").addEventListener("click", () => elModal.close());
 elInputCosto.addEventListener("input", actualizarPreviewGanancia);
 elInputVenta.addEventListener("input", actualizarPreviewGanancia);
+elInputCategoria.addEventListener("change", () => {
+  sincronizarInputsPersonalizados();
+  if (elInputCategoria.value === "__nueva__") elInputCategoriaNueva.focus();
+});
+elInputUnidad.addEventListener("change", () => {
+  sincronizarInputsPersonalizados();
+  if (elInputUnidad.value === "__nueva__") elInputUnidadNueva.focus();
+});
 elMarginChips.forEach((chip) => {
   chip.addEventListener("click", () => aplicarMargenSugerido(Number(chip.dataset.margin)));
 });
@@ -2922,7 +3025,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "1.8.2";
+const APP_VERSION = "1.8.3";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");
