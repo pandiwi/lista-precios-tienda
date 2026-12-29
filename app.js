@@ -72,12 +72,15 @@ const elNavBtns = document.querySelectorAll("[data-view]");
 const elViews = {
   catalogo: document.getElementById("view-catalogo"),
   lista: document.getElementById("view-lista"),
+  clientes: document.getElementById("view-clientes"),
   resumen: document.getElementById("view-resumen"),
   datos: document.getElementById("view-datos"),
   ajustes: document.getElementById("view-ajustes")
 };
 const elBadgeDesktop = document.getElementById("badge-lista-desktop");
 const elBadgeMobile = document.getElementById("badge-lista-mobile");
+const elBadgeClientesDesktop = document.getElementById("badge-clientes-desktop");
+const elBadgeClientesMobile = document.getElementById("badge-clientes-mobile");
 const elFabNuevo = document.getElementById("btn-fab-nuevo");
 
 // Header y tema
@@ -330,6 +333,29 @@ const elClienteAbonarBtns = document.querySelectorAll("[data-cliente-abonar]");
 const elClienteDetalleCobrarLabel = document.getElementById("cliente-detalle-cobrar-label");
 const elClienteCobrarTodoBtns = document.querySelectorAll("[data-cliente-cobrar-todo]");
 const elClienteDetalleVentas = document.getElementById("cliente-detalle-ventas");
+
+// Sección Clientes (vista completa v2.7.0)
+const elBtnToggleFormCliente = document.getElementById("btn-toggle-form-cliente");
+const elBtnCerrarFormCliente = document.getElementById("btn-cerrar-form-cliente");
+const elBtnClientesFiadoPasado = document.getElementById("btn-clientes-fiado-pasado");
+const elClientesKpiTotal = document.getElementById("clientes-kpi-total");
+const elClientesKpiDeudores = document.getElementById("clientes-kpi-deudores");
+const elClientesKpiFiado = document.getElementById("clientes-kpi-fiado");
+const elClientesFormCard = document.getElementById("clientes-form-card");
+const elFormClienteSeccion = document.getElementById("form-cliente-seccion");
+const elSecClienteFormTitulo = document.getElementById("sec-cliente-form-titulo");
+const elSecClienteId = document.getElementById("sec-cliente-id");
+const elSecClienteNombre = document.getElementById("sec-cliente-nombre");
+const elSecClienteTelefono = document.getElementById("sec-cliente-telefono");
+const elSecClienteEtiqueta = document.getElementById("sec-cliente-etiqueta");
+const elSecClienteTope = document.getElementById("sec-cliente-tope");
+const elSecClienteNota = document.getElementById("sec-cliente-nota");
+const elBtnSecGuardarCliente = document.getElementById("btn-sec-guardar-cliente");
+const elBtnSecCancelarCliente = document.getElementById("btn-sec-cancelar-cliente");
+const elClientesSecBuscar = document.getElementById("clientes-sec-buscar");
+const elClientesSecOrden = document.getElementById("clientes-sec-orden");
+const elClientesSecFiltros = document.getElementById("clientes-sec-filtros");
+const elClientesSeccionLista = document.getElementById("clientes-seccion-lista");
 
 // Toast
 const elToast = document.getElementById("toast");
@@ -682,11 +708,18 @@ function guardarVentas() {
 
 // --- Clientes registrados ---
 function normalizarCliente(c) {
+  const etiquetaVal = ["casero", "puntual", "contado"].includes(c.etiqueta) ? c.etiqueta : "";
+  const topeNum =
+    c.topeFiado !== undefined && c.topeFiado !== null && c.topeFiado !== ""
+      ? Number(c.topeFiado)
+      : null;
   return {
     id: c.id ? String(c.id) : generarId(),
     nombre: String(c.nombre || "").trim(),
     telefono: String(c.telefono || "").trim(),
-    nota: String(c.nota || "").trim()
+    nota: String(c.nota || "").trim(),
+    etiqueta: etiquetaVal,
+    topeFiado: topeNum !== null && Number.isFinite(topeNum) && topeNum > 0 ? redondearMoneda(topeNum) : null
   };
 }
 
@@ -709,7 +742,14 @@ function cargarClientes() {
     const clave = nombre.toLowerCase();
     if (!vistos.has(clave)) {
       vistos.add(clave);
-      iniciales.push({ id: generarId(), nombre, telefono: "", nota: "" });
+      iniciales.push({
+        id: generarId(),
+        nombre,
+        telefono: "",
+        nota: "",
+        etiqueta: "",
+        topeFiado: null
+      });
     }
   });
   return iniciales;
@@ -731,7 +771,14 @@ function registrarClienteSiNoExiste(nombre) {
   const limpio = String(nombre || "").trim();
   if (!limpio || /^cliente$/i.test(limpio)) return;
   if (buscarClientePorNombre(limpio)) return;
-  clientes.push({ id: generarId(), nombre: limpio, telefono: "", nota: "" });
+  clientes.push({
+    id: generarId(),
+    nombre: limpio,
+    telefono: "",
+    nota: "",
+    etiqueta: "",
+    topeFiado: null
+  });
   clientes.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   guardarClientes();
 }
@@ -838,7 +885,8 @@ function cambiarVista(nombreVista) {
   });
 
   elNavBtns.forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.view === nombreVista);
+    const esGearEnDatos = btn.id === "btn-header-ajustes" && nombreVista === "datos";
+    btn.classList.toggle("active", btn.dataset.view === nombreVista || esGearEnDatos);
   });
 
   elFabNuevo.classList.toggle("hidden", nombreVista !== "catalogo");
@@ -847,6 +895,8 @@ function cambiarVista(nombreVista) {
     renderizarResumen();
   } else if (nombreVista === "lista") {
     renderizarListaCuenta();
+  } else if (nombreVista === "clientes") {
+    renderizarSeccionClientes();
   } else if (nombreVista === "ajustes") {
     aplicarAjustesUI();
   }
@@ -2912,6 +2962,8 @@ function renderizarResumen() {
     elResumenFiadosTotal.textContent = formatearPrecio(totalFiados);
     elResumenFiadosTotal.className = totalFiados > 0 ? "profit-negative" : "profit-positive";
   }
+  actualizarBadgeClientes();
+  if (vistaActual === "clientes") renderizarSeccionClientes();
   if (elResumenFiadosLista) {
     elResumenFiadosLista.innerHTML = "";
     if (fiadosPendientes.length === 0) {
@@ -3891,7 +3943,9 @@ function abonarFiadosCliente(clienteId, montoRaw, metodoPagoReal) {
   guardarVentas();
   renderizarResumen();
   renderizarSugerenciasClientes();
-  abrirDetalleCliente(clienteId);
+  if (elModalClientes && elModalClientes.open) {
+    abrirDetalleCliente(clienteId);
+  }
 
   const nuevaDeuda = deudaFiadoCliente(cli.nombre).total;
   if (nuevaDeuda <= 0.005) {
@@ -3949,7 +4003,9 @@ function cobrarTodosFiadosCliente(clienteId, metodoPagoReal) {
   guardarVentas();
   renderizarResumen();
   renderizarSugerenciasClientes();
-  abrirDetalleCliente(clienteId);
+  if (elModalClientes && elModalClientes.open) {
+    abrirDetalleCliente(clienteId);
+  }
   mostrarToast(`Cobrado todo a ${cli.nombre} (${formatearPrecio(total)} · ${metodoPagoReal})`);
 }
 
@@ -4195,11 +4251,558 @@ function compartirPedidoReposicion() {
   window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
 }
 
+// --- Sección Completa de Clientes (v2.7.0) ---
+let clienteExpandidoId = null;
+let filtroClientesSec = "todos"; // "todos" | "deuda" | "caseros" | "contado"
+
+function estadisticasCliente(cli) {
+  const clave = normalizarBusqueda(cli.nombre);
+  const historial = ventas.filter((v) => normalizarBusqueda(v.cliente) === clave);
+  const pendientes = historial.filter(esVentaFiadoPendiente);
+  const pagadas = historial.filter((v) => !esVentaFiadoPendiente(v));
+  const ordenadas = [...pendientes, ...pagadas];
+  const totalDeuda = redondearMoneda(
+    pendientes.reduce((acc, v) => acc + saldoPendienteVenta(v), 0)
+  );
+  const totalComprado = redondearMoneda(
+    historial.reduce((acc, v) => acc + Number(v.total || 0), 0)
+  );
+  const ultimaFecha = historial.length > 0 ? historial[0].fecha : "";
+  const esCasero = cli.etiqueta === "casero" || historial.length >= 3;
+  const superoTope = cli.topeFiado !== null && cli.topeFiado > 0 && totalDeuda > cli.topeFiado;
+  return {
+    historial,
+    pendientes,
+    pagadas,
+    ordenadas,
+    totalDeuda,
+    totalComprado,
+    cantidadCompras: historial.length,
+    ultimaFecha,
+    esCasero,
+    superoTope
+  };
+}
+
+function actualizarBadgeClientes() {
+  const deudoresSet = new Set();
+  ventas.forEach((v) => {
+    if (esVentaFiadoPendiente(v) && saldoPendienteVenta(v) > 0) {
+      deudoresSet.add(normalizarBusqueda(v.cliente || "cliente"));
+    }
+  });
+  const cant = deudoresSet.size;
+  [elBadgeClientesDesktop, elBadgeClientesMobile].forEach((badge) => {
+    if (!badge) return;
+    badge.textContent = String(cant);
+    badge.classList.toggle("hidden", cant === 0);
+  });
+}
+
+function abrirFormClienteSeccion(cli = null) {
+  if (!elClientesFormCard || !elFormClienteSeccion) return;
+  elFormClienteSeccion.reset();
+  if (cli) {
+    elSecClienteFormTitulo.textContent = `Editar cliente: ${cli.nombre}`;
+    elSecClienteId.value = cli.id;
+    elSecClienteNombre.value = cli.nombre || "";
+    elSecClienteTelefono.value = cli.telefono || "";
+    elSecClienteEtiqueta.value = cli.etiqueta || "";
+    elSecClienteTope.value = cli.topeFiado !== null && cli.topeFiado !== undefined ? String(cli.topeFiado) : "";
+    elSecClienteNota.value = cli.nota || "";
+    elBtnSecGuardarCliente.textContent = "Actualizar cliente";
+  } else {
+    elSecClienteFormTitulo.textContent = "Nuevo cliente";
+    elSecClienteId.value = "";
+    elBtnSecGuardarCliente.textContent = "Guardar cliente";
+  }
+  elClientesFormCard.classList.remove("hidden");
+  elSecClienteNombre.focus();
+}
+
+function cerrarFormClienteSeccion() {
+  if (!elClientesFormCard || !elFormClienteSeccion) return;
+  elFormClienteSeccion.reset();
+  elSecClienteId.value = "";
+  elClientesFormCard.classList.add("hidden");
+}
+
+function guardarClienteSeccion(event) {
+  event.preventDefault();
+  const id = elSecClienteId.value.trim();
+  const nombre = elSecClienteNombre.value.trim();
+  const telefono = elSecClienteTelefono.value.trim();
+  const etiqueta = ["casero", "puntual", "contado"].includes(elSecClienteEtiqueta.value)
+    ? elSecClienteEtiqueta.value
+    : "";
+  const topeVal = parseFloat(elSecClienteTope.value);
+  const topeFiado = !Number.isNaN(topeVal) && topeVal > 0 ? redondearMoneda(topeVal) : null;
+  const nota = elSecClienteNota.value.trim();
+
+  if (!nombre) return;
+
+  if (id) {
+    clientes = clientes.map((c) =>
+      c.id === id ? { ...c, nombre, telefono, etiqueta, topeFiado, nota } : c
+    );
+    mostrarToast("Cliente actualizado");
+  } else {
+    const existente = buscarClientePorNombre(nombre);
+    if (existente) {
+      clientes = clientes.map((c) =>
+        c.id === existente.id
+          ? {
+              ...c,
+              nombre,
+              telefono: telefono || c.telefono,
+              etiqueta: etiqueta || c.etiqueta,
+              topeFiado: topeFiado !== null ? topeFiado : c.topeFiado,
+              nota: nota || c.nota
+            }
+          : c
+      );
+      clienteExpandidoId = existente.id;
+      mostrarToast("Cliente ya existía, datos actualizados");
+    } else {
+      const nuevo = { id: generarId(), nombre, telefono, etiqueta, topeFiado, nota };
+      clientes.push(nuevo);
+      clienteExpandidoId = nuevo.id;
+      mostrarToast(`Cliente "${nombre}" guardado`);
+    }
+  }
+
+  clientes.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  guardarClientes();
+  cerrarFormClienteSeccion();
+  renderizarSeccionClientes();
+  renderizarSugerenciasClientes();
+}
+
+function crearPillEtiquetaCliente(etiqueta, esFrecuente = false) {
+  if (etiqueta === "casero") {
+    const p = document.createElement("span");
+    p.className = "client-tag-pill is-casero";
+    p.textContent = "★ Casero VIP";
+    return p;
+  }
+  if (etiqueta === "puntual") {
+    const p = document.createElement("span");
+    p.className = "client-tag-pill is-puntual";
+    p.textContent = "Fía puntual";
+    return p;
+  }
+  if (etiqueta === "contado") {
+    const p = document.createElement("span");
+    p.className = "client-tag-pill is-contado";
+    p.textContent = "Solo contado";
+    return p;
+  }
+  if (esFrecuente) {
+    const p = document.createElement("span");
+    p.className = "client-tag-pill is-casero";
+    p.textContent = "★ Frecuente";
+    return p;
+  }
+  return null;
+}
+
+function renderizarSeccionClientes() {
+  if (!elClientesSeccionLista) return;
+
+  const conStats = clientes.map((cli) => ({ cli, stats: estadisticasCliente(cli) }));
+  const totalClientes = conStats.length;
+  const conDeudaList = conStats.filter((x) => x.stats.totalDeuda > 0);
+  const caserosList = conStats.filter((x) => x.stats.esCasero);
+  const contadoList = conStats.filter((x) => x.cli.etiqueta === "contado");
+  const totalFiadoGlobal = redondearMoneda(
+    conDeudaList.reduce((acc, x) => acc + x.stats.totalDeuda, 0)
+  );
+
+  if (elClientesKpiTotal) elClientesKpiTotal.textContent = String(totalClientes);
+  if (elClientesKpiDeudores) {
+    elClientesKpiDeudores.textContent = String(conDeudaList.length);
+    elClientesKpiDeudores.className = conDeudaList.length > 0 ? "profit-negative" : "profit-positive";
+  }
+  if (elClientesKpiFiado) {
+    elClientesKpiFiado.textContent = formatearPrecio(totalFiadoGlobal);
+    elClientesKpiFiado.className = totalFiadoGlobal > 0 ? "profit-negative" : "profit-positive";
+  }
+  actualizarBadgeClientes();
+
+  // Chips de filtro con toggle al volver a tocar
+  if (elClientesSecFiltros) {
+    elClientesSecFiltros.innerHTML = "";
+    const opciones = [
+      { key: "todos", label: `Todos (${totalClientes})`, extra: "" },
+      { key: "deuda", label: `Con deuda (${conDeudaList.length})`, extra: conDeudaList.length > 0 ? "chip-alert" : "" },
+      { key: "caseros", label: `★ Caseros (${caserosList.length})`, extra: "" },
+      ...(contadoList.length > 0
+        ? [{ key: "contado", label: `Solo contado (${contadoList.length})`, extra: "" }]
+        : [])
+    ];
+    opciones.forEach((op) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const activo = filtroClientesSec === op.key;
+      btn.className = `chip ${op.extra} ${activo ? "active" : ""}`.trim();
+      btn.textContent = op.label;
+      btn.setAttribute("aria-pressed", String(activo));
+      btn.addEventListener("click", () => {
+        if (op.key !== "todos" && filtroClientesSec === op.key) {
+          filtroClientesSec = "todos";
+        } else {
+          filtroClientesSec = op.key;
+        }
+        renderizarSeccionClientes();
+      });
+      elClientesSecFiltros.appendChild(btn);
+    });
+  }
+
+  // Filtrar y ordenar
+  const q = normalizarBusqueda(elClientesSecBuscar ? elClientesSecBuscar.value : "");
+  const orden = elClientesSecOrden ? elClientesSecOrden.value : "deuda";
+
+  const filtrados = conStats
+    .filter(({ cli, stats }) => {
+      if (filtroClientesSec === "deuda" && stats.totalDeuda <= 0) return false;
+      if (filtroClientesSec === "caseros" && !stats.esCasero) return false;
+      if (filtroClientesSec === "contado" && cli.etiqueta !== "contado") return false;
+      if (!q) return true;
+      return (
+        normalizarBusqueda(cli.nombre).includes(q) ||
+        String(cli.telefono || "").includes(q) ||
+        normalizarBusqueda(cli.nota || "").includes(q)
+      );
+    })
+    .sort((a, b) => {
+      if (orden === "comprado") {
+        if (b.stats.totalComprado !== a.stats.totalComprado) {
+          return b.stats.totalComprado - a.stats.totalComprado;
+        }
+      } else if (orden === "frecuencia") {
+        if (b.stats.cantidadCompras !== a.stats.cantidadCompras) {
+          return b.stats.cantidadCompras - a.stats.cantidadCompras;
+        }
+      } else if (orden === "deuda") {
+        if (b.stats.totalDeuda !== a.stats.totalDeuda) {
+          return b.stats.totalDeuda - a.stats.totalDeuda;
+        }
+        if (b.stats.totalComprado !== a.stats.totalComprado) {
+          return b.stats.totalComprado - a.stats.totalComprado;
+        }
+      }
+      return a.cli.nombre.localeCompare(b.cli.nombre, "es");
+    });
+
+  elClientesSeccionLista.innerHTML = "";
+  if (filtrados.length === 0) {
+    elClientesSeccionLista.innerHTML = `<div class="panel-card"><p class="help-text">${
+      totalClientes === 0
+        ? "Aún no tienes clientes registrados. Toca <strong>+ Nuevo cliente</strong> o registra una venta/fiado con nombre en <strong>Lista</strong>."
+        : "No hay clientes que coincidan con ese filtro o búsqueda."
+    }</p></div>`;
+    return;
+  }
+
+  filtrados.forEach(({ cli, stats }) => {
+    const abierto = clienteExpandidoId === cli.id;
+    const card = document.createElement("div");
+    card.className = `client-acc-card ${abierto ? "is-open" : ""}`;
+
+    // Cabecera tocable (despliega/cierra el cliente)
+    const head = document.createElement("div");
+    head.className = "client-acc-head";
+    head.addEventListener("click", () => {
+      clienteExpandidoId = abierto ? null : cli.id;
+      renderizarSeccionClientes();
+    });
+
+    const info = document.createElement("div");
+    info.className = "client-acc-info";
+
+    const titleRow = document.createElement("div");
+    titleRow.className = "client-acc-title-row";
+    const nameEl = document.createElement("span");
+    nameEl.className = "client-acc-name";
+    nameEl.textContent = cli.nombre;
+    titleRow.appendChild(nameEl);
+
+    const tagPill = crearPillEtiquetaCliente(cli.etiqueta, stats.cantidadCompras >= 3);
+    if (tagPill) titleRow.appendChild(tagPill);
+
+    if (stats.superoTope) {
+      const topePill = document.createElement("span");
+      topePill.className = "expiry-pill is-expired";
+      topePill.textContent = `Superó tope ${formatearPrecio(cli.topeFiado)}`;
+      titleRow.appendChild(topePill);
+    }
+
+    const metrics = document.createElement("div");
+    metrics.className = "client-acc-metrics";
+    const partes = [
+      `${stats.cantidadCompras} ${stats.cantidadCompras === 1 ? "compra" : "compras"}`,
+      `Comprado: ${formatearPrecio(stats.totalComprado)}`
+    ];
+    if (stats.ultimaFecha) {
+      partes.push(`Última: ${formatearFechaCorta(stats.ultimaFecha)}`);
+    }
+    metrics.textContent = partes.join(" · ");
+
+    info.append(titleRow, metrics);
+
+    const right = document.createElement("div");
+    right.className = "client-acc-right";
+
+    const debtPill = document.createElement("span");
+    if (stats.totalDeuda > 0) {
+      debtPill.className = "expiry-pill is-expired";
+      debtPill.textContent = `Debe ${formatearPrecio(stats.totalDeuda)}`;
+    } else {
+      debtPill.className = "stock-pill stock-ok";
+      debtPill.textContent = "Al día";
+    }
+
+    const chev = document.createElement("span");
+    chev.className = "client-acc-chevron";
+    chev.textContent = "▾";
+
+    right.append(debtPill, chev);
+    head.append(info, right);
+    card.appendChild(head);
+
+    // Cuerpo desplegable
+    if (abierto) {
+      const body = document.createElement("div");
+      body.className = "client-acc-body";
+
+      // Datos extra del cliente
+      const extraPartes = [];
+      if (cli.telefono) extraPartes.push(`WhatsApp: ${cli.telefono}`);
+      if (cli.topeFiado) extraPartes.push(`Tope fiado: ${formatearPrecio(cli.topeFiado)}`);
+      if (cli.nota) extraPartes.push(cli.nota);
+      if (extraPartes.length > 0) {
+        const extraEl = document.createElement("div");
+        extraEl.className = "help-text";
+        extraEl.textContent = extraPartes.join(" · ");
+        body.appendChild(extraEl);
+      }
+
+      // Barra de acciones rápidas del cliente
+      const actionsBar = document.createElement("div");
+      actionsBar.className = "client-acc-actions-bar";
+
+      const leftActs = document.createElement("div");
+      leftActs.className = "fiado-actions";
+
+      const btnUsar = document.createElement("button");
+      btnUsar.type = "button";
+      btnUsar.className = "btn btn-sm btn-primary";
+      btnUsar.textContent = "Usar en Lista";
+      btnUsar.addEventListener("click", () => {
+        cuentaActiva().cliente = cli.nombre;
+        guardarCuentas();
+        cambiarVista("lista");
+        renderizarListaCuenta();
+        mostrarToast(`Cliente seleccionado: ${cli.nombre}`);
+      });
+
+      const btnWa = document.createElement("button");
+      btnWa.type = "button";
+      btnWa.className = "btn btn-sm btn-whatsapp";
+      btnWa.textContent = stats.totalDeuda > 0 ? "Cobrar WhatsApp" : "WhatsApp";
+      btnWa.addEventListener("click", () => recordarDeudaTotalClienteWhatsApp(cli));
+
+      const btnFiadoPasado = document.createElement("button");
+      btnFiadoPasado.type = "button";
+      btnFiadoPasado.className = "btn btn-sm btn-secondary";
+      btnFiadoPasado.textContent = "+ Fiado pasado";
+      btnFiadoPasado.addEventListener("click", () => abrirModalFiadoPasado(cli.nombre));
+
+      leftActs.append(btnUsar, btnWa, btnFiadoPasado);
+
+      const rightActs = document.createElement("div");
+      rightActs.className = "fiado-actions";
+
+      const btnEdit = document.createElement("button");
+      btnEdit.type = "button";
+      btnEdit.className = "btn-icon";
+      btnEdit.innerHTML = SVG_EDIT;
+      btnEdit.title = "Editar cliente";
+      btnEdit.addEventListener("click", () => abrirFormClienteSeccion(cli));
+
+      const btnDel = document.createElement("button");
+      btnDel.type = "button";
+      btnDel.className = "btn-icon delete";
+      btnDel.innerHTML = SVG_TRASH;
+      btnDel.title = "Eliminar cliente";
+      btnDel.addEventListener("click", () => {
+        if (
+          !confirm(
+            `¿Eliminar a "${cli.nombre}" de clientes registrados? (Sus ventas en el historial se mantienen).`
+          )
+        ) {
+          return;
+        }
+        clientes = clientes.filter((c) => c.id !== cli.id);
+        if (clienteExpandidoId === cli.id) clienteExpandidoId = null;
+        guardarClientes();
+        renderizarSeccionClientes();
+        renderizarSugerenciasClientes();
+        mostrarToast("Cliente eliminado");
+      });
+
+      rightActs.append(btnEdit, btnDel);
+      actionsBar.append(leftActs, rightActs);
+      body.appendChild(actionsBar);
+
+      // Barra de abono / cancelación total si tiene deuda pendiente
+      if (stats.pendientes.length > 0) {
+        const payBar = document.createElement("div");
+        payBar.className = "sale-detail-fiado-bar";
+        payBar.style.backgroundColor = "var(--surface)";
+
+        const secAbono = document.createElement("div");
+        secAbono.className = "fiado-pay-section";
+        const lblAbono = document.createElement("span");
+        lblAbono.className = "help-text";
+        lblAbono.innerHTML = "<strong>Abonar a cuenta:</strong>";
+        const abonoRow = document.createElement("div");
+        abonoRow.className = "fiado-abono-row";
+
+        const inputAbono = document.createElement("input");
+        inputAbono.type = "number";
+        inputAbono.className = "fiado-abono-input";
+        inputAbono.min = "0.01";
+        inputAbono.max = String(stats.totalDeuda);
+        inputAbono.step = "0.10";
+        inputAbono.placeholder = `Monto (máx. ${stats.totalDeuda.toFixed(2)})`;
+        abonoRow.appendChild(inputAbono);
+
+        ["Efectivo", "Yape", "Plin"].forEach((metodo) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "btn btn-sm btn-secondary";
+          b.textContent = metodo;
+          b.addEventListener("click", () => {
+            const monto = parseFloat(inputAbono.value);
+            if (Number.isNaN(monto) || monto <= 0) {
+              mostrarToast("Escribe cuánto está abonando");
+              inputAbono.focus();
+              return;
+            }
+            abonarFiadosCliente(cli.id, monto, metodo);
+          });
+          abonoRow.appendChild(b);
+        });
+        secAbono.append(lblAbono, abonoRow);
+
+        const secTodo = document.createElement("div");
+        secTodo.className = "fiado-pay-section fiado-pay-section-sep";
+        const lblTodo = document.createElement("span");
+        lblTodo.className = "help-text";
+        lblTodo.innerHTML = `<strong>O cancelar todo (${stats.pendientes.length} ${
+          stats.pendientes.length === 1 ? "fiado" : "fiados"
+        } · ${formatearPrecio(stats.totalDeuda)}):</strong>`;
+        const todoRow = document.createElement("div");
+        todoRow.className = "fiado-actions";
+
+        ["Efectivo", "Yape", "Plin"].forEach((metodo) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "btn btn-sm btn-primary";
+          b.textContent = metodo;
+          b.addEventListener("click", () => cobrarTodosFiadosCliente(cli.id, metodo));
+          todoRow.appendChild(b);
+        });
+        secTodo.append(lblTodo, todoRow);
+
+        payBar.append(secAbono, secTodo);
+        body.appendChild(payBar);
+      }
+
+      // Historial de cuentas y compras desplegado
+      const ventasWrap = document.createElement("div");
+      ventasWrap.className = "sales-list";
+
+      if (stats.ordenadas.length === 0) {
+        ventasWrap.innerHTML =
+          '<p class="help-text">Todavía no tiene compras ni fiados registrados.</p>';
+      } else {
+        stats.ordenadas.forEach((v) => {
+          const esPend = esVentaFiadoPendiente(v);
+          const abonado = totalAbonadoVenta(v);
+          const saldo = saldoPendienteVenta(v);
+
+          const row = document.createElement("div");
+          row.className = "sale-item is-clickable";
+          row.style.backgroundColor = "var(--surface)";
+          row.title = "Toca para ver productos y abonos";
+          row.addEventListener("click", () => abrirModalDetalleVenta(v.id));
+
+          const left = document.createElement("div");
+          const topLine = document.createElement("div");
+          const fechaStrong = document.createElement("strong");
+          fechaStrong.textContent = `${formatearFechaCorta(v.fecha)} · ${v.hora || ""}`;
+          topLine.appendChild(fechaStrong);
+          if (esPend) {
+            const badge = document.createElement("span");
+            badge.className = abonado > 0 ? "expiry-pill is-soon" : "expiry-pill is-expired";
+            badge.style.marginLeft = "0.4rem";
+            badge.textContent = abonado > 0 ? "Abono parcial" : "Fiado pend.";
+            topLine.appendChild(badge);
+          }
+
+          const cantItems = Array.isArray(v.items) ? v.items.length : 0;
+          const meta = document.createElement("div");
+          meta.className = "help-text";
+          const estadoTxt = esPend
+            ? abonado > 0
+              ? `Abonó ${formatearPrecio(abonado)} de ${formatearPrecio(v.total)}`
+              : "Pendiente de pago"
+            : v.fueFiado && v.pagado
+            ? `Fiado pagado (${v.metodoPago})`
+            : v.metodoPago;
+          meta.textContent = `${estadoTxt} · ${cantItems} ${cantItems === 1 ? "item" : "items"}`;
+
+          const hint = document.createElement("div");
+          hint.className = "sale-detail-hint";
+          hint.textContent = "Ver productos y abonos →";
+          left.append(topLine, meta, hint);
+
+          const rightStack = document.createElement("div");
+          rightStack.className = "fiado-saldo-stack";
+          const montoMain = document.createElement("strong");
+          montoMain.className = esPend ? "profit-negative" : "price-cell";
+          montoMain.textContent = formatearPrecio(esPend ? saldo : v.total);
+          rightStack.appendChild(montoMain);
+          if (esPend && abonado > 0) {
+            const montoSub = document.createElement("span");
+            montoSub.className = "fiado-saldo-sub";
+            montoSub.textContent = `de ${formatearPrecio(v.total)}`;
+            rightStack.appendChild(montoSub);
+          }
+
+          row.append(left, rightStack);
+          ventasWrap.appendChild(row);
+        });
+      }
+
+      body.appendChild(ventasWrap);
+      card.appendChild(body);
+    }
+
+    elClientesSeccionLista.appendChild(card);
+  });
+}
+
 function renderizarTodo() {
   aplicarAjustesUI();
   renderizarCatalogo();
+  actualizarBadgeClientes();
   if (vistaActual === "resumen") renderizarResumen();
   if (vistaActual === "lista") renderizarListaCuenta();
+  if (vistaActual === "clientes") renderizarSeccionClientes();
 }
 
 // --- Modal Crear / Editar Producto ---
@@ -6109,10 +6712,39 @@ if (elBtnIrACobrar) {
   });
 }
 if (elBtnAbrirClientes) {
-  elBtnAbrirClientes.addEventListener("click", abrirModalClientes);
+  elBtnAbrirClientes.addEventListener("click", () => cambiarVista("clientes"));
 }
 if (elBtnResumenClientes) {
-  elBtnResumenClientes.addEventListener("click", abrirModalClientes);
+  elBtnResumenClientes.addEventListener("click", () => cambiarVista("clientes"));
+}
+
+// Sección Clientes (vista completa v2.7.0)
+if (elBtnToggleFormCliente) {
+  elBtnToggleFormCliente.addEventListener("click", () => {
+    if (elClientesFormCard && !elClientesFormCard.classList.contains("hidden") && !elSecClienteId.value) {
+      cerrarFormClienteSeccion();
+    } else {
+      abrirFormClienteSeccion(null);
+    }
+  });
+}
+if (elBtnCerrarFormCliente) {
+  elBtnCerrarFormCliente.addEventListener("click", cerrarFormClienteSeccion);
+}
+if (elBtnSecCancelarCliente) {
+  elBtnSecCancelarCliente.addEventListener("click", cerrarFormClienteSeccion);
+}
+if (elBtnClientesFiadoPasado) {
+  elBtnClientesFiadoPasado.addEventListener("click", () => abrirModalFiadoPasado(""));
+}
+if (elFormClienteSeccion) {
+  elFormClienteSeccion.addEventListener("submit", guardarClienteSeccion);
+}
+if (elClientesSecBuscar) {
+  elClientesSecBuscar.addEventListener("input", renderizarSeccionClientes);
+}
+if (elClientesSecOrden) {
+  elClientesSecOrden.addEventListener("change", renderizarSeccionClientes);
 }
 
 // Detalle de venta / Fiado
@@ -6282,7 +6914,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "2.6.1";
+const APP_VERSION = "2.7.0";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");

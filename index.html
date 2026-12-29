@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json?v=2.6.1" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.6.1" />
-    <link rel="apple-touch-icon" href="./icon.svg?v=2.6.1" />
+    <link rel="manifest" href="./manifest.json?v=2.7.0" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.7.0" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=2.7.0" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=2.6.1" />
+    <link rel="stylesheet" href="./styles.css?v=2.7.0" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg?v=2.6.1" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=2.7.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -51,13 +51,13 @@
             <svg class="ico" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
             Lista <span id="badge-lista-desktop" class="nav-badge hidden">0</span>
           </button>
+          <button type="button" class="nav-pill" data-view="clientes">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Clientes <span id="badge-clientes-desktop" class="nav-badge nav-badge-danger hidden">0</span>
+          </button>
           <button type="button" class="nav-pill" data-view="resumen">
             <svg class="ico" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
             Resumen
-          </button>
-          <button type="button" class="nav-pill" data-view="datos">
-            <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            Importar
           </button>
         </nav>
 
@@ -624,8 +624,111 @@
         </div>
       </section>
 
+      <!-- VISTA 3B: CLIENTES -->
+      <section id="view-clientes" class="view-section hidden">
+        <div class="section-head section-head-row">
+          <div>
+            <h2 class="title-with-ico">
+              <svg class="ico ico-md" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              Clientes
+            </h2>
+            <p class="subtitle">Caseros frecuentes, historial de compras y control de fiados</p>
+          </div>
+          <div class="fiado-actions">
+            <button id="btn-clientes-fiado-pasado" type="button" class="btn btn-secondary btn-sm">+ Fiado pasado</button>
+            <button id="btn-toggle-form-cliente" type="button" class="btn btn-primary btn-sm">+ Nuevo cliente</button>
+          </div>
+        </div>
+
+        <!-- KPIs de Clientes -->
+        <div class="inv-grid" style="margin-bottom: 0.9rem;">
+          <div class="inv-stat">
+            <span class="inv-label">Clientes</span>
+            <strong id="clientes-kpi-total">0</strong>
+          </div>
+          <div class="inv-stat">
+            <span class="inv-label">Con deuda</span>
+            <strong id="clientes-kpi-deudores" class="profit-negative">0</strong>
+          </div>
+          <div class="inv-stat">
+            <span class="inv-label">Fiado pend.</span>
+            <strong id="clientes-kpi-fiado" class="profit-negative">S/ 0.00</strong>
+          </div>
+        </div>
+
+        <!-- Formulario colapsable Nuevo / Editar Cliente -->
+        <div id="clientes-form-card" class="panel-card hidden" style="margin-bottom: 0.9rem;">
+          <div class="panel-header-row" style="margin-bottom: 0.6rem;">
+            <h3 id="sec-cliente-form-titulo">Nuevo cliente</h3>
+            <button type="button" id="btn-cerrar-form-cliente" class="btn-link">Cerrar</button>
+          </div>
+          <form id="form-cliente-seccion">
+            <input type="hidden" id="sec-cliente-id" />
+            <div class="form-row">
+              <div class="form-group">
+                <label for="sec-cliente-nombre">Nombre *</label>
+                <input type="text" id="sec-cliente-nombre" required placeholder="Ej. Sra. María" autocomplete="off" />
+              </div>
+              <div class="form-group">
+                <label for="sec-cliente-telefono">WhatsApp (opcional)</label>
+                <input type="tel" id="sec-cliente-telefono" placeholder="Ej. 987654321" autocomplete="off" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="sec-cliente-etiqueta">Tipo / confianza</label>
+                <select id="sec-cliente-etiqueta">
+                  <option value="">Normal</option>
+                  <option value="casero">★ Casero VIP (buen precio)</option>
+                  <option value="puntual">Fía puntual</option>
+                  <option value="contado">Solo contado (no fiar)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="sec-cliente-tope">Tope fiado (<span class="currency-symbol">S/</span> · opcional)</label>
+                <input type="number" id="sec-cliente-tope" min="0" step="1" placeholder="Ej. 50.00" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="sec-cliente-nota">Nota / referencia (opcional)</label>
+              <input type="text" id="sec-cliente-nota" placeholder="Ej. Casa verde, vecino del frente, suele comprar al por mayor..." autocomplete="off" />
+            </div>
+            <div class="fiado-actions">
+              <button type="submit" id="btn-sec-guardar-cliente" class="btn btn-primary btn-sm">Guardar cliente</button>
+              <button type="button" id="btn-sec-cancelar-cliente" class="btn btn-secondary btn-sm">Cancelar</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Buscador, filtros y orden -->
+        <div class="clientes-toolbar">
+          <div class="clientes-toolbar-top">
+            <input
+              type="search"
+              id="clientes-sec-buscar"
+              placeholder="Buscar cliente por nombre, teléfono o nota..."
+              autocomplete="off"
+            />
+            <select id="clientes-sec-orden" aria-label="Ordenar clientes">
+              <option value="deuda">Mayor deuda primero</option>
+              <option value="comprado">Más compras (S/)</option>
+              <option value="frecuencia">Más frecuentes</option>
+              <option value="nombre">Nombre (A–Z)</option>
+            </select>
+          </div>
+          <div id="clientes-sec-filtros" class="chips-bar" role="group" aria-label="Filtrar clientes"></div>
+        </div>
+
+        <!-- Lista desplegable de clientes -->
+        <div id="clientes-seccion-lista" class="clients-accordion-list"></div>
+      </section>
+
       <!-- VISTA 4: IMPORTAR -->
       <section id="view-datos" class="view-section hidden">
+        <div class="subview-switcher" role="tablist" aria-label="Secciones de ajustes y datos">
+          <button type="button" class="subview-tab" data-view="ajustes">Configuración</button>
+          <button type="button" class="subview-tab active" data-view="datos">Importar y Datos</button>
+        </div>
         <div class="section-head">
           <h2 class="title-with-ico">
             <svg class="ico ico-md" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -745,6 +848,10 @@
 
       <!-- VISTA 5: AJUSTES -->
       <section id="view-ajustes" class="view-section hidden">
+        <div class="subview-switcher" role="tablist" aria-label="Secciones de ajustes y datos">
+          <button type="button" class="subview-tab active" data-view="ajustes">Configuración</button>
+          <button type="button" class="subview-tab" data-view="datos">Importar y Datos</button>
+        </div>
         <div class="section-head">
           <h2 class="title-with-ico">
             <svg class="ico ico-md" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -759,7 +866,7 @@
             <div>
               <div class="update-section-head">
                 <h3>Actualizaciones</h3>
-                <span id="ajuste-version-pill" class="badge">v2.6.1</span>
+                <span id="ajuste-version-pill" class="badge">v2.7.0</span>
               </div>
               <p class="help-text">
                 Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
@@ -882,7 +989,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v2.6.1 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v2.7.0 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -913,13 +1020,16 @@
         </span>
         <span>Lista</span>
       </button>
+      <button type="button" class="bottom-nav-item" data-view="clientes">
+        <span class="nav-ico-wrap">
+          <svg class="ico nav-svg" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span id="badge-clientes-mobile" class="nav-badge-dot nav-badge-danger hidden">0</span>
+        </span>
+        <span>Clientes</span>
+      </button>
       <button type="button" class="bottom-nav-item" data-view="resumen">
         <svg class="ico nav-svg" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
         <span>Resumen</span>
-      </button>
-      <button type="button" class="bottom-nav-item" data-view="datos">
-        <svg class="ico nav-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        <span>Importar</span>
       </button>
     </nav>
 
@@ -1579,6 +1689,6 @@
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script src="./app.js?v=2.6.1" defer></script>
+    <script src="./app.js?v=2.7.0" defer></script>
   </body>
 </html>
