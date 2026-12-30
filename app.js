@@ -1158,23 +1158,20 @@ function renderizarChipsCategorias() {
 const CATEGORIAS_BASE = [
   "Abarrotes",
   "Aseo personal",
-  "Bazar y ferretería",
   "Bebés",
   "Bebidas",
   "Carnes y pollos",
-  "Condimentos y especias",
-  "Desayuno y cereales",
+  "Condimentos",
   "Descartables",
-  "Embutidos y fiambres",
-  "Farmacia básica",
+  "Embutidos",
   "Frutas y verduras",
-  "Helados y congelados",
-  "Lácteos y huevos",
-  "Librería y útiles",
-  "Licores y cervezas",
-  "Limpieza del hogar",
+  "Helados",
+  "Lácteos",
+  "Librería",
+  "Licores",
+  "Limpieza",
   "Mascotas",
-  "Panadería y pastelería",
+  "Panadería",
   "Snacks y golosinas",
   "Otros"
 ];
@@ -1182,25 +1179,22 @@ const CATEGORIAS_BASE = [
 const ALIAS_CATEGORIAS = [
   { re: /^(frutas?|verduras?|frutas?\s+y\s+verduras?|hortalizas?|vegetales?)$/, cat: "Frutas y verduras" },
   { re: /^(carnes?|pollos?|aves?|pescados?|carniceria|carnes?\s+y\s+pollos?)$/, cat: "Carnes y pollos" },
-  { re: /^(embutidos?|fiambres?|embutidos?\s+y\s+fiambres?|charcuteria)$/, cat: "Embutidos y fiambres" },
-  { re: /^(lacteos?|huevos?|lacteos?\s+y\s+huevos?)$/, cat: "Lácteos y huevos" },
+  { re: /^(embutidos?|fiambres?|embutidos?\s+y\s+fiambres?)$/, cat: "Embutidos" },
+  { re: /^(lacteos?|huevos?|lacteos?\s+y\s+huevos?)$/, cat: "Lácteos" },
   { re: /^(bebidas?|gaseosas?|aguas?|jugos?|refrescos?)$/, cat: "Bebidas" },
-  { re: /^(licores?|cervezas?|trago|vinos?|licores?\s+y\s+cervezas?)$/, cat: "Licores y cervezas" },
-  { re: /^(abarrotes?|granel|menestras?)$/, cat: "Abarrotes" },
-  { re: /^(helados?|congelados?|helados?\s+y\s+congelados?)$/, cat: "Helados y congelados" },
-  { re: /^(pan|panaderia|pasteleria|panaderia\s+y\s+pasteleria)$/, cat: "Panadería y pastelería" },
+  { re: /^(licores?|cervezas?|trago|vinos?|licores?\s+y\s+cervezas?)$/, cat: "Licores" },
+  { re: /^(abarrotes?|granel|menestras?|desayunos?|cereales?)$/, cat: "Abarrotes" },
+  { re: /^(helados?|congelados?|helados?\s+y\s+congelados?)$/, cat: "Helados" },
+  { re: /^(pan|panaderia|pasteleria|panaderia\s+y\s+pasteleria)$/, cat: "Panadería" },
   { re: /^(snacks?|golosinas?|galletas?|chocolates?|dulces?|snacks?\s+y\s+golosinas?)$/, cat: "Snacks y golosinas" },
-  { re: /^(desayunos?|cereales?|infusiones?|desayuno\s+y\s+cereales?)$/, cat: "Desayuno y cereales" },
-  { re: /^(condimentos?|especias?|salsas?|sazonadores?|condimentos?\s+y\s+especias?)$/, cat: "Condimentos y especias" },
-  { re: /^(limpieza|hogar|detergentes?|limpieza\s+del\s+hogar)$/, cat: "Limpieza del hogar" },
+  { re: /^(condimentos?|especias?|salsas?|sazonadores?)$/, cat: "Condimentos" },
+  { re: /^(limpieza|hogar|detergentes?|limpieza\s+del\s+hogar)$/, cat: "Limpieza" },
   { re: /^(aseo|higiene|personal|aseo\s+personal)$/, cat: "Aseo personal" },
   { re: /^(bebes?|panales?)$/, cat: "Bebés" },
   { re: /^(mascotas?|perros?|gatos?)$/, cat: "Mascotas" },
-  { re: /^(libreria|utiles?|escolares?|libreria\s+y\s+utiles?)$/, cat: "Librería y útiles" },
+  { re: /^(libreria|utiles?|escolares?)$/, cat: "Librería" },
   { re: /^(descartables?|envases?|bolsas?)$/, cat: "Descartables" },
-  { re: /^(bazar|ferreteria|pilas?|bazar\s+y\s+ferreteria)$/, cat: "Bazar y ferretería" },
-  { re: /^(farmacia|botiquin|medicinas?|farmacia\s+basica)$/, cat: "Farmacia básica" },
-  { re: /^(otros?|general|varios?)$/, cat: "Otros" }
+  { re: /^(otros?|general|varios?|bazar|ferreteria|farmacia)$/, cat: "Otros" }
 ];
 
 function resolverAliasCategoria(texto) {
@@ -1267,17 +1261,7 @@ function renderizarEditorCategorias() {
     const btnGuardar = document.createElement("button");
     btnGuardar.type = "button";
     btnGuardar.className = "btn btn-sm btn-primary";
-    btnGuardar.textContent = "Guardar";
-
-    const actualizarEtiquetaBoton = () => {
-      const nuevo = input.value.trim();
-      const existeOtra =
-        nuevo &&
-        normalizarBusqueda(nuevo) !== normalizarBusqueda(catActual) &&
-        lista.some(([c]) => normalizarBusqueda(c) === normalizarBusqueda(nuevo));
-      btnGuardar.textContent = existeOtra ? "Fusionar" : "Guardar";
-    };
-    input.addEventListener("input", actualizarEtiquetaBoton);
+    btnGuardar.textContent = "Cambiar";
 
     const ejecutarRenombre = () => {
       const nuevoNombre = input.value.trim();
@@ -1287,7 +1271,7 @@ function renderizarEditorCategorias() {
         return;
       }
       if (nuevoNombre === catActual) {
-        mostrarToast("La categoría ya tiene ese nombre");
+        mostrarToast("Escribe o elige un nombre diferente");
         return;
       }
       renombrarCategoria(catActual, nuevoNombre);
@@ -1328,9 +1312,7 @@ function renombrarCategoria(catOrigen, catDestino) {
   renderizarTodo();
   renderizarEditorCategorias();
   mostrarToast(
-    `Categoría "${catOrigen}" → "${destinoLimpio}" (${actualizados} ${
-      actualizados === 1 ? "producto" : "productos"
-    })`
+    `${actualizados} ${actualizados === 1 ? "producto pasado" : "productos pasados"} a "${destinoLimpio}"`
   );
 }
 
@@ -6678,19 +6660,19 @@ function inferirCategoria(nombre) {
     return "Carnes y pollos";
   }
   if (/(jamonada|jamon|salchicha|hot dog|hotdog|chorizo|mortadela|tocino|pate|queso de chancho|salame|salami|embutido|fiambre|braedt|otto kunz|san fernando.*(?:hot|jamon|salch))/.test(n)) {
-    return "Embutidos y fiambres";
+    return "Embutidos";
   }
-  if (/(helado|copa k bana|peziduri|frio rico|buenhumor|donofrio|chupete|marciano|nugget|hamburguesa.*congel|hielo)/.test(n)) {
-    return "Helados y congelados";
+  if (/(helado|copa k bana|peziduri|frio rico|buenhumor|donofrio|chupete|marciano|nugget|hielo)/.test(n)) {
+    return "Helados";
   }
   if (/(cerveza|pilsen|cristal|cusquena|heineken|corona|budweiser|vino|pisco|ron|vodka|whisky|whiskey|chilcano|mikes|four loko|smirnoff|licor|espumante|champagne)/.test(n)) {
-    return "Licores y cervezas";
+    return "Licores";
   }
-  if (/(coca cola|inca kola|san luis|powerade|frugos|gaseosa|agua|jugo|sporade|gatorade|fanta|sprite|pepsi|7up|cifrut|pulp|red bull|volt|bebida|nectar|te helado|free tea|san mateo|cielo|loa|concordia|guarana|big cola|oro |kr |kola real|frugos|watts|gloria.*jugo)/.test(n)) {
+  if (/(coca cola|inca kola|san luis|powerade|frugos|gaseosa|agua|jugo|sporade|gatorade|fanta|sprite|pepsi|7up|cifrut|pulp|red bull|volt|bebida|nectar|te helado|free tea|san mateo|cielo|loa|concordia|guarana|big cola|oro |kr |kola real|watts|gloria.*jugo)/.test(n)) {
     return "Bebidas";
   }
   if (/(leche|yogurt|yogur|queso|mantequilla|margarina|huevo|huevos|gloria|laive|pura vida|bonle|vigor|danlac|crema de leche|leche condensada)/.test(n)) {
-    return "Lácteos y huevos";
+    return "Lácteos";
   }
   if (/(panal|panales|huggies|pampers|babysec|panito.*humedo|toallita.*humeda|formula|nan |enfagrow|colado|talco.*bebe)/.test(n)) {
     return "Bebés";
@@ -6699,7 +6681,7 @@ function inferirCategoria(nombre) {
     return "Mascotas";
   }
   if (/(detergente|ariel|ace |bolivar|opal|marsella|patito|lejia|clorox|sapolio|lavavajilla|ayudin|suavizante|downy|desinfectante|poett|pinosol|jabon.*ropa|limpia|escoba|trapeador|esponja|scotch brite|bolsa.*basura|ambientador)/.test(n)) {
-    return "Limpieza del hogar";
+    return "Limpieza";
   }
   if (/(shampoo|champu|acondicionador|pantene|head.*shoulders|h s|pasta dental|colgate|cepillo|desodorante|papel higienico|elite|suave|noble|paracas|toalla higienica|nosotras|kotex|jabon|heno de pravia|rexona|dove|sedal|prestobarba|rasuradora|crema.*cuerpo|bloqueador|talco)/.test(n)) {
     return "Aseo personal";
@@ -6708,27 +6690,18 @@ function inferirCategoria(nombre) {
     return "Snacks y golosinas";
   }
   if (/(pan |pan de molde|paneton|queque|bizcocho|tostada|bimbo|empanada|torta|alfajor|chancay|ciabatta|frances)/.test(n)) {
-    return "Panadería y pastelería";
-  }
-  if (/(avena|cereal|corn flakes|angel|granola|mermelada|miel|cocoa|milo|nesquik|cafe|nescafe|altomayo|kiruma|te |manzanilla|anis|infusion|mc colin|herbi|hornimans)/.test(n)) {
-    return "Desayuno y cereales";
+    return "Panadería";
   }
   if (/(sal |sal marina|pimienta|comino|oregano|sazonador|ajinomoto|sibarita|doña gusta|dona gusta|maggi|knorr|vinagre|sillao|salsa.*soya|mostaza|ketchup|mayonesa|alacena|huancaina|tari|uchi|aji.*molido)/.test(n)) {
-    return "Condimentos y especias";
+    return "Condimentos";
   }
   if (/(vaso.*descart|plato.*descart|cuchara.*descart|tenedor.*descart|taper|tecnopor|servilleta|papel aluminio|film|bolsa.*polietileno|sorbete|palito|descartable)/.test(n)) {
     return "Descartables";
   }
   if (/(cuaderno|lapicero|lapiz|borrador|tajador|goma|silicona|cinta|hoja.*bond|cartulina|plumon|color|regla|tijera|folder|papelote|utiles)/.test(n)) {
-    return "Librería y útiles";
+    return "Librería";
   }
-  if (/(pila|duracell|energizer|foco|bombilla|vela|fosforo|encendedor|pegamento|triz|super glue|candado|cinta aislante|alicate)/.test(n)) {
-    return "Bazar y ferretería";
-  }
-  if (/(curita|algodon|alcohol|agua oxigenada|gasa|venda|mascarilla|paracetamol|panadol|sal de andrews|bicarbonato)/.test(n)) {
-    return "Farmacia básica";
-  }
-  if (/(arroz|azucar|aceite|primor|cil|cocinero|fideo|tallarin|don vittorio|molitalia|atun|conserva|filete|menestra|lenteja|frejol|frijol|garbanzo|pallar|quinua|trigo|harina|maicena|salsa|pomarola|sopa|maruchan|ajino)/.test(n)) {
+  if (/(arroz|azucar|aceite|primor|cil|cocinero|fideo|tallarin|don vittorio|molitalia|atun|conserva|filete|menestra|lenteja|frejol|frijol|garbanzo|pallar|quinua|trigo|harina|maicena|salsa|pomarola|sopa|maruchan|ajino|avena|cereal|granola|mermelada|miel|cocoa|milo|nesquik|cafe|nescafe|altomayo|te |manzanilla|anis|infusion)/.test(n)) {
     return "Abarrotes";
   }
   return "Otros";
@@ -8418,7 +8391,7 @@ elTabBtns.forEach((btn) => {
 });
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "2.10.0";
+const APP_VERSION = "2.10.1";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");

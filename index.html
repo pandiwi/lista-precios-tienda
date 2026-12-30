@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json?v=2.10.0" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.10.0" />
-    <link rel="apple-touch-icon" href="./icon.svg?v=2.10.0" />
+    <link rel="manifest" href="./manifest.json?v=2.10.1" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.10.1" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=2.10.1" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=2.10.0" />
+    <link rel="stylesheet" href="./styles.css?v=2.10.1" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg?v=2.10.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=2.10.1" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -903,7 +903,7 @@
             <div>
               <div class="update-section-head">
                 <h3>Actualizaciones</h3>
-                <span id="ajuste-version-pill" class="badge">v2.10.0</span>
+                <span id="ajuste-version-pill" class="badge">v2.10.1</span>
               </div>
               <p class="help-text">
                 Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
@@ -1026,7 +1026,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v2.10.0 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v2.10.1 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -1828,7 +1828,7 @@
       </form>
     </dialog>
 
-    <!-- Modal Gestionar / Editar Categorías (v2.10.0) -->
+    <!-- Modal Gestionar / Editar Categorías (v2.10.1) -->
     <dialog id="modal-categorias" class="modal">
       <div class="sale-detail-body">
         <div class="modal-header" style="margin-bottom: 0;">
@@ -1836,7 +1836,7 @@
           <button type="button" id="btn-cerrar-categorias" class="btn-close" aria-label="Cerrar">&times;</button>
         </div>
         <p class="help-text">
-          Cambia el nombre de cualquier categoría para actualizar todos sus productos a la vez. Si escribes una categoría que ya existe, se fusionan automáticamente.
+          Aquí puedes corregir el nombre de cualquier categoría (por ejemplo, cambiar <strong>Frutas</strong> o <strong>Verdura</strong> a <strong>Frutas y verduras</strong>) y se actualizan todos sus productos a la vez.
         </p>
         <datalist id="datalist-categorias-base"></datalist>
         <div id="categorias-editor-lista" class="cat-editor-list"></div>
@@ -1847,6 +1847,6 @@
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script src="./app.js?v=2.10.0" defer></script>
+    <script src="./app.js?v=2.10.1" defer></script>
   </body>
 </html>
