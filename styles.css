@@ -2862,6 +2862,47 @@ select:focus {
   color: var(--accent-text);
 }
 
+/* Modal Editar Categorías (v2.10.0) */
+.cat-editor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.cat-editor-row {
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+}
+
+.cat-editor-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.cat-editor-controls {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.cat-editor-controls input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.36rem 0.55rem !important;
+  font-size: 0.85rem !important;
+}
+
 .sale-detail-actions {
   display: flex;
   flex-wrap: wrap;

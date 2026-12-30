@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json?v=2.9.3" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.9.3" />
-    <link rel="apple-touch-icon" href="./icon.svg?v=2.9.3" />
+    <link rel="manifest" href="./manifest.json?v=2.10.0" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.10.0" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=2.10.0" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=2.9.3" />
+    <link rel="stylesheet" href="./styles.css?v=2.10.0" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg?v=2.9.3" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=2.10.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -152,6 +152,16 @@
                 <option value="costo-asc">Costo ↑</option>
                 <option value="ganancia-desc">Mayor ganancia</option>
               </select>
+
+              <button
+                id="btn-gestionar-categorias"
+                type="button"
+                class="btn btn-secondary"
+                title="Renombrar o fusionar categorías"
+              >
+                <svg class="ico" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>
+                Categorías
+              </button>
 
               <button
                 id="btn-lote-precios"
@@ -800,14 +810,14 @@
 
               <div id="tab-notas" class="tab-panel hidden">
                 <div class="form-group">
-                  <label for="input-notas">Ajuste rápido de stock o filas de productos</label>
+                  <label for="input-notas">Productos rápidos (espaciados o con comas) o ajuste de stock</label>
                   <textarea
                     id="input-notas"
                     rows="6"
-                    placeholder="Ajuste rápido de stock:&#10;+29 agua loa 625&#10;-10 coca 3l&#10;=15 leche gloria&#10;&#10;O productos nuevos (Nombre, Costo, Venta):&#10;Galleta soda, 0.80, 1.20"
+                    placeholder="Productos rápidos sin comas:&#10;uva frutas venta 9 costo 5 kg&#10;pollo carnes venta 12 costo 9.5 kg&#10;arroz costeño 3.80 4.80 kg&#10;&#10;O ajuste rápido de stock:&#10;+29 agua loa 625&#10;-10 coca 3l"
                   ></textarea>
                   <small class="help-text">
-                    Para <strong>stock rápido</strong> escribe <code>+N producto</code> (sumar), <code>-N producto</code> (restar) o <code>=N producto</code> (fijar). También acepta filas de Excel/CSV (<em>Nombre, Costo, Venta</em>).
+                    Escribe <strong>sin comas</strong> (ej. <code>uva frutas venta 9 costo 5 kg</code> o <code>arroz 3.8 4.8 kg</code>), con comas (<em>Nombre, Costo, Venta</em>) o <strong>stock rápido</strong> (<code>+N</code>, <code>-N</code>, <code>=N</code>).
                   </small>
                 </div>
               </div>
@@ -893,7 +903,7 @@
             <div>
               <div class="update-section-head">
                 <h3>Actualizaciones</h3>
-                <span id="ajuste-version-pill" class="badge">v2.9.3</span>
+                <span id="ajuste-version-pill" class="badge">v2.10.0</span>
               </div>
               <p class="help-text">
                 Descarga e instala mejoras o parches sin borrar tus productos, ventas ni cuentas locales.
@@ -1016,7 +1026,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v2.9.3 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v2.10.0 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -1818,10 +1828,25 @@
       </form>
     </dialog>
 
+    <!-- Modal Gestionar / Editar Categorías (v2.10.0) -->
+    <dialog id="modal-categorias" class="modal">
+      <div class="sale-detail-body">
+        <div class="modal-header" style="margin-bottom: 0;">
+          <h2>Editar categorías</h2>
+          <button type="button" id="btn-cerrar-categorias" class="btn-close" aria-label="Cerrar">&times;</button>
+        </div>
+        <p class="help-text">
+          Cambia el nombre de cualquier categoría para actualizar todos sus productos a la vez. Si escribes una categoría que ya existe, se fusionan automáticamente.
+        </p>
+        <datalist id="datalist-categorias-base"></datalist>
+        <div id="categorias-editor-lista" class="cat-editor-list"></div>
+      </div>
+    </dialog>
+
     <!-- Toast -->
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script src="./app.js?v=2.9.3" defer></script>
+    <script src="./app.js?v=2.10.0" defer></script>
   </body>
 </html>
