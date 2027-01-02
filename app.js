@@ -44,7 +44,12 @@ import {
   construirTextoPedidoProveedor,
   construirTextoPedidoAgrupado
 } from "./js/proveedores.js";
-import { compartirODescargarTicketPNG, imprimirTicket } from "./js/ticket.js";
+import {
+  generarTicketPNGBlob,
+  compartirTicketBlob,
+  descargarTicketBlob,
+  imprimirTicket
+} from "./js/ticket.js";
 
 const STORAGE_KEY = "lista_precios_tienda_v1";
 const CUENTA_KEY = "lista_precios_cuenta_v1";
@@ -455,9 +460,16 @@ const elCuentaMixtoLabel = document.getElementById("cuenta-mixto-label");
 const elCuentaMixtoEstado = document.getElementById("cuenta-mixto-estado");
 
 const elBtnCuentaTicketPng = document.getElementById("btn-cuenta-ticket-png");
-const elBtnCuentaImprimir = document.getElementById("btn-cuenta-imprimir");
 const elBtnDetalleVentaTicket = document.getElementById("btn-detalle-venta-ticket");
-const elBtnDetalleVentaImprimir = document.getElementById("btn-detalle-venta-imprimir");
+const elModalTicket = document.getElementById("modal-ticket");
+const elTicketPreviewImg = document.getElementById("ticket-preview-img");
+const elBtnCerrarTicket = document.getElementById("btn-cerrar-ticket");
+const elBtnTicketCompartir = document.getElementById("btn-ticket-compartir");
+const elBtnTicketGuardar = document.getElementById("btn-ticket-guardar");
+const elBtnTicketImprimir = document.getElementById("btn-ticket-imprimir");
+let ticketActualDatos = null;
+let ticketActualBlob = null;
+let ticketActualUrl = "";
 
 const elCajaFechaInput = document.getElementById("caja-fecha-input");
 const elBtnCajaWhatsapp = document.getElementById("btn-caja-whatsapp");
@@ -2863,29 +2875,42 @@ function construirDatosTicketCuenta(c = cuentaActiva()) {
   };
 }
 
+function limpiarVistaPreviaTicket() {
+  if (ticketActualUrl) {
+    URL.revokeObjectURL(ticketActualUrl);
+    ticketActualUrl = "";
+  }
+  ticketActualBlob = null;
+  ticketActualDatos = null;
+}
+
+async function abrirVistaPreviaTicket(datos) {
+  try {
+    const blob = await generarTicketPNGBlob(datos);
+    limpiarVistaPreviaTicket();
+    ticketActualDatos = datos;
+    ticketActualBlob = blob;
+    ticketActualUrl = URL.createObjectURL(blob);
+    if (elTicketPreviewImg) {
+      elTicketPreviewImg.src = ticketActualUrl;
+    }
+    if (elModalTicket) {
+      elModalTicket.showModal();
+    } else {
+      await compartirTicketBlob(blob, datos);
+    }
+  } catch (err) {
+    mostrarToast("No se pudo generar el ticket");
+  }
+}
+
 async function compartirTicketCuentaPNG() {
   const c = cuentaActiva();
   if (c.items.length === 0) {
     mostrarToast("Agrega productos a la cuenta primero");
     return;
   }
-  try {
-    const res = await compartirODescargarTicketPNG(construirDatosTicketCuenta(c));
-    if (res === "downloaded") mostrarToast("Ticket PNG descargado");
-    else if (res === "shared") mostrarToast("Ticket compartido");
-  } catch (err) {
-    mostrarToast("No se pudo generar el ticket PNG");
-  }
-}
-
-function imprimirTicketCuenta() {
-  const c = cuentaActiva();
-  if (c.items.length === 0) {
-    mostrarToast("Agrega productos a la cuenta primero");
-    return;
-  }
-  const ok = imprimirTicket(construirDatosTicketCuenta(c));
-  if (!ok) mostrarToast("Activa las ventanas emergentes para imprimir");
+  await abrirVistaPreviaTicket(construirDatosTicketCuenta(c));
 }
 
 function compartirCuentaWhatsApp() {
@@ -5199,20 +5224,7 @@ function construirDatosTicketVenta(venta) {
 async function compartirTicketVentaPNG(ventaId) {
   const venta = ventas.find((v) => v.id === ventaId);
   if (!venta) return;
-  try {
-    const res = await compartirODescargarTicketPNG(construirDatosTicketVenta(venta));
-    if (res === "downloaded") mostrarToast("Ticket PNG descargado");
-    else if (res === "shared") mostrarToast("Ticket compartido");
-  } catch (err) {
-    mostrarToast("No se pudo generar el ticket PNG");
-  }
-}
-
-function imprimirTicketVenta(ventaId) {
-  const venta = ventas.find((v) => v.id === ventaId);
-  if (!venta) return;
-  const ok = imprimirTicket(construirDatosTicketVenta(venta));
-  if (!ok) mostrarToast("Activa las ventanas emergentes para imprimir");
+  await abrirVistaPreviaTicket(construirDatosTicketVenta(venta));
 }
 
 function recordarFiadoWhatsApp(venta) {
@@ -8954,17 +8966,35 @@ if (elCuentaMixtoV2) {
 if (elBtnCuentaTicketPng) {
   elBtnCuentaTicketPng.addEventListener("click", compartirTicketCuentaPNG);
 }
-if (elBtnCuentaImprimir) {
-  elBtnCuentaImprimir.addEventListener("click", imprimirTicketCuenta);
-}
 if (elBtnDetalleVentaTicket) {
   elBtnDetalleVentaTicket.addEventListener("click", () => {
     if (ventaDetalleActualId) compartirTicketVentaPNG(ventaDetalleActualId);
   });
 }
-if (elBtnDetalleVentaImprimir) {
-  elBtnDetalleVentaImprimir.addEventListener("click", () => {
-    if (ventaDetalleActualId) imprimirTicketVenta(ventaDetalleActualId);
+if (elBtnCerrarTicket && elModalTicket) {
+  elBtnCerrarTicket.addEventListener("click", () => elModalTicket.close());
+  elModalTicket.addEventListener("close", limpiarVistaPreviaTicket);
+}
+if (elBtnTicketCompartir) {
+  elBtnTicketCompartir.addEventListener("click", async () => {
+    if (!ticketActualBlob || !ticketActualDatos) return;
+    const res = await compartirTicketBlob(ticketActualBlob, ticketActualDatos);
+    if (res === "downloaded") mostrarToast("Ticket guardado en tus descargas");
+    else if (res === "shared") mostrarToast("Ticket compartido");
+  });
+}
+if (elBtnTicketGuardar) {
+  elBtnTicketGuardar.addEventListener("click", async () => {
+    if (!ticketActualBlob || !ticketActualDatos) return;
+    await descargarTicketBlob(ticketActualBlob, ticketActualDatos);
+    mostrarToast("Foto del ticket guardada");
+  });
+}
+if (elBtnTicketImprimir) {
+  elBtnTicketImprimir.addEventListener("click", () => {
+    if (!ticketActualDatos) return;
+    const ok = imprimirTicket(ticketActualDatos);
+    if (!ok) mostrarToast("Activa las ventanas emergentes para imprimir");
   });
 }
 
@@ -8990,7 +9020,7 @@ if (elBtnCajaWhatsapp) {
 }
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "3.0.0";
+const APP_VERSION = "3.0.1";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");

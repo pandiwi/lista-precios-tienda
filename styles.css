@@ -3831,3 +3831,34 @@ select:focus {
   }
 }
 
+/* Modal Vista Previa de Ticket (v3.0.1) */
+.modal-ticket {
+  max-width: 400px;
+}
+
+.ticket-preview-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.75rem;
+  max-height: 62vh;
+  overflow-y: auto;
+}
+
+.ticket-preview-img {
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  border-radius: 8px;
+  display: block;
+}
+
+.caja-arqueo-details .caja-arqueo-box {
+  border-top: none;
+  padding-top: 0.5rem;
+}
+
+
