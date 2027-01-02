@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json?v=2.10.1" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.10.1" />
-    <link rel="apple-touch-icon" href="./icon.svg?v=2.10.1" />
+    <link rel="manifest" href="./manifest.json?v=3.0.0" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=3.0.0" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=3.0.0" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=2.10.1" />
+    <link rel="stylesheet" href="./styles.css?v=3.0.0" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg?v=2.10.1" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=3.0.0" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -98,6 +98,21 @@
         <button id="btn-banner-actualizar" type="button" class="btn btn-primary btn-sm">
           Actualizar ahora
         </button>
+      </div>
+    </div>
+
+    <!-- Aviso suave de copia de seguridad -->
+    <div id="backup-reminder-banner" class="backup-banner hidden" role="status">
+      <div class="container backup-banner-inner">
+        <span id="backup-reminder-text">Hace días que no descargas un respaldo de tu tienda.</span>
+        <div class="backup-banner-actions">
+          <button id="btn-banner-respaldo" type="button" class="btn btn-primary btn-sm">
+            Descargar respaldo
+          </button>
+          <button id="btn-banner-respaldo-cerrar" type="button" class="btn btn-secondary btn-sm">
+            Luego
+          </button>
+        </div>
       </div>
     </div>
 
@@ -444,6 +459,7 @@
                   <button type="button" class="pay-chip active" data-pay="Efectivo">Efectivo</button>
                   <button type="button" class="pay-chip" data-pay="Yape">Yape</button>
                   <button type="button" class="pay-chip" data-pay="Plin">Plin</button>
+                  <button type="button" class="pay-chip" data-pay="Mixto">Mixto</button>
                   <button type="button" class="pay-chip" data-pay="Fiado">Fiado</button>
                 </div>
               </div>
@@ -460,6 +476,42 @@
                 <div class="vuelto-result">
                   <span>Vuelto:</span>
                   <strong id="cuenta-vuelto">S/ 0.00</strong>
+                </div>
+              </div>
+
+              <div id="cuenta-mixto-box" class="vuelto-box mixto-box hidden">
+                <span class="field-mini-label">Dividir pago en dos métodos</span>
+                <div class="mixto-row">
+                  <select id="cuenta-mixto-m1" aria-label="Primer método">
+                    <option value="Yape">Yape</option>
+                    <option value="Efectivo">Efectivo</option>
+                    <option value="Plin">Plin</option>
+                  </select>
+                  <input
+                    type="number"
+                    id="cuenta-mixto-v1"
+                    min="0"
+                    step="0.10"
+                    placeholder="Ej. 10.00"
+                  />
+                </div>
+                <div class="mixto-row">
+                  <select id="cuenta-mixto-m2" aria-label="Segundo método">
+                    <option value="Efectivo">Efectivo</option>
+                    <option value="Yape">Yape</option>
+                    <option value="Plin">Plin</option>
+                  </select>
+                  <input
+                    type="number"
+                    id="cuenta-mixto-v2"
+                    min="0"
+                    step="0.10"
+                    placeholder="Resto automático"
+                  />
+                </div>
+                <div class="vuelto-result">
+                  <span id="cuenta-mixto-label">Suma:</span>
+                  <strong id="cuenta-mixto-estado">S/ 0.00</strong>
                 </div>
               </div>
 
@@ -514,6 +566,16 @@
                   <svg class="ico" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
                   Enviar por WhatsApp
                 </button>
+                <div class="action-row-2">
+                  <button id="btn-cuenta-ticket-png" type="button" class="btn btn-secondary">
+                    <svg class="ico ico-sm" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                    Ticket PNG
+                  </button>
+                  <button id="btn-cuenta-imprimir" type="button" class="btn btn-secondary">
+                    <svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+                    Imprimir
+                  </button>
+                </div>
                 <button id="btn-cuenta-copiar" type="button" class="btn btn-secondary btn-block">
                   <svg class="ico" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                   Copiar cuentita
@@ -570,6 +632,80 @@
             </div>
             <div id="resumen-metodos-hoy" class="methods-strip"></div>
             <div id="resumen-ventas-lista" class="sales-list"></div>
+          </div>
+
+          <!-- Panel Caja Diaria, Gastos y Cierre (v3.0.0) -->
+          <div class="panel-card caja-panel">
+            <div class="panel-header-row">
+              <h3>Caja diaria y gastos</h3>
+              <div class="panel-header-actions">
+                <input type="date" id="caja-fecha-input" class="caja-date-input" aria-label="Fecha de caja" />
+                <button id="btn-caja-whatsapp" type="button" class="btn btn-whatsapp btn-sm" title="Compartir cierre de caja por WhatsApp">
+                  <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+                  Cierre
+                </button>
+              </div>
+            </div>
+
+            <div class="caja-apertura-row">
+              <label for="caja-monto-inicial">Sencillo inicial (<span class="currency-symbol">S/</span>)</label>
+              <div class="caja-inline-input">
+                <input type="number" id="caja-monto-inicial" min="0" step="0.10" placeholder="0.00" />
+                <button id="btn-guardar-apertura" type="button" class="btn btn-secondary btn-sm">Guardar</button>
+              </div>
+            </div>
+
+            <div class="inv-grid caja-kpis">
+              <div class="inv-stat">
+                <span class="inv-label">Efectivo esperado</span>
+                <strong id="caja-efectivo-esperado" class="accent-value">S/ 0.00</strong>
+              </div>
+              <div class="inv-stat">
+                <span class="inv-label">Gastos del día</span>
+                <strong id="caja-gastos-total" class="profit-negative">S/ 0.00</strong>
+              </div>
+              <div class="inv-stat">
+                <span class="inv-label">Ganancia neta</span>
+                <strong id="caja-ganancia-neta" class="profit-positive">S/ 0.00</strong>
+              </div>
+            </div>
+            <div id="caja-desglose-mini" class="help-text caja-desglose-mini"></div>
+
+            <form id="form-nuevo-gasto" class="caja-gasto-form">
+              <span class="field-mini-label">Registrar gasto o salida</span>
+              <div class="caja-gasto-grid">
+                <input type="text" id="gasto-concepto" placeholder="Ej. Compra de pan, hielo, luz..." required />
+                <input type="number" id="gasto-monto" min="0.01" step="0.10" placeholder="Monto" required />
+              </div>
+              <div class="caja-gasto-grid caja-gasto-grid-3">
+                <select id="gasto-categoria" aria-label="Categoría de gasto">
+                  <option value="Mercadería">Mercadería</option>
+                  <option value="Servicios">Servicios</option>
+                  <option value="Pasajes / Delivery">Pasajes / Delivery</option>
+                  <option value="Retiro de caja">Retiro de caja</option>
+                  <option value="Otros">Otros</option>
+                </select>
+                <select id="gasto-metodo" aria-label="Método del gasto">
+                  <option value="Efectivo">Efectivo</option>
+                  <option value="Yape">Yape</option>
+                  <option value="Plin">Plin</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">+ Gasto</button>
+              </div>
+            </form>
+
+            <div id="caja-gastos-lista" class="sales-list caja-gastos-lista"></div>
+
+            <div class="caja-arqueo-box">
+              <div class="caja-apertura-row" style="margin-bottom: 0.35rem;">
+                <label for="caja-monto-contado">Arqueo: efectivo contado (<span class="currency-symbol">S/</span>)</label>
+                <div class="caja-inline-input">
+                  <input type="number" id="caja-monto-contado" min="0" step="0.10" placeholder="Al cerrar" />
+                  <button id="btn-guardar-arqueo" type="button" class="btn btn-primary btn-sm">Cuadrar</button>
+                </div>
+              </div>
+              <div id="caja-arqueo-resultado" class="help-text"></div>
+            </div>
           </div>
 
           <!-- Panel Fiados Pendientes -->
@@ -997,8 +1133,9 @@
           <div class="panel-card">
             <h3>Copia de seguridad</h3>
             <p class="help-text">
-              Tus datos se guardan 100% en este dispositivo (productos, stock, ventas y ajustes). Descarga un respaldo JSON para mover todo a otro equipo.
+              Tus datos se guardan 100% en este dispositivo (productos, stock, cuentas en espera, ventas, clientes, caja y ajustes). Descarga un respaldo JSON para mover todo a otro equipo.
             </p>
+            <div id="backup-status-info" class="backup-status-pill"></div>
 
             <div class="action-stack">
               <button id="btn-exportar-json" type="button" class="btn btn-secondary btn-block">
@@ -1026,7 +1163,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v2.10.1 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v3.0.0 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -1230,9 +1367,11 @@
               <input
                 type="text"
                 id="producto-proveedor"
+                list="datalist-proveedores"
                 placeholder="Ej. Distribuidora Paci"
                 autocomplete="off"
               />
+              <datalist id="datalist-proveedores"></datalist>
             </div>
 
             <div class="form-group">
@@ -1525,6 +1664,12 @@
         <div class="sale-detail-actions">
           <button type="button" id="btn-detalle-venta-editar" class="btn btn-secondary btn-sm">
             Editar cuenta
+          </button>
+          <button type="button" id="btn-detalle-venta-ticket" class="btn btn-secondary btn-sm">
+            Ticket PNG
+          </button>
+          <button type="button" id="btn-detalle-venta-imprimir" class="btn btn-secondary btn-sm">
+            Imprimir
           </button>
           <button type="button" id="btn-detalle-venta-wa" class="btn btn-whatsapp btn-sm">
             <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
@@ -1847,6 +1992,6 @@
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script src="./app.js?v=2.10.1" defer></script>
+    <script type="module" src="./app.js?v=3.0.0"></script>
   </body>
 </html>

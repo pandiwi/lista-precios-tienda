@@ -1,3 +1,51 @@
+import {
+  generarId,
+  fechaHoyISO,
+  fechaHaceDiasISO,
+  formatearFechaCorta,
+  normalizarFechaISO,
+  formatearHora12h,
+  redondearMoneda,
+  redondearA,
+  formatearCantidad,
+  normalizarBusqueda,
+  escaparCSV,
+  descargarArchivo
+} from "./js/utils.js";
+import {
+  setQuotaErrorHandler,
+  safeSetJSON,
+  registrarRespaldoAhora,
+  obtenerInfoRespaldo,
+  posponerAvisoRespaldo,
+  debeMostrarAvisoRespaldo,
+  calcularUsoAlmacenamientoKB
+} from "./js/storage.js";
+import { crearToastController } from "./js/undo.js";
+import {
+  METODOS_BASE,
+  METODOS_TODOS,
+  normalizarPagosMixtos,
+  totalAbonadoVenta,
+  saldoPendienteVenta,
+  calcularDistribucionMetodosVenta,
+  formatearResumenPagosVenta
+} from "./js/pagos.js";
+import {
+  cargarEstadoCaja,
+  guardarEstadoCaja,
+  normalizarEstadoCaja,
+  calcularArqueoDia,
+  construirTextoCierreCaja
+} from "./js/caja.js";
+import {
+  obtenerProveedoresUnicos,
+  agruparReposicionPorProveedor,
+  construirTextoPedidoProveedor,
+  construirTextoPedidoAgrupado
+} from "./js/proveedores.js";
+import { compartirODescargarTicketPNG, imprimirTicket } from "./js/ticket.js";
+
 const STORAGE_KEY = "lista_precios_tienda_v1";
 const CUENTA_KEY = "lista_precios_cuenta_v1";
 const CUENTAS_KEY = "lista_precios_cuentas_v2";
@@ -48,6 +96,8 @@ let productos = cargarProductos();
 let estadoCuentas = cargarCuentas();
 let ventas = cargarVentas();
 let clientes = cargarClientes();
+let estadoCaja = cargarEstadoCaja();
+let fechaCajaActual = fechaHoyISO();
 let filtroActual = "todas"; // "todas" | "__favoritos__" | "__stock_bajo__" | "__por_vencer__" | nombre categoria
 let vistaActual = "catalogo";
 let periodoResumen = "hoy"; // "hoy" | "ayer" | "7dias" | "mes" | "todo"
@@ -60,7 +110,6 @@ let ajustesStockPendientes = [];
 let mostrarFavoritosLista = false;
 let modoSeleccion = false;
 let seleccionados = new Set();
-let toastTimer = null;
 
 // Escáner estado
 let scannerStream = null;
@@ -390,61 +439,56 @@ const elModalCategorias = document.getElementById("modal-categorias");
 const elCategoriasEditorLista = document.getElementById("categorias-editor-lista");
 const elDatalistCategoriasBase = document.getElementById("datalist-categorias-base");
 
-// Toast
+// Elementos v3.0.0 (Respaldo, Pago mixto, Caja diaria, Proveedores, Ticket)
+const elBackupBanner = document.getElementById("backup-reminder-banner");
+const elBackupBannerText = document.getElementById("backup-reminder-text");
+const elBtnBannerRespaldo = document.getElementById("btn-banner-respaldo");
+const elBtnBannerRespaldoCerrar = document.getElementById("btn-banner-respaldo-cerrar");
+const elBackupStatusInfo = document.getElementById("backup-status-info");
+
+const elCuentaMixtoBox = document.getElementById("cuenta-mixto-box");
+const elCuentaMixtoM1 = document.getElementById("cuenta-mixto-m1");
+const elCuentaMixtoV1 = document.getElementById("cuenta-mixto-v1");
+const elCuentaMixtoM2 = document.getElementById("cuenta-mixto-m2");
+const elCuentaMixtoV2 = document.getElementById("cuenta-mixto-v2");
+const elCuentaMixtoLabel = document.getElementById("cuenta-mixto-label");
+const elCuentaMixtoEstado = document.getElementById("cuenta-mixto-estado");
+
+const elBtnCuentaTicketPng = document.getElementById("btn-cuenta-ticket-png");
+const elBtnCuentaImprimir = document.getElementById("btn-cuenta-imprimir");
+const elBtnDetalleVentaTicket = document.getElementById("btn-detalle-venta-ticket");
+const elBtnDetalleVentaImprimir = document.getElementById("btn-detalle-venta-imprimir");
+
+const elCajaFechaInput = document.getElementById("caja-fecha-input");
+const elBtnCajaWhatsapp = document.getElementById("btn-caja-whatsapp");
+const elCajaMontoInicial = document.getElementById("caja-monto-inicial");
+const elBtnGuardarApertura = document.getElementById("btn-guardar-apertura");
+const elCajaEfectivoEsperado = document.getElementById("caja-efectivo-esperado");
+const elCajaGastosTotal = document.getElementById("caja-gastos-total");
+const elCajaGananciaNeta = document.getElementById("caja-ganancia-neta");
+const elCajaDesgloseMini = document.getElementById("caja-desglose-mini");
+const elFormNuevoGasto = document.getElementById("form-nuevo-gasto");
+const elGastoConcepto = document.getElementById("gasto-concepto");
+const elGastoMonto = document.getElementById("gasto-monto");
+const elGastoCategoria = document.getElementById("gasto-categoria");
+const elGastoMetodo = document.getElementById("gasto-metodo");
+const elCajaGastosLista = document.getElementById("caja-gastos-lista");
+const elCajaMontoContado = document.getElementById("caja-monto-contado");
+const elBtnGuardarArqueo = document.getElementById("btn-guardar-arqueo");
+const elCajaArqueoResultado = document.getElementById("caja-arqueo-resultado");
+const elDatalistProveedores = document.getElementById("datalist-proveedores");
+
+// Toast (con soporte para Deshacer)
 const elToast = document.getElementById("toast");
+const toastCtrl = crearToastController(elToast);
 
-function mostrarToast(mensaje) {
-  elToast.textContent = mensaje;
-  elToast.classList.remove("hidden");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    elToast.classList.add("hidden");
-  }, 2400);
+function mostrarToast(mensaje, opciones = null) {
+  toastCtrl.mostrar(mensaje, opciones);
 }
 
-function generarId() {
-  if (typeof crypto !== "undefined" && crypto.randomUUID) {
-    return crypto.randomUUID();
-  }
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-function fechaHoyISO() {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function fechaHaceDiasISO(dias) {
-  const d = new Date();
-  d.setDate(d.getDate() - dias);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function formatearFechaCorta(isoStr) {
-  const m = String(isoStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!m) return String(isoStr || "");
-  return `${m[3]}/${m[2]}`;
-}
-
-function normalizarFechaISO(valor) {
-  const txt = String(valor || "").trim();
-  if (!txt) return "";
-  const iso = txt.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-  if (iso) {
-    return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
-  }
-  const latam = txt.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-  if (latam) {
-    return `${latam[3]}-${latam[2].padStart(2, "0")}-${latam[1].padStart(2, "0")}`;
-  }
-  return "";
-}
+setQuotaErrorHandler((mensaje) => {
+  mostrarToast(mensaje, { duration: 6000 });
+});
 
 function estadoVencimiento(producto) {
   const fecha = normalizarFechaISO(producto && producto.fechaVencimiento);
@@ -503,9 +547,7 @@ function cargarAjustes() {
 }
 
 function guardarAjustesStorage() {
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(ajustes));
-  } catch (err) {}
+  safeSetJSON(SETTINGS_KEY, ajustes);
 }
 
 function aplicarAjustesUI() {
@@ -621,9 +663,7 @@ function cargarProductos() {
 }
 
 function guardarProductos() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(productos));
-  } catch (err) {}
+  safeSetJSON(STORAGE_KEY, productos);
 }
 
 // --- Multi-cuentas ---
@@ -637,6 +677,10 @@ function crearCuentaVacia(numero = 1) {
     descuentoValor: 0,
     metodoPago: "Efectivo",
     pagoCon: "",
+    mixtoM1: "Yape",
+    mixtoV1: "",
+    mixtoM2: "Efectivo",
+    mixtoV2: "",
     abonoInicial: "",
     abonoMetodo: "Efectivo",
     fechaCustom: "",
@@ -676,12 +720,14 @@ function normalizarCuenta(c, idx = 0) {
       : [],
     descuentoTipo: c.descuentoTipo === "pct" ? "pct" : "monto",
     descuentoValor: Number(c.descuentoValor) > 0 ? Number(c.descuentoValor) : 0,
-    metodoPago: ["Efectivo", "Yape", "Plin", "Fiado"].includes(c.metodoPago)
-      ? c.metodoPago
-      : "Efectivo",
+    metodoPago: METODOS_TODOS.includes(c.metodoPago) ? c.metodoPago : "Efectivo",
     pagoCon: c.pagoCon !== undefined && c.pagoCon !== null ? String(c.pagoCon) : "",
+    mixtoM1: METODOS_BASE.includes(c.mixtoM1) ? c.mixtoM1 : "Yape",
+    mixtoV1: c.mixtoV1 !== undefined && c.mixtoV1 !== null ? String(c.mixtoV1) : "",
+    mixtoM2: METODOS_BASE.includes(c.mixtoM2) ? c.mixtoM2 : "Efectivo",
+    mixtoV2: c.mixtoV2 !== undefined && c.mixtoV2 !== null ? String(c.mixtoV2) : "",
     abonoInicial: c.abonoInicial !== undefined && c.abonoInicial !== null ? String(c.abonoInicial) : "",
-    abonoMetodo: ["Efectivo", "Yape", "Plin"].includes(c.abonoMetodo) ? c.abonoMetodo : "Efectivo",
+    abonoMetodo: METODOS_BASE.includes(c.abonoMetodo) ? c.abonoMetodo : "Efectivo",
     fechaCustom: c.fechaCustom ? String(c.fechaCustom) : "",
     horaCustom: c.horaCustom ? String(c.horaCustom) : ""
   };
@@ -713,9 +759,7 @@ function cargarCuentas() {
 }
 
 function guardarCuentas() {
-  try {
-    localStorage.setItem(CUENTAS_KEY, JSON.stringify(estadoCuentas));
-  } catch (err) {}
+  safeSetJSON(CUENTAS_KEY, estadoCuentas);
 }
 
 function cuentaActiva() {
@@ -726,18 +770,6 @@ function cuentaActiva() {
 }
 
 // --- Ventas ---
-function formatearHora12h(horaStr) {
-  const s = String(horaStr || "").trim();
-  const m = s.match(/^(\d{1,2}):(\d{2})$/);
-  if (!m) return s;
-  const h24 = parseInt(m[1], 10);
-  const min = m[2];
-  if (Number.isNaN(h24) || h24 < 0 || h24 > 23) return s;
-  const sufijo = h24 >= 12 ? "p. m." : "a. m.";
-  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
-  return `${String(h12).padStart(2, "0")}:${min} ${sufijo}`;
-}
-
 function cargarVentas() {
   try {
     const guardado = localStorage.getItem(VENTAS_KEY);
@@ -756,9 +788,7 @@ function cargarVentas() {
 }
 
 function guardarVentas() {
-  try {
-    localStorage.setItem(VENTAS_KEY, JSON.stringify(ventas));
-  } catch (err) {}
+  safeSetJSON(VENTAS_KEY, ventas);
 }
 
 // --- Clientes registrados ---
@@ -811,9 +841,7 @@ function cargarClientes() {
 }
 
 function guardarClientes() {
-  try {
-    localStorage.setItem(CLIENTES_KEY, JSON.stringify(clientes));
-  } catch (err) {}
+  safeSetJSON(CLIENTES_KEY, clientes);
 }
 
 function buscarClientePorNombre(nombre) {
@@ -838,10 +866,6 @@ function registrarClienteSiNoExiste(nombre) {
   guardarClientes();
 }
 
-function redondearMoneda(n) {
-  return Math.round((Number(n) || 0) * 100) / 100;
-}
-
 function esUnidadGranelKg(unidad) {
   const u = normalizarBusqueda(unidad);
   return u === "kg" || u === "kilo" || u === "kilos" || u === "granel";
@@ -854,20 +878,6 @@ function formatearPesoGranel(cantidadKg) {
   if (gramos < 1000) return `${gramos} g`;
   if (gramos % 1000 === 0) return `${gramos / 1000} Kg`;
   return `${formatearCantidad(kg)} Kg (${gramos} g)`;
-}
-
-function totalAbonadoVenta(v) {
-  if (!v) return 0;
-  if (Array.isArray(v.abonos) && v.abonos.length > 0) {
-    const suma = v.abonos.reduce((acc, a) => acc + Math.max(0, Number(a.monto || 0)), 0);
-    return redondearMoneda(Math.min(Number(v.total || 0), suma));
-  }
-  return v.pagado === true ? redondearMoneda(v.total || 0) : 0;
-}
-
-function saldoPendienteVenta(v) {
-  if (!v || !esVentaFiadoPendiente(v)) return 0;
-  return Math.max(0, redondearMoneda(Number(v.total || 0) - totalAbonadoVenta(v)));
 }
 
 function deudaFiadoCliente(nombreCliente) {
@@ -960,12 +970,6 @@ function cambiarVista(nombreVista) {
 // --- Utilidades de precios y stock ---
 function formatearPrecio(valor) {
   return `${ajustes.moneda} ${Number(valor || 0).toFixed(2)}`;
-}
-
-function formatearCantidad(valor) {
-  const num = Number(valor || 0);
-  if (Number.isInteger(num)) return String(num);
-  return num.toFixed(3).replace(/\.?0+$/, "");
 }
 
 function calcularGanancia(producto) {
@@ -1389,19 +1393,6 @@ function sincronizarInputsPersonalizados() {
   const esNuevaUni = elInputUnidad.value === "__nueva__";
   elInputUnidadNueva.classList.toggle("hidden", !esNuevaUni);
   elInputUnidadNueva.required = esNuevaUni;
-}
-
-function normalizarBusqueda(texto) {
-  return String(texto || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/(\d),(\d)/g, "$1.$2")
-    .replace(/(\d+(?:\.\d+)?)\s*(litros?|lts?)\b/g, "$1l")
-    .replace(/(\d+(?:\.\d+)?)\s*(ml|g|gr|kg|l)\b/g, (_, num, u) => `${num}${u === "gr" ? "g" : u}`)
-    .replace(/[^a-z0-9.\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 function estaADistanciaUno(a, b) {
@@ -2110,27 +2101,76 @@ function actualizarCantidadItem(itemId, nuevaCantidad) {
 
 function eliminarItemDeCuenta(itemId) {
   const c = cuentaActiva();
-  c.items = c.items.filter((it) => it.id !== itemId);
+  const idx = c.items.findIndex((it) => it.id === itemId);
+  if (idx === -1) return;
+  const eliminado = structuredClone(c.items[idx]);
+  const cuentaId = c.id;
+  c.items.splice(idx, 1);
   guardarCuentas();
   renderizarListaCuenta();
   renderizarCatalogo();
+  mostrarToast(`"${eliminado.nombre}" quitado`, {
+    actionLabel: "Deshacer",
+    onAction: () => {
+      const target = estadoCuentas.lista.find((x) => x.id === cuentaId);
+      if (!target) return;
+      target.items.splice(Math.min(idx, target.items.length), 0, eliminado);
+      guardarCuentas();
+      renderizarListaCuenta();
+      renderizarCatalogo();
+    }
+  });
 }
 
 function limpiarCuentaActual() {
   const c = cuentaActiva();
   if (c.items.length === 0 && !c.cliente) return;
-  if (!confirm("¿Limpiar todos los productos de esta cuenta?")) return;
+  const backup = structuredClone(c);
+  const cuentaId = c.id;
   c.cliente = "";
   c.items = [];
   c.descuentoValor = 0;
   c.pagoCon = "";
+  c.mixtoV1 = "";
+  c.mixtoV2 = "";
   c.abonoInicial = "";
   c.fechaCustom = "";
   c.horaCustom = "";
   guardarCuentas();
   renderizarListaCuenta();
   renderizarCatalogo();
-  mostrarToast("Cuenta limpiada");
+  mostrarToast("Cuenta limpiada", {
+    actionLabel: "Deshacer",
+    onAction: () => {
+      const idx = estadoCuentas.lista.findIndex((x) => x.id === cuentaId);
+      if (idx === -1) return;
+      estadoCuentas.lista[idx] = backup;
+      guardarCuentas();
+      renderizarListaCuenta();
+      renderizarCatalogo();
+    }
+  });
+}
+
+function obtenerPagosMixtosCuenta(c, totalVenta) {
+  const m1 = METODOS_BASE.includes(c.mixtoM1) ? c.mixtoM1 : "Yape";
+  const m2 = METODOS_BASE.includes(c.mixtoM2) ? c.mixtoM2 : "Efectivo";
+  const rawV1 = String(c.mixtoV1 ?? "").trim();
+  const rawV2 = String(c.mixtoV2 ?? "").trim();
+  const v1 = rawV1 !== "" ? Math.max(0, redondearMoneda(parseFloat(rawV1) || 0)) : 0;
+  let v2 = 0;
+  if (rawV2 !== "") {
+    v2 = Math.max(0, redondearMoneda(parseFloat(rawV2) || 0));
+  } else if (v1 > 0 && totalVenta > 0) {
+    v2 = Math.max(0, redondearMoneda(totalVenta - v1));
+  }
+  const pagos = normalizarPagosMixtos([
+    { metodo: m1, monto: v1 },
+    { metodo: m2, monto: v2 }
+  ]);
+  const suma = redondearMoneda(v1 + v2);
+  const diferencia = redondearMoneda(suma - totalVenta);
+  return { m1, v1, m2, v2, pagos, suma, diferencia };
 }
 
 function cobrarYGuardarVenta() {
@@ -2141,6 +2181,33 @@ function cobrarYGuardarVenta() {
   }
 
   const totales = calcularTotalesDeCuenta(c);
+  const totalVenta = redondearMoneda(totales.totalVenta);
+  const esFiado = c.metodoPago === "Fiado";
+  const esMixto = c.metodoPago === "Mixto";
+
+  let pagosMixtos = [];
+  if (esMixto) {
+    const infoMixto = obtenerPagosMixtosCuenta(c, totalVenta);
+    if (infoMixto.pagos.length === 0 || infoMixto.suma <= 0) {
+      mostrarToast("Ingresa los montos del pago mixto");
+      if (elCuentaMixtoV1) elCuentaMixtoV1.focus();
+      return;
+    }
+    if (infoMixto.diferencia < -0.005) {
+      mostrarToast(`Falta ${formatearPrecio(Math.abs(infoMixto.diferencia))} para completar el pago mixto`);
+      if (elCuentaMixtoV2) elCuentaMixtoV2.focus();
+      return;
+    }
+    // Si pagó de más en efectivo (vuelto), ajustamos el efectivo registrado al total exacto
+    if (infoMixto.diferencia > 0.005) {
+      const idxEf = infoMixto.pagos.findIndex((p) => p.metodo === "Efectivo");
+      if (idxEf !== -1 && infoMixto.pagos[idxEf].monto > infoMixto.diferencia) {
+        infoMixto.pagos[idxEf].monto = redondearMoneda(infoMixto.pagos[idxEf].monto - infoMixto.diferencia);
+      }
+    }
+    pagosMixtos = infoMixto.pagos;
+  }
+
   const ahora = new Date();
   const hoy = fechaHoyISO();
   const fechaVenta = c.fechaCustom && /^\d{4}-\d{2}-\d{2}$/.test(c.fechaCustom) ? c.fechaCustom : hoy;
@@ -2173,17 +2240,18 @@ function cobrarYGuardarVenta() {
   });
   guardarProductos();
 
-  const totalVenta = redondearMoneda(totales.totalVenta);
-  const esFiado = c.metodoPago === "Fiado";
   const abonoInicialRaw = esFiado ? redondearMoneda(parseFloat(c.abonoInicial)) : 0;
-  const abonoMetodo = ["Efectivo", "Yape", "Plin"].includes(c.abonoMetodo)
-    ? c.abonoMetodo
-    : "Efectivo";
+  const abonoMetodo = METODOS_BASE.includes(c.abonoMetodo) ? c.abonoMetodo : "Efectivo";
 
   const abonos = [];
   let pagado = !esFiado;
   let metodoFinal = c.metodoPago;
   let fechaPago = !esFiado ? fechaVenta : "";
+
+  if (esMixto && pagosMixtos.length === 1) {
+    metodoFinal = pagosMixtos[0].metodo;
+    pagosMixtos = [];
+  }
 
   if (esFiado && abonoInicialRaw > 0) {
     const montoAplicado = redondearMoneda(Math.min(totalVenta, abonoInicialRaw));
@@ -2215,6 +2283,7 @@ function cobrarYGuardarVenta() {
     total: totalVenta,
     ganancia: totales.totalGanancia,
     items: itemsVenta,
+    ...(pagosMixtos.length > 0 ? { pagos: pagosMixtos } : {}),
     ...(abonos.length > 0 ? { abonos } : {})
   };
 
@@ -2236,6 +2305,8 @@ function cobrarYGuardarVenta() {
     c.items = [];
     c.descuentoValor = 0;
     c.pagoCon = "";
+    c.mixtoV1 = "";
+    c.mixtoV2 = "";
     c.abonoInicial = "";
     c.fechaCustom = "";
     c.horaCustom = "";
@@ -2250,7 +2321,12 @@ function cobrarYGuardarVenta() {
       )})`
     );
   } else {
-    mostrarToast(`Venta guardada (${formatearPrecio(venta.total)} · ${venta.metodoPago})`);
+    mostrarToast(
+      `Venta guardada (${formatearPrecio(venta.total)} · ${formatearResumenPagosVenta(
+        venta,
+        formatearPrecio
+      )})`
+    );
   }
 }
 
@@ -2258,9 +2334,40 @@ function actualizarVuelto() {
   const c = cuentaActiva();
   const { totalVenta } = calcularTotalesDeCuenta(c);
   const esFiado = c.metodoPago === "Fiado";
+  const esMixto = c.metodoPago === "Mixto";
 
-  if (elCuentaVueltoBox) elCuentaVueltoBox.classList.toggle("hidden", esFiado);
+  if (elCuentaVueltoBox) elCuentaVueltoBox.classList.toggle("hidden", esFiado || esMixto);
+  if (elCuentaMixtoBox) elCuentaMixtoBox.classList.toggle("hidden", !esMixto);
   if (elCuentaAbonoBox) elCuentaAbonoBox.classList.toggle("hidden", !esFiado);
+
+  if (esMixto) {
+    const info = obtenerPagosMixtosCuenta(c, totalVenta);
+    if (elCuentaMixtoV2 && String(c.mixtoV2 ?? "").trim() === "" && info.v1 > 0) {
+      elCuentaMixtoV2.placeholder = `Resto: ${info.v2.toFixed(2)}`;
+    } else if (elCuentaMixtoV2) {
+      elCuentaMixtoV2.placeholder = "Resto automático";
+    }
+    if (elCuentaMixtoLabel && elCuentaMixtoEstado) {
+      if (info.suma <= 0) {
+        elCuentaMixtoLabel.textContent = "Suma:";
+        elCuentaMixtoEstado.textContent = formatearPrecio(0);
+        elCuentaMixtoEstado.className = "";
+      } else if (Math.abs(info.diferencia) < 0.005) {
+        elCuentaMixtoLabel.textContent = "Completo:";
+        elCuentaMixtoEstado.textContent = `${info.m1} ${formatearPrecio(info.v1)} + ${info.m2} ${formatearPrecio(info.v2)}`;
+        elCuentaMixtoEstado.className = "profit-positive";
+      } else if (info.diferencia > 0) {
+        elCuentaMixtoLabel.textContent = "Vuelto:";
+        elCuentaMixtoEstado.textContent = formatearPrecio(info.diferencia);
+        elCuentaMixtoEstado.className = "profit-positive";
+      } else {
+        elCuentaMixtoLabel.textContent = "Falta:";
+        elCuentaMixtoEstado.textContent = formatearPrecio(Math.abs(info.diferencia));
+        elCuentaMixtoEstado.className = "profit-negative";
+      }
+    }
+    return;
+  }
 
   if (esFiado) {
     const abono = Math.max(0, redondearMoneda(parseFloat(elCuentaAbonoInicial ? elCuentaAbonoInicial.value : c.abonoInicial) || 0));
@@ -2422,6 +2529,10 @@ function renderizarListaCuenta() {
   elCuentaDescTipo.value = c.descuentoTipo;
   elCuentaDescValor.value = c.descuentoValor > 0 ? String(c.descuentoValor) : "";
   elCuentaPagoCon.value = c.pagoCon;
+  if (elCuentaMixtoM1) elCuentaMixtoM1.value = c.mixtoM1 || "Yape";
+  if (elCuentaMixtoV1) elCuentaMixtoV1.value = c.mixtoV1 || "";
+  if (elCuentaMixtoM2) elCuentaMixtoM2.value = c.mixtoM2 || "Efectivo";
+  if (elCuentaMixtoV2) elCuentaMixtoV2.value = c.mixtoV2 || "";
   if (elCuentaAbonoInicial) elCuentaAbonoInicial.value = c.abonoInicial || "";
   if (elCuentaAbonoMetodo) elCuentaAbonoMetodo.value = c.abonoMetodo || "Efectivo";
   if (elCuentaFechaCustom) elCuentaFechaCustom.value = c.fechaCustom || "";
@@ -2688,6 +2799,16 @@ function renderizarListaCuenta() {
   actualizarBadgesCuenta();
 }
 
+function obtenerEtiquetaMetodoCuenta(c, totalVenta) {
+  if (c.metodoPago === "Mixto") {
+    const info = obtenerPagosMixtosCuenta(c, totalVenta);
+    if (info.pagos.length > 0) {
+      return `Mixto (${info.pagos.map((p) => `${p.metodo} ${formatearPrecio(p.monto)}`).join(" + ")})`;
+    }
+  }
+  return c.metodoPago;
+}
+
 function construirTextoCuentita(c = cuentaActiva()) {
   const { subtotalBruto, descuentoMonto, totalVenta } = calcularTotalesDeCuenta(c);
   const prefijo = ajustes.nombreTienda ? `*${ajustes.nombreTienda}* — ` : "";
@@ -2707,7 +2828,64 @@ function construirTextoCuentita(c = cuentaActiva()) {
       ? `\nSubtotal: ${formatearPrecio(subtotalBruto)}\nDescuento: -${formatearPrecio(descuentoMonto)}`
       : "";
 
-  return `${encabezado}\n\n${lineas.join("\n")}${extraDesc}\n\n*Total a pagar: ${formatearPrecio(totalVenta)}* (${c.metodoPago})`;
+  const metodoTxt = obtenerEtiquetaMetodoCuenta(c, totalVenta);
+  return `${encabezado}\n\n${lineas.join("\n")}${extraDesc}\n\n*Total a pagar: ${formatearPrecio(totalVenta)}* (${metodoTxt})`;
+}
+
+function construirDatosTicketCuenta(c = cuentaActiva()) {
+  const { subtotalBruto, descuentoMonto, totalVenta } = calcularTotalesDeCuenta(c);
+  const items = c.items.map((it) => {
+    const { precio, esHelada } = precioEfectivoItem(it);
+    return {
+      nombre: esHelada ? `${it.nombre} (Helada)` : it.nombre,
+      cantidad: it.cantidad,
+      precio,
+      subtotal: precio * it.cantidad
+    };
+  });
+  const fechaStr = c.fechaCustom ? formatearFechaCorta(c.fechaCustom) : formatearFechaCorta(fechaHoyISO());
+  const horaStr = c.horaCustom
+    ? formatearHora12h(c.horaCustom)
+    : new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+
+  return {
+    nombreTienda: ajustes.nombreTienda || "PrecioTienda",
+    cliente: c.cliente.trim() || "Cliente",
+    fechaTexto: `${fechaStr} · ${horaStr}`,
+    metodoTexto: obtenerEtiquetaMetodoCuenta(c, totalVenta),
+    items,
+    subtotal: subtotalBruto,
+    descuento: descuentoMonto,
+    total: totalVenta,
+    esFiadoPendiente: c.metodoPago === "Fiado",
+    formatearPrecio,
+    formatearCantidad
+  };
+}
+
+async function compartirTicketCuentaPNG() {
+  const c = cuentaActiva();
+  if (c.items.length === 0) {
+    mostrarToast("Agrega productos a la cuenta primero");
+    return;
+  }
+  try {
+    const res = await compartirODescargarTicketPNG(construirDatosTicketCuenta(c));
+    if (res === "downloaded") mostrarToast("Ticket PNG descargado");
+    else if (res === "shared") mostrarToast("Ticket compartido");
+  } catch (err) {
+    mostrarToast("No se pudo generar el ticket PNG");
+  }
+}
+
+function imprimirTicketCuenta() {
+  const c = cuentaActiva();
+  if (c.items.length === 0) {
+    mostrarToast("Agrega productos a la cuenta primero");
+    return;
+  }
+  const ok = imprimirTicket(construirDatosTicketCuenta(c));
+  if (!ok) mostrarToast("Activa las ventanas emergentes para imprimir");
 }
 
 function compartirCuentaWhatsApp() {
@@ -4040,23 +4218,14 @@ function renderizarResumen() {
   elResStockBajo.textContent = String(paraReponer.length);
   elResStockBajo.className = paraReponer.length > 0 ? "profit-negative" : "profit-positive";
 
-  // Desglose por método de pago del período (descontando abonos parciales de fiados)
+  // Desglose por método de pago del período (incluyendo pagos mixtos y abonos de fiados)
   elResumenMetodosHoy.innerHTML = "";
   const totalesMetodo = { Efectivo: 0, Yape: 0, Plin: 0, Fiado: 0 };
   ventasPeriodo.forEach((v) => {
-    const abonos = Array.isArray(v.abonos) ? v.abonos : [];
-    if (abonos.length > 0) {
-      abonos.forEach((a) => {
-        const met = totalesMetodo[a.metodo] !== undefined ? a.metodo : "Efectivo";
-        totalesMetodo[met] = redondearMoneda(totalesMetodo[met] + Math.max(0, Number(a.monto || 0)));
-      });
-      const saldo = saldoPendienteVenta(v);
-      if (saldo > 0) {
-        totalesMetodo.Fiado = redondearMoneda(totalesMetodo.Fiado + saldo);
-      }
-    } else if (totalesMetodo[v.metodoPago] !== undefined) {
-      totalesMetodo[v.metodoPago] = redondearMoneda(totalesMetodo[v.metodoPago] + Number(v.total || 0));
-    }
+    const dist = calcularDistribucionMetodosVenta(v);
+    ["Efectivo", "Yape", "Plin", "Fiado"].forEach((m) => {
+      totalesMetodo[m] = redondearMoneda(totalesMetodo[m] + (dist[m] || 0));
+    });
   });
   ["Efectivo", "Yape", "Plin", "Fiado"].forEach((metodo) => {
     const suma = totalesMetodo[metodo] || 0;
@@ -4100,7 +4269,8 @@ function renderizarResumen() {
         const cantAbonos = Array.isArray(v.abonos) ? v.abonos.length : 0;
         notaFiado = cantAbonos > 1 ? ` (fiado pagado en ${cantAbonos} abonos)` : ` (fiado pagado)`;
       }
-      metaEl.textContent = `${fechaParte}${v.hora} · ${v.metodoPago}${notaFiado} · ${cantItems} ${
+      const metodoEtq = formatearResumenPagosVenta(v, formatearPrecio);
+      metaEl.textContent = `${fechaParte}${v.hora} · ${metodoEtq}${notaFiado} · ${cantItems} ${
         cantItems === 1 ? "item" : "items"
       }`;
       const hintEl = document.createElement("div");
@@ -4450,26 +4620,60 @@ function renderizarResumen() {
     }
   }
 
-  // Lista de reposición (stock bajo / agotado)
+  // Lista de reposición agrupada por proveedor (stock bajo / agotado)
   elResumenReposicion.innerHTML = "";
   if (paraReponer.length === 0) {
     elResumenReposicion.innerHTML =
       '<div class="import-preview">No tienes productos con stock bajo o agotado.</div>';
   } else {
-    paraReponer.forEach((p) => {
-      const div = document.createElement("div");
-      div.className = `alert-item ${p.stock <= 0 ? "is-loss" : ""}`;
-      div.style.cursor = "pointer";
-      div.title = "Toca para restockear rápido";
-      div.addEventListener("click", () => abrirModalRapido(p));
-      div.innerHTML = `
-        <div>
-          <strong>${p.nombre}</strong>
-          <div class="help-text">${p.categoria} · Mínimo: ${p.stockMinimo} ${p.unidad}</div>
-        </div>
-        ${obtenerBadgeStockHTML(p)}
-      `;
-      elResumenReposicion.appendChild(div);
+    const grupos = agruparReposicionPorProveedor(paraReponer);
+    grupos.forEach((grupo) => {
+      const box = document.createElement("div");
+      box.className = "restock-group";
+
+      const head = document.createElement("div");
+      head.className = "restock-group-head";
+
+      const titulo = document.createElement("span");
+      titulo.className = "restock-group-title";
+      titulo.textContent = `${grupo.proveedor} (${grupo.items.length})`;
+
+      const btnWa = document.createElement("button");
+      btnWa.type = "button";
+      btnWa.className = "btn btn-whatsapp btn-sm";
+      btnWa.innerHTML = `${SVG_MSG} Pedir`;
+      btnWa.title = `Enviar pedido por WhatsApp para ${grupo.proveedor}`;
+      btnWa.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const texto = construirTextoPedidoProveedor(
+          ajustes.nombreTienda,
+          grupo.proveedor,
+          grupo.items,
+          formatearCantidad
+        );
+        window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+      });
+
+      head.append(titulo, btnWa);
+      box.appendChild(head);
+
+      grupo.items.forEach((p) => {
+        const div = document.createElement("div");
+        div.className = `alert-item ${p.stock <= 0 ? "is-loss" : ""}`;
+        div.style.cursor = "pointer";
+        div.title = "Toca para restockear rápido";
+        div.addEventListener("click", () => abrirModalRapido(p));
+        div.innerHTML = `
+          <div>
+            <strong>${p.nombre}</strong>
+            <div class="help-text">${p.categoria} · Mínimo: ${p.stockMinimo} ${p.unidad}</div>
+          </div>
+          ${obtenerBadgeStockHTML(p)}
+        `;
+        box.appendChild(div);
+      });
+
+      elResumenReposicion.appendChild(box);
     });
   }
 
@@ -4529,6 +4733,191 @@ function renderizarResumen() {
       elResumenAlertas.appendChild(div);
     });
   }
+
+  renderizarCajaDiaria();
+}
+
+// --- Caja diaria, gastos y cierre (v3.0.0) ---
+function renderizarCajaDiaria() {
+  if (!elCajaEfectivoEsperado) return;
+  if (!fechaCajaActual || !/^\d{4}-\d{2}-\d{2}$/.test(fechaCajaActual)) {
+    fechaCajaActual = fechaHoyISO();
+  }
+  if (elCajaFechaInput && elCajaFechaInput.value !== fechaCajaActual) {
+    elCajaFechaInput.value = fechaCajaActual;
+  }
+
+  const arqueo = calcularArqueoDia(fechaCajaActual, ventas, estadoCaja);
+
+  if (elCajaMontoInicial) {
+    elCajaMontoInicial.value = arqueo.efectivoInicial > 0 ? String(arqueo.efectivoInicial) : "";
+  }
+  elCajaEfectivoEsperado.textContent = formatearPrecio(arqueo.efectivoEsperado);
+  if (elCajaGastosTotal) {
+    elCajaGastosTotal.textContent = formatearPrecio(arqueo.totalGastos);
+  }
+  if (elCajaGananciaNeta) {
+    elCajaGananciaNeta.textContent = formatearPrecio(arqueo.gananciaNeta);
+    elCajaGananciaNeta.className =
+      arqueo.gananciaNeta >= 0 ? "profit-positive" : "profit-negative";
+  }
+  if (elCajaDesgloseMini) {
+    const partes = [
+      `Efectivo: +${formatearPrecio(arqueo.ingresos.Efectivo)}`,
+      `Yape: +${formatearPrecio(arqueo.ingresos.Yape)}`,
+      `Plin: +${formatearPrecio(arqueo.ingresos.Plin)}`
+    ];
+    if (arqueo.gastosEfectivo > 0) {
+      partes.push(`Salidas efec.: -${formatearPrecio(arqueo.gastosEfectivo)}`);
+    }
+    elCajaDesgloseMini.textContent = partes.join(" · ");
+  }
+
+  if (elCajaGastosLista) {
+    elCajaGastosLista.innerHTML = "";
+    if (arqueo.gastosDia.length === 0) {
+      elCajaGastosLista.innerHTML =
+        '<p class="help-text">Sin gastos registrados en esta fecha.</p>';
+    } else {
+      arqueo.gastosDia.forEach((g) => {
+        const row = document.createElement("div");
+        row.className = "sale-item";
+        const left = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = g.concepto;
+        const meta = document.createElement("div");
+        meta.className = "help-text";
+        meta.textContent = `${g.hora ? `${g.hora} · ` : ""}${g.categoria} · ${g.metodo}`;
+        left.append(title, meta);
+
+        const right = document.createElement("div");
+        right.className = "sale-item-right";
+        const montoEl = document.createElement("strong");
+        montoEl.className = "profit-negative";
+        montoEl.textContent = `-${formatearPrecio(g.monto)}`;
+        const btnDel = document.createElement("button");
+        btnDel.type = "button";
+        btnDel.className = "btn-icon delete";
+        btnDel.innerHTML = SVG_TRASH;
+        btnDel.title = "Eliminar gasto";
+        btnDel.addEventListener("click", () => eliminarGastoCaja(g.id));
+        right.append(montoEl, btnDel);
+
+        row.append(left, right);
+        elCajaGastosLista.appendChild(row);
+      });
+    }
+  }
+
+  if (elCajaMontoContado) {
+    elCajaMontoContado.value =
+      arqueo.montoContado !== null && arqueo.montoContado !== undefined
+        ? String(arqueo.montoContado)
+        : "";
+  }
+  if (elCajaArqueoResultado) {
+    if (arqueo.montoContado === null || arqueo.montoContado === undefined) {
+      elCajaArqueoResultado.textContent =
+        "Al cerrar tu turno, cuenta el efectivo y presiona Cuadrar para verificar si falta o sobra.";
+      elCajaArqueoResultado.className = "help-text";
+    } else if (Math.abs(arqueo.diferencia) < 0.005) {
+      elCajaArqueoResultado.textContent = `Cuadra exacto ✅ (${formatearPrecio(arqueo.montoContado)})`;
+      elCajaArqueoResultado.className = "help-text profit-positive";
+    } else if (arqueo.diferencia > 0) {
+      elCajaArqueoResultado.textContent = `Sobrante de +${formatearPrecio(arqueo.diferencia)} (esperado ${formatearPrecio(arqueo.efectivoEsperado)})`;
+      elCajaArqueoResultado.className = "help-text profit-positive";
+    } else {
+      elCajaArqueoResultado.textContent = `Faltante de -${formatearPrecio(Math.abs(arqueo.diferencia))} (esperado ${formatearPrecio(arqueo.efectivoEsperado)})`;
+      elCajaArqueoResultado.className = "help-text profit-negative";
+    }
+  }
+}
+
+function guardarAperturaCaja() {
+  const monto = Math.max(0, redondearMoneda(parseFloat(elCajaMontoInicial ? elCajaMontoInicial.value : "") || 0));
+  const previo = estadoCaja.aperturas[fechaCajaActual] || {
+    montoInicial: 0,
+    montoContado: null,
+    nota: "",
+    hora: "",
+    cerrado: false
+  };
+  estadoCaja.aperturas[fechaCajaActual] = {
+    ...previo,
+    montoInicial: monto,
+    hora: previo.hora || new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" })
+  };
+  guardarEstadoCaja(estadoCaja);
+  renderizarCajaDiaria();
+  mostrarToast(`Sencillo inicial guardado (${formatearPrecio(monto)})`);
+}
+
+function agregarGastoCaja(event) {
+  event.preventDefault();
+  const concepto = elGastoConcepto ? elGastoConcepto.value.trim() : "";
+  const monto = redondearMoneda(parseFloat(elGastoMonto ? elGastoMonto.value : "") || 0);
+  if (!concepto || monto <= 0) {
+    mostrarToast("Ingresa concepto y monto del gasto");
+    return;
+  }
+  const gasto = {
+    id: generarId(),
+    fecha: fechaCajaActual || fechaHoyISO(),
+    hora: new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }),
+    concepto,
+    categoria: elGastoCategoria ? elGastoCategoria.value : "Otros",
+    monto,
+    metodo: elGastoMetodo ? elGastoMetodo.value : "Efectivo"
+  };
+  estadoCaja.gastos.unshift(gasto);
+  guardarEstadoCaja(estadoCaja);
+  if (elGastoConcepto) elGastoConcepto.value = "";
+  if (elGastoMonto) elGastoMonto.value = "";
+  renderizarCajaDiaria();
+  mostrarToast(`Gasto registrado (-${formatearPrecio(monto)})`);
+}
+
+function eliminarGastoCaja(gastoId) {
+  const idx = estadoCaja.gastos.findIndex((g) => g.id === gastoId);
+  if (idx === -1) return;
+  const eliminado = structuredClone(estadoCaja.gastos[idx]);
+  estadoCaja.gastos.splice(idx, 1);
+  guardarEstadoCaja(estadoCaja);
+  renderizarCajaDiaria();
+  mostrarToast(`Gasto "${eliminado.concepto}" eliminado`, {
+    actionLabel: "Deshacer",
+    onAction: () => {
+      estadoCaja.gastos.splice(Math.min(idx, estadoCaja.gastos.length), 0, eliminado);
+      guardarEstadoCaja(estadoCaja);
+      renderizarCajaDiaria();
+    }
+  });
+}
+
+function guardarArqueoCaja() {
+  const raw = elCajaMontoContado ? String(elCajaMontoContado.value).trim() : "";
+  const montoContado = raw === "" ? null : Math.max(0, redondearMoneda(parseFloat(raw) || 0));
+  const previo = estadoCaja.aperturas[fechaCajaActual] || {
+    montoInicial: 0,
+    montoContado: null,
+    nota: "",
+    hora: "",
+    cerrado: false
+  };
+  estadoCaja.aperturas[fechaCajaActual] = {
+    ...previo,
+    montoContado,
+    cerrado: montoContado !== null
+  };
+  guardarEstadoCaja(estadoCaja);
+  renderizarCajaDiaria();
+  mostrarToast(montoContado !== null ? "Arqueo de caja actualizado" : "Arqueo limpiado");
+}
+
+function compartirCierreCajaWhatsApp() {
+  const arqueo = calcularArqueoDia(fechaCajaActual, ventas, estadoCaja);
+  const texto = construirTextoCierreCaja(ajustes.nombreTienda, arqueo, formatearPrecio);
+  window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
 }
 
 function anularVenta(ventaId) {
@@ -4640,14 +5029,16 @@ function registrarAbonoFiado(ventaId, montoRaw, metodoPagoReal) {
 function eliminarAbonoFiado(ventaId, abonoId) {
   const venta = ventas.find((v) => v.id === ventaId);
   if (!venta || !Array.isArray(venta.abonos)) return;
-  const abono = venta.abonos.find((a) => a.id === abonoId);
-  if (!abono) return;
+  const idx = venta.abonos.findIndex((a) => a.id === abonoId);
+  if (idx === -1) return;
+  const abono = structuredClone(venta.abonos[idx]);
+  const estadoPrevio = {
+    pagado: venta.pagado,
+    metodoPago: venta.metodoPago,
+    fechaPago: venta.fechaPago
+  };
 
-  if (!confirm(`¿Quitar este abono de ${formatearPrecio(abono.monto)} (${abono.metodo})?`)) {
-    return;
-  }
-
-  venta.abonos = venta.abonos.filter((a) => a.id !== abonoId);
+  venta.abonos.splice(idx, 1);
   if (venta.fueFiado) {
     const abonado = totalAbonadoVenta(venta);
     if (redondearMoneda(venta.total) - abonado > 0.005) {
@@ -4666,7 +5057,27 @@ function eliminarAbonoFiado(ventaId, abonoId) {
   if (clienteDetalleActualId && elModalClientes && elModalClientes.open) {
     abrirDetalleCliente(clienteDetalleActualId);
   }
-  mostrarToast(`Abono de ${formatearPrecio(abono.monto)} eliminado`);
+  mostrarToast(`Abono de ${formatearPrecio(abono.monto)} eliminado`, {
+    actionLabel: "Deshacer",
+    onAction: () => {
+      const target = ventas.find((v) => v.id === ventaId);
+      if (!target) return;
+      if (!Array.isArray(target.abonos)) target.abonos = [];
+      target.abonos.splice(Math.min(idx, target.abonos.length), 0, abono);
+      target.pagado = estadoPrevio.pagado;
+      target.metodoPago = estadoPrevio.metodoPago;
+      target.fechaPago = estadoPrevio.fechaPago;
+      guardarVentas();
+      renderizarResumen();
+      renderizarSugerenciasClientes();
+      if (ventaDetalleActualId === ventaId && elModalDetalleVenta && elModalDetalleVenta.open) {
+        abrirModalDetalleVenta(ventaId);
+      }
+      if (clienteDetalleActualId && elModalClientes && elModalClientes.open) {
+        abrirDetalleCliente(clienteDetalleActualId);
+      }
+    }
+  });
 }
 
 function marcarFiadoPagado(ventaId, metodoPagoReal) {
@@ -4744,9 +5155,64 @@ function construirTextoDetalleVenta(venta) {
       pie = `*Total pendiente: ${formatearPrecio(venta.total)}*`;
     }
   } else {
-    pie = `*Total pagado: ${formatearPrecio(venta.total)}* (${venta.metodoPago})`;
+    pie = `*Total pagado: ${formatearPrecio(venta.total)}* (${formatearResumenPagosVenta(
+      venta,
+      formatearPrecio
+    )})`;
   }
   return `${encabezado}\n\n${detalle || "(Sin detalle de productos)"}${desc}\n\n${pie}`;
+}
+
+function construirDatosTicketVenta(venta) {
+  const items = Array.isArray(venta.items)
+    ? venta.items.map((it) => ({
+        nombre: it.nombre,
+        cantidad: it.cantidad,
+        precio: it.precio,
+        subtotal: it.subtotal ?? it.precio * it.cantidad
+      }))
+    : [];
+  const esPendiente = esVentaFiadoPendiente(venta);
+  const abonado = totalAbonadoVenta(venta);
+  const saldo = saldoPendienteVenta(venta);
+  return {
+    nombreTienda: ajustes.nombreTienda || "PrecioTienda",
+    cliente: venta.cliente || "Cliente",
+    fechaTexto: `${formatearFechaCorta(venta.fecha)}${venta.hora ? ` · ${venta.hora}` : ""}`,
+    metodoTexto: esPendiente
+      ? abonado > 0
+        ? "Fiado (abono parcial)"
+        : "Fiado pendiente"
+      : formatearResumenPagosVenta(venta, formatearPrecio),
+    items,
+    subtotal: venta.subtotal ?? venta.total,
+    descuento: Number(venta.descuento || 0),
+    total: venta.total,
+    abonado: esPendiente ? abonado : 0,
+    saldoPendiente: esPendiente ? saldo : 0,
+    esFiadoPendiente: esPendiente,
+    formatearPrecio,
+    formatearCantidad
+  };
+}
+
+async function compartirTicketVentaPNG(ventaId) {
+  const venta = ventas.find((v) => v.id === ventaId);
+  if (!venta) return;
+  try {
+    const res = await compartirODescargarTicketPNG(construirDatosTicketVenta(venta));
+    if (res === "downloaded") mostrarToast("Ticket PNG descargado");
+    else if (res === "shared") mostrarToast("Ticket compartido");
+  } catch (err) {
+    mostrarToast("No se pudo generar el ticket PNG");
+  }
+}
+
+function imprimirTicketVenta(ventaId) {
+  const venta = ventas.find((v) => v.id === ventaId);
+  if (!venta) return;
+  const ok = imprimirTicket(construirDatosTicketVenta(venta));
+  if (!ok) mostrarToast("Activa las ventanas emergentes para imprimir");
 }
 
 function recordarFiadoWhatsApp(venta) {
@@ -4782,7 +5248,7 @@ function abrirModalDetalleVenta(ventaId) {
     elDetalleVentaEstado.textContent = `Pagado (${venta.metodoPago}${fPago})`;
     elDetalleVentaEstado.className = "stock-pill stock-ok";
   } else {
-    elDetalleVentaEstado.textContent = venta.metodoPago || "Efectivo";
+    elDetalleVentaEstado.textContent = formatearResumenPagosVenta(venta, formatearPrecio);
     elDetalleVentaEstado.className = "badge";
   }
 
@@ -5421,10 +5887,8 @@ function compartirPedidoReposicion() {
     mostrarToast("No hay productos por reponer");
     return;
   }
-  const lineas = paraReponer.map(
-    (p) => `• ${p.nombre} (${p.unidad}) — Stock actual: ${formatearCantidad(p.stock)}`
-  );
-  const texto = `*${ajustes.nombreTienda} — Lista de reposición*\n\n${lineas.join("\n")}`;
+  const grupos = agruparReposicionPorProveedor(paraReponer);
+  const texto = construirTextoPedidoAgrupado(ajustes.nombreTienda, grupos, formatearCantidad);
   window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
 }
 
@@ -5981,8 +6445,21 @@ function renderizarSeccionClientes() {
   });
 }
 
+function poblarDatalistProveedores() {
+  if (!elDatalistProveedores) return;
+  const lista = obtenerProveedoresUnicos(productos);
+  elDatalistProveedores.innerHTML = "";
+  lista.forEach((prov) => {
+    const opt = document.createElement("option");
+    opt.value = prov;
+    elDatalistProveedores.appendChild(opt);
+  });
+}
+
 function renderizarTodo() {
   aplicarAjustesUI();
+  poblarDatalistProveedores();
+  actualizarEstadoRespaldoUI();
   renderizarCatalogo();
   actualizarBadgeClientes();
   if (vistaActual === "resumen") renderizarResumen();
@@ -6129,11 +6606,20 @@ function abrirModalEditar(producto) {
 }
 
 function eliminarProducto(id, nombre) {
-  if (!confirm(`¿Seguro que deseas eliminar "${nombre}"?`)) return;
-  productos = productos.filter((p) => p.id !== id);
+  const idx = productos.findIndex((p) => p.id === id);
+  if (idx === -1) return;
+  const eliminado = structuredClone(productos[idx]);
+  productos.splice(idx, 1);
   guardarProductos();
   renderizarTodo();
-  mostrarToast(`"${nombre}" eliminado`);
+  mostrarToast(`"${nombre}" eliminado`, {
+    actionLabel: "Deshacer",
+    onAction: () => {
+      productos.splice(Math.min(idx, productos.length), 0, eliminado);
+      guardarProductos();
+      renderizarTodo();
+    }
+  });
 }
 
 function guardarDesdeFormulario(event) {
@@ -6326,11 +6812,6 @@ function guardarEdicionRapida(event) {
 }
 
 // --- Modal Actualización en Lote ---
-function redondearA(valor, paso) {
-  if (valor <= 0) return 0;
-  return Math.round(valor / paso) * paso;
-}
-
 function actualizarPreviewLote() {
   const cat = elLoteCategoria.value;
   const val = parseFloat(elLoteValor.value);
@@ -7766,26 +8247,6 @@ function confirmarImportacion(event) {
 }
 
 // --- Exportar CSV / Respaldo JSON ---
-function escaparCSV(valor) {
-  const texto = String(valor ?? "");
-  if (/[",\n;]/.test(texto)) {
-    return `"${texto.replace(/"/g, '""')}"`;
-  }
-  return texto;
-}
-
-function descargarArchivo(contenido, nombreArchivo, tipoMime, conBOM = false) {
-  const blob = new Blob([conBOM ? "\uFEFF" + contenido : contenido], { type: tipoMime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = nombreArchivo;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
-
 function exportarCSV() {
   const encabezados = [
     "Fecha",
@@ -7831,22 +8292,59 @@ function descargarPlantillaCSV() {
   descargarArchivo(ejemplo, "plantilla-preciotienda.csv", "text/csv;charset=utf-8;", true);
 }
 
+function actualizarEstadoRespaldoUI() {
+  const info = obtenerInfoRespaldo();
+  const usoKB = calcularUsoAlmacenamientoKB();
+
+  if (elBackupStatusInfo) {
+    let estadoTxt = "Aún no has descargado un respaldo JSON";
+    if (info.fechaISO) {
+      const f = new Date(info.fechaISO);
+      const fechaLegible = f.toLocaleDateString("es-PE", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric"
+      });
+      estadoTxt =
+        info.dias === 0
+          ? `Último respaldo: hoy (${fechaLegible})`
+          : `Último respaldo: hace ${info.dias} día(s) (${fechaLegible})`;
+    }
+    elBackupStatusInfo.textContent = `${estadoTxt} · Espacio usado: ${usoKB} KB`;
+  }
+
+  if (elBackupBanner) {
+    const mostrar = debeMostrarAvisoRespaldo(productos.length, ventas.length);
+    elBackupBanner.classList.toggle("hidden", !mostrar);
+    if (mostrar && elBackupBannerText) {
+      elBackupBannerText.textContent =
+        info.dias === null
+          ? "Recomendación: descarga un respaldo JSON para proteger tu catálogo y ventas."
+          : `Llevas ${info.dias} días sin descargar un respaldo de tu tienda.`;
+    }
+  }
+}
+
 function exportarJSON() {
   const respaldo = {
     app: "PrecioTienda",
-    version: 4,
+    version: 5,
     fecha: new Date().toISOString(),
     ajustes,
     productos,
+    cuentas: estadoCuentas,
     ventas,
-    clientes
+    clientes,
+    caja: estadoCaja
   };
   descargarArchivo(
     JSON.stringify(respaldo, null, 2),
     `preciotienda-respaldo-${fechaHoyISO()}.json`,
     "application/json;charset=utf-8;"
   );
-  mostrarToast("Respaldo JSON descargado");
+  registrarRespaldoAhora();
+  actualizarEstadoRespaldoUI();
+  mostrarToast("Respaldo JSON completo descargado");
 }
 
 async function restaurarRespaldoJSON(event) {
@@ -7884,6 +8382,14 @@ async function restaurarRespaldoJSON(event) {
       };
       guardarAjustesStorage();
     }
+    if (data.cuentas && Array.isArray(data.cuentas.lista) && data.cuentas.lista.length > 0) {
+      const listaCuentas = data.cuentas.lista.map(normalizarCuenta);
+      const activaId = listaCuentas.some((c) => c.id === data.cuentas.activaId)
+        ? data.cuentas.activaId
+        : listaCuentas[0].id;
+      estadoCuentas = { activaId, lista: listaCuentas };
+      guardarCuentas();
+    }
     if (Array.isArray(data.ventas)) {
       ventas = data.ventas;
       guardarVentas();
@@ -7892,7 +8398,12 @@ async function restaurarRespaldoJSON(event) {
       clientes = data.clientes.map(normalizarCliente).filter((c) => c.nombre);
       guardarClientes();
     }
+    if (data.caja && typeof data.caja === "object") {
+      estadoCaja = normalizarEstadoCaja(data.caja);
+      guardarEstadoCaja(estadoCaja);
+    }
     guardarProductos();
+    registrarRespaldoAhora();
     renderizarTodo();
     cambiarVista("catalogo");
     mostrarToast(`Respaldo restaurado (${normalizados.length} productos)`);
@@ -8390,8 +8901,96 @@ elTabBtns.forEach((btn) => {
   btn.addEventListener("click", () => cambiarTabImportar(btn.dataset.tab));
 });
 
+// Eventos v3.0.0: Respaldo, Pago mixto, Caja diaria y Ticket PNG/Imprimir
+if (elBtnBannerRespaldo) {
+  elBtnBannerRespaldo.addEventListener("click", exportarJSON);
+}
+if (elBtnBannerRespaldoCerrar) {
+  elBtnBannerRespaldoCerrar.addEventListener("click", () => {
+    posponerAvisoRespaldo();
+    actualizarEstadoRespaldoUI();
+  });
+}
+
+if (elCuentaMixtoM1) {
+  elCuentaMixtoM1.addEventListener("change", () => {
+    const c = cuentaActiva();
+    c.mixtoM1 = elCuentaMixtoM1.value;
+    if (c.mixtoM1 === c.mixtoM2) {
+      c.mixtoM2 = METODOS_BASE.find((m) => m !== c.mixtoM1) || "Efectivo";
+      if (elCuentaMixtoM2) elCuentaMixtoM2.value = c.mixtoM2;
+    }
+    guardarCuentas();
+    actualizarVuelto();
+  });
+}
+if (elCuentaMixtoV1) {
+  elCuentaMixtoV1.addEventListener("input", () => {
+    cuentaActiva().mixtoV1 = elCuentaMixtoV1.value;
+    guardarCuentas();
+    actualizarVuelto();
+  });
+}
+if (elCuentaMixtoM2) {
+  elCuentaMixtoM2.addEventListener("change", () => {
+    const c = cuentaActiva();
+    c.mixtoM2 = elCuentaMixtoM2.value;
+    if (c.mixtoM2 === c.mixtoM1) {
+      c.mixtoM1 = METODOS_BASE.find((m) => m !== c.mixtoM2) || "Yape";
+      if (elCuentaMixtoM1) elCuentaMixtoM1.value = c.mixtoM1;
+    }
+    guardarCuentas();
+    actualizarVuelto();
+  });
+}
+if (elCuentaMixtoV2) {
+  elCuentaMixtoV2.addEventListener("input", () => {
+    cuentaActiva().mixtoV2 = elCuentaMixtoV2.value;
+    guardarCuentas();
+    actualizarVuelto();
+  });
+}
+
+if (elBtnCuentaTicketPng) {
+  elBtnCuentaTicketPng.addEventListener("click", compartirTicketCuentaPNG);
+}
+if (elBtnCuentaImprimir) {
+  elBtnCuentaImprimir.addEventListener("click", imprimirTicketCuenta);
+}
+if (elBtnDetalleVentaTicket) {
+  elBtnDetalleVentaTicket.addEventListener("click", () => {
+    if (ventaDetalleActualId) compartirTicketVentaPNG(ventaDetalleActualId);
+  });
+}
+if (elBtnDetalleVentaImprimir) {
+  elBtnDetalleVentaImprimir.addEventListener("click", () => {
+    if (ventaDetalleActualId) imprimirTicketVenta(ventaDetalleActualId);
+  });
+}
+
+if (elCajaFechaInput) {
+  elCajaFechaInput.addEventListener("change", () => {
+    if (elCajaFechaInput.value) {
+      fechaCajaActual = elCajaFechaInput.value;
+      renderizarCajaDiaria();
+    }
+  });
+}
+if (elBtnGuardarApertura) {
+  elBtnGuardarApertura.addEventListener("click", guardarAperturaCaja);
+}
+if (elFormNuevoGasto) {
+  elFormNuevoGasto.addEventListener("submit", agregarGastoCaja);
+}
+if (elBtnGuardarArqueo) {
+  elBtnGuardarArqueo.addEventListener("click", guardarArqueoCaja);
+}
+if (elBtnCajaWhatsapp) {
+  elBtnCajaWhatsapp.addEventListener("click", compartirCierreCajaWhatsApp);
+}
+
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "2.10.1";
+const APP_VERSION = "3.0.0";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");

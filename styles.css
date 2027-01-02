@@ -3624,3 +3624,210 @@ select:focus {
     transform: translateX(-50%);
   }
 }
+
+/* === v3.0.0: Respaldo, Deshacer, Pago mixto, Caja diaria, Proveedores y Ticket === */
+.backup-banner {
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+  padding: 0.55rem 0;
+  font-size: 0.85rem;
+}
+
+.backup-banner-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.backup-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.backup-status-pill {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.5rem 0.7rem;
+  margin-bottom: 0.75rem;
+}
+
+.toast-with-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: calc(100vw - 1.5rem);
+}
+
+.toast-action-btn {
+  background: var(--accent);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.28rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.toast-action-btn:hover {
+  filter: brightness(1.08);
+}
+
+.mixto-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.mixto-row {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.mixto-row select,
+.mixto-row input {
+  width: 100%;
+  min-width: 0;
+}
+
+.action-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+}
+
+.action-row-2 .btn {
+  justify-content: center;
+}
+
+/* Caja diaria y gastos */
+.caja-date-input {
+  width: auto;
+  max-width: 145px;
+  padding: 0.3rem 0.45rem;
+  font-size: 0.8rem;
+}
+
+.caja-apertura-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.caja-apertura-row label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.caja-inline-input {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.caja-inline-input input {
+  width: 112px;
+  padding: 0.38rem 0.5rem;
+  font-size: 0.88rem;
+}
+
+.caja-kpis {
+  margin-bottom: 0.45rem;
+}
+
+.caja-desglose-mini {
+  margin-bottom: 0.75rem;
+  line-height: 1.45;
+}
+
+.caja-gasto-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.65rem;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  margin-bottom: 0.65rem;
+}
+
+.caja-gasto-grid {
+  display: grid;
+  grid-template-columns: 1fr 100px;
+  gap: 0.4rem;
+}
+
+.caja-gasto-grid-3 {
+  grid-template-columns: 1fr 102px auto;
+}
+
+.caja-gasto-grid input,
+.caja-gasto-grid select {
+  min-width: 0;
+  padding: 0.42rem 0.5rem;
+  font-size: 0.84rem;
+}
+
+.caja-gastos-lista {
+  max-height: 210px;
+  overflow-y: auto;
+  margin-bottom: 0.65rem;
+}
+
+.caja-arqueo-box {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+}
+
+/* Reposición agrupada por proveedor */
+.restock-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.55rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.restock-group + .restock-group {
+  margin-top: 0.55rem;
+}
+
+.restock-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.restock-group-title {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+@media (max-width: 520px) {
+  .caja-gasto-grid-3 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .caja-gasto-grid-3 button {
+    grid-column: 1 / -1;
+  }
+}
+
