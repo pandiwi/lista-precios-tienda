@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PrecioTienda" />
-    <link rel="manifest" href="./manifest.json?v=3.0.1" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=3.0.1" />
-    <link rel="apple-touch-icon" href="./icon.svg?v=3.0.1" />
+    <link rel="manifest" href="./manifest.json?v=3.0.2" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg?v=3.0.2" />
+    <link rel="apple-touch-icon" href="./icon.svg?v=3.0.2" />
     <title>PrecioTienda — Lista de Precios Offline</title>
     <script>
       (function () {
@@ -25,14 +25,14 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=3.0.1" />
+    <link rel="stylesheet" href="./styles.css?v=3.0.2" />
   </head>
   <body>
     <!-- App Bar -->
     <header class="app-header">
       <div class="container header-inner">
         <div class="brand">
-          <img src="./icon.svg?v=3.0.1" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
+          <img src="./icon.svg?v=3.0.2" alt="PrecioTienda" class="brand-icon" width="38" height="38" />
           <div class="brand-text">
             <div class="brand-title-row">
               <h1 id="header-store-name">PrecioTienda</h1>
@@ -628,7 +628,7 @@
             <div id="resumen-ventas-lista" class="sales-list"></div>
           </div>
 
-          <!-- Panel Caja Diaria, Gastos y Cierre (v3.0.1) -->
+          <!-- Panel Caja Diaria, Gastos y Cierre (v3.0.2) -->
           <div class="panel-card caja-panel">
             <div class="panel-header-row">
               <h3>Caja del día y gastos</h3>
@@ -944,14 +944,14 @@
 
               <div id="tab-notas" class="tab-panel hidden">
                 <div class="form-group">
-                  <label for="input-notas">Productos rápidos (espaciados o con comas) o ajuste de stock</label>
+                  <label for="input-notas">Productos rápidos (dictados, espaciados o con comas) o ajuste de stock</label>
                   <textarea
                     id="input-notas"
                     rows="6"
-                    placeholder="Productos rápidos sin comas:&#10;uva frutas venta 9 costo 5 kg&#10;pollo carnes venta 12 costo 9.5 kg&#10;arroz costeño 3.80 4.80 kg&#10;&#10;O ajuste rápido de stock:&#10;+29 agua loa 625&#10;-10 coca 3l"
+                    placeholder="Dictado o natural:&#10;Lavavajilla Sapolio 200g está dos soles&#10;Arroz costeño a 4.80 el kilo&#10;&#10;O corto sin comas:&#10;arroz costeño 3.80 4.80 kg&#10;uva frutas venta 9 costo 5 kg&#10;&#10;O ajuste rápido de stock:&#10;+29 agua loa 625"
                   ></textarea>
                   <small class="help-text">
-                    Escribe <strong>sin comas</strong> (ej. <code>uva frutas venta 9 costo 5 kg</code> o <code>arroz 3.8 4.8 kg</code>), con comas (<em>Nombre, Costo, Venta</em>) o <strong>stock rápido</strong> (<code>+N</code>, <code>-N</code>, <code>=N</code>).
+                    Escribe <strong>como hablas</strong> (<code>Lavavajilla Sapolio 200g está dos soles</code>), <strong>corto sin comas</strong> (<code>arroz 3.8 4.8 kg</code>), con comas o <strong>stock rápido</strong> (<code>+N</code>, <code>-N</code>, <code>=N</code>). El rubro se asigna solo.
                   </small>
                 </div>
               </div>
@@ -1161,7 +1161,7 @@
             </div>
 
             <div class="app-info-box">
-              <span id="ajuste-app-info">PrecioTienda v3.0.1 · 100% Offline</span>
+              <span id="ajuste-app-info">PrecioTienda v3.0.2 · 100% Offline</span>
               <strong id="ajuste-conteo-info">0 productos</strong>
             </div>
           </div>
@@ -1983,7 +1983,7 @@
       </div>
     </dialog>
 
-    <!-- Modal Vista Previa de Ticket (v3.0.1) -->
+    <!-- Modal Vista Previa de Ticket (v3.0.2) -->
     <dialog id="modal-ticket" class="modal modal-ticket">
       <div class="sale-detail-body">
         <div class="modal-header" style="margin-bottom: 0;">
@@ -2014,6 +2014,6 @@
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    <script type="module" src="./app.js?v=3.0.1"></script>
+    <script type="module" src="./app.js?v=3.0.2"></script>
   </body>
 </html>

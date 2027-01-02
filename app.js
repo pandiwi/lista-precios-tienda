@@ -7146,55 +7146,55 @@ function textoAFilas(texto) {
 
 function inferirCategoria(nombre) {
   const n = normalizarBusqueda(nombre);
-  if (/(uva|manzana|platano|banana|papa|camote|yuca|cebolla|tomate|limon|ajo|zanahoria|palta|aguacate|naranja|mandarina|fresa|pera|durazno|mango|papaya|pina|sandia|melon|maracuya|lechuga|espinaca|apio|poro|culantro|perejil|brocoli|coliflor|pepino|zapallo|choclo|arveja|habas|vainita|pimiento|rocoto|aji amarillo|kion|jengibre|fruta|verdura)/.test(n)) {
-    return "Frutas y verduras";
-  }
-  if (/(pollo|pechuga|pierna|encuentro|alita|menudencia|molleja|higado|carne|bistec|lomo|molida|res|chancho|cerdo|chuleta|costilla|pescado|bonito|jurel|perico|trucha|pavo|gallina|cuy)/.test(n)) {
-    return "Carnes y pollos";
-  }
-  if (/(jamonada|jamon|salchicha|hot dog|hotdog|chorizo|mortadela|tocino|pate|queso de chancho|salame|salami|embutido|fiambre|braedt|otto kunz|san fernando.*(?:hot|jamon|salch))/.test(n)) {
-    return "Embutidos";
-  }
-  if (/(helado|copa k bana|peziduri|frio rico|buenhumor|donofrio|chupete|marciano|nugget|hielo)/.test(n)) {
-    return "Helados";
-  }
-  if (/(cerveza|pilsen|cristal|cusquena|heineken|corona|budweiser|vino|pisco|ron|vodka|whisky|whiskey|chilcano|mikes|four loko|smirnoff|licor|espumante|champagne)/.test(n)) {
-    return "Licores";
-  }
-  if (/(coca cola|inca kola|san luis|powerade|frugos|gaseosa|agua|jugo|sporade|gatorade|fanta|sprite|pepsi|7up|cifrut|pulp|red bull|volt|bebida|nectar|te helado|free tea|san mateo|cielo|loa|concordia|guarana|big cola|oro |kr |kola real|watts|gloria.*jugo)/.test(n)) {
-    return "Bebidas";
-  }
-  if (/(leche|yogurt|yogur|queso|mantequilla|margarina|huevo|huevos|gloria|laive|pura vida|bonle|vigor|danlac|crema de leche|leche condensada)/.test(n)) {
-    return "Lácteos";
-  }
-  if (/(panal|panales|huggies|pampers|babysec|panito.*humedo|toallita.*humeda|formula|nan |enfagrow|colado|talco.*bebe)/.test(n)) {
-    return "Bebés";
-  }
-  if (/(ricocan|ricocat|mimaskot|pedigree|whiskas|dog chow|cat chow|comida.*perro|comida.*gato|arena.*gato|mascota)/.test(n)) {
-    return "Mascotas";
-  }
-  if (/(detergente|ariel|ace |bolivar|opal|marsella|patito|lejia|clorox|sapolio|lavavajilla|ayudin|suavizante|downy|desinfectante|poett|pinosol|jabon.*ropa|limpia|escoba|trapeador|esponja|scotch brite|bolsa.*basura|ambientador)/.test(n)) {
-    return "Limpieza";
-  }
-  if (/(shampoo|champu|acondicionador|pantene|head.*shoulders|h s|pasta dental|colgate|cepillo|desodorante|papel higienico|elite|suave|noble|paracas|toalla higienica|nosotras|kotex|jabon|heno de pravia|rexona|dove|sedal|prestobarba|rasuradora|crema.*cuerpo|bloqueador|talco)/.test(n)) {
-    return "Aseo personal";
-  }
-  if (/(galleta|papa.*lays|lays|doritos|chizito|cheetos|cuates|takis|rikitok|piqueo|chifle|mani|canchita|sublime|chocolate|caramelo|chicle|bubbaloo|gomita|chupetin|snack|wafer|oreo|casino|morochas|charada|soda|chocosoda|chips ahoy|club social|ritz|kraker|vainilla field|margarita|tentacion|bon o bon|turron|doña pepa|dona pepa)/.test(n)) {
-    return "Snacks y golosinas";
-  }
-  if (/(pan |pan de molde|paneton|queque|bizcocho|tostada|bimbo|empanada|torta|alfajor|chancay|ciabatta|frances)/.test(n)) {
+  if (/(paneton|pan de molde|queque|bizcocho|tostada|bimbo|empanada|torta|alfajor|chancay|ciabatta|pan frances|\bpan\b|petipan|cachito|coliza|budin|pionono|todinno)/.test(n)) {
     return "Panadería";
   }
-  if (/(sal |sal marina|pimienta|comino|oregano|sazonador|ajinomoto|sibarita|doña gusta|dona gusta|maggi|knorr|vinagre|sillao|salsa.*soya|mostaza|ketchup|mayonesa|alacena|huancaina|tari|uchi|aji.*molido)/.test(n)) {
+  if (/(uva|manzana|platano|banana|papa|camote|yuca|cebolla|tomate|limon|ajo|zanahoria|palta|aguacate|naranja|mandarina|fresa|pera|durazno|mango|papaya|pina|sandia|melon|maracuya|chirimoya|lucuma|granadilla|tuna|arandano|kiwi|lechuga|espinaca|apio|poro|culantro|perejil|brocoli|coliflor|pepino|zapallo|choclo|arveja|habas|vainita|pimiento|rocoto|aji amarillo|kion|jengibre|beterraga|nabo|rabanito|repollo|\bcol\b|caigua|berenjena|acelga|hierba buena|huacatay|albahaca|olluco|fruta|verdura)/.test(n)) {
+    return "Frutas y verduras";
+  }
+  if (/(pollo|pechuga|pierna|encuentro|alita|menudencia|molleja|higado|sangrecita|mondongo|bofe|carne|bistec|lomo|molida|\bres\b|chancho|cerdo|chuleta|costilla|pescado|bonito|jurel|perico|trucha|caballa|tilapia|merluza|pota|camaron|langostino|pavo|gallina|cuy)/.test(n)) {
+    return "Carnes y pollos";
+  }
+  if (/(jamonada|jamon|salchicha|hot dog|hotdog|chorizo|mortadela|tocino|pate|queso de chancho|chicharron de prensa|morcilla|cabanossi|salame|salami|embutido|fiambre|braedt|otto kunz|segoviana|cerdena|san fernando.*(?:hot|jamon|salch))/.test(n)) {
+    return "Embutidos";
+  }
+  if (/(helado|copa k bana|peziduri|frio rico|buenhumor|sin parar|trika|artika|donofrio|chupete|marciano|hielo)/.test(n)) {
+    return "Helados";
+  }
+  if (/(cerveza|pilsen|cristal|cusquena|heineken|corona|budweiser|brahma|stella artois|arequipena|vino|tabernero|queirolo|intipalka|ocucaje|sangria|pisco|porton|ron|cartavio|flor de cana|vodka|absolut|russkaya|whisky|whiskey|red label|black label|old times|chilcano|mikes|four loko|smirnoff|licor|espumante|champagne)/.test(n)) {
+    return "Licores";
+  }
+  if (/(coca cola|cocacola|inca kola|inka kola|incakola|san luis|san mateo|san carlos|cielo|\bloa\b|socosani|powerade|frugos|del valle|gaseosa|agua|jugo|sporade|gatorade|fanta|sprite|pepsi|7up|cifrut|pulp|tampico|red bull|volt|monster|bebida|nectar|te helado|free tea|concordia|guarana|big cola|\boro\b|\bkr\b|kola real|watts|schweppes|canada dry|evervess|crush|maltin|chicha morada|gloria.*(?:jugo|shake))/.test(n)) {
+    return "Bebidas";
+  }
+  if (/(leche|yogurt|yogur|milkito|yoleit|battimix|queso|mozzarella|ricotta|edam|parmesano|mantequilla|margarina|sello de oro|dorina|manty|la danesa|huevo|huevos|gloria|laive|pura vida|bonle|vigor|danlac|crema de leche|leche condensada|manjar blanco|manjarblanco)/.test(n)) {
+    return "Lácteos";
+  }
+  if (/(panal|panales|huggies|pampers|babysec|panito.*humedo|toallita.*humeda|formula|\bnan\b|enfagrow|similac|pediasure|cerelac|nestum|colado|biberon|chupon|talco.*bebe)/.test(n)) {
+    return "Bebés";
+  }
+  if (/(ricocan|ricocat|mimaskot|canbo|pedigree|whiskas|friskies|dog chow|cat chow|pro plan|comida.*perro|comida.*gato|arena.*gato|croqueta|mascota)/.test(n)) {
+    return "Mascotas";
+  }
+  if (/(detergente|ariel|\bace\b|bolivar|opal|marsella|patito|magia blanca|lejia|clorox|cloro|sapolio|lavavajilla|lava\s*vajilla|\bvajilla\b|lavaplatos|ayudin|\bcif\b|suavizante|downy|suavitel|quitamanchas|vanish|desinfectante|poett|pinosol|mr musculo|harpic|pato purific|jabon.*ropa|limpia|escoba|trapeador|recogedor|balde|esponja|scotch brite|pano|bolsa.*basura|ambientador|insecticida|baygon|raid|betun|cera)/.test(n)) {
+    return "Limpieza";
+  }
+  if (/(shampoo|champu|acondicionador|pantene|head.*shoulders|\bh s\b|elvive|savital|tio nacho|konzil|garnier|pasta dental|crema dental|colgate|kolynos|dento|oral b|sensodyne|enjuague bucal|listerine|cepillo|desodorante|rexona|axe|old spice|speed stick|papel higienico|papel toalla|elite|suave|noble|paracas|scott|toalla higienica|nosotras|kotex|always|carefree|protector.*diario|jabon|protex|palmolive|camay|heno de pravia|dove|nivea|sedal|prestobarba|gillette|schick|rasuradora|crema.*cuerpo|bloqueador|talco|hisopo|cotonete|algodon|alcohol|curita|repelente|\boff\b)/.test(n)) {
+    return "Aseo personal";
+  }
+  if (/(galleta|papa.*lays|lays|pringles|doritos|chizito|cheese tris|cheetos|cuates|tortees|tor tees|takis|rikitok|piqueo|chifle|inkachips|karinto|mani|canchita|sublime|triangulo|princesa|beso de moza|canonazo|cua cua|cuacua|chocolate|caramelo|fruna|ambrosoli|halls|mentos|chicle|trident|clorets|bubbaloo|gomita|chupetin|snack|wafer|oreo|casino|morochas|charada|rellenitas|glacitas|picaras|coronita|soda|chocosoda|chips ahoy|club social|ritz|kraker|vainilla field|field|san jorge|margarita|tentacion|bon o bon|chocman|turron|dona pepa)/.test(n)) {
+    return "Snacks y golosinas";
+  }
+  if (/(\bsal\b|sal marina|sal de mesa|emsal|pimienta|comino|oregano|palillo|achiote|canela|clavo de olor|sazonador|ajinomoto|sibarita|dona gusta|maggi|knorr|cubito|vinagre|sillao|salsa.*soya|mostaza|ketchup|mayonesa|alacena|huancaina|tari|uchi|aji.*molido|aji panca|aji especial|aderezo)/.test(n)) {
     return "Condimentos";
   }
-  if (/(vaso.*descart|plato.*descart|cuchara.*descart|tenedor.*descart|taper|tecnopor|servilleta|papel aluminio|film|bolsa.*polietileno|sorbete|palito|descartable)/.test(n)) {
+  if (/(vaso.*descart|plato.*descart|cuchara.*descart|tenedor.*descart|vaso.*plastico|plato.*plastico|taper|tecnopor|servilleta|papel aluminio|papel manteca|film|bolsa.*polietileno|bolsa.*chequera|bolsa.*camiseta|sorbete|mondadiente|palito|descartable)/.test(n)) {
     return "Descartables";
   }
-  if (/(cuaderno|lapicero|lapiz|borrador|tajador|goma|silicona|cinta|hoja.*bond|cartulina|plumon|color|regla|tijera|folder|papelote|utiles)/.test(n)) {
+  if (/(cuaderno|lapicero|lapiz|borrador|tajador|goma|silicona|cinta|hoja.*bond|cartulina|plumon|color|regla|tijera|folder|papelote|corrector|resaltador|tempera|plastilina|faber castell|artesko|standford|pilot|\bbic\b|utiles)/.test(n)) {
     return "Librería";
   }
-  if (/(arroz|azucar|aceite|primor|cil|cocinero|fideo|tallarin|don vittorio|molitalia|atun|conserva|filete|menestra|lenteja|frejol|frijol|garbanzo|pallar|quinua|trigo|harina|maicena|salsa|pomarola|sopa|maruchan|ajino|avena|cereal|granola|mermelada|miel|cocoa|milo|nesquik|cafe|nescafe|altomayo|te |manzanilla|anis|infusion)/.test(n)) {
+  if (/(arroz|costeno|paisana|faraon|azucar|stevia|aceite|primor|\bcil\b|cocinero|capri|friol|sao|fideo|tallarin|spaghetti|espagueti|macarron|codito|canuto|don vittorio|molitalia|nicolini|anita|lavaggi|alianza|atun|campomar|florida|fanny|conserva|filete|grated|sardina|menestra|lenteja|frejol|frijol|garbanzo|pallar|quinua|trigo|mote|harina|blanca flor|maicena|chuno|semola|salsa|pomarola|tuco|sopa|maruchan|ajino|avena|3 ositos|tres ositos|quaker|cereal|angel|zucaritas|corn flakes|chocapic|granola|mermelada|miel|cocoa|winter|milo|nesquik|cafe|nescafe|altomayo|kirma|eccos|monaco|\bte\b|manzanilla|anis|infusion|mccolins|mc colins|hornins|herbi|gelatina|flan|mazamorra|pudin|universal|royal|negrita|levadura|polvo de hornear|aceituna|pasas|fosforo|vela|pila|duracell|energizer)/.test(n)) {
     return "Abarrotes";
   }
   return "Otros";
@@ -7785,7 +7785,7 @@ function actualizarEstadoAjustesStock(ajustesLista) {
   renderizarPreviewAjustesStock();
 }
 
-function actualizarEstadoImportacion(lista, errorTexto = "") {
+function actualizarEstadoImportacion(lista, errorTexto = "", opciones = {}) {
   productosPendientesImportar = lista;
   ajustesStockPendientes = [];
   if (elImportStockPreview) {
@@ -7854,13 +7854,21 @@ function actualizarEstadoImportacion(lista, errorTexto = "") {
 
     const ejemplos = lista
       .slice(0, 3)
-      .map(
-        (p) =>
-          `${p.nombre} (${formatearPrecio(p.precioCosto)} → ${formatearPrecio(p.precioVenta)})`
-      )
+      .map((p) => {
+        const precioTxt =
+          p.precioCosto > 0
+            ? `${formatearPrecio(p.precioCosto)} → ${formatearPrecio(p.precioVenta)}`
+            : formatearPrecio(p.precioVenta);
+        return `${p.nombre} [${p.categoria}] (${precioTxt})`;
+      })
       .join(" · ");
     const extra = lista.length > 3 ? ` y ${lista.length - 3} más` : "";
-    elImportPreview.textContent = `Archivo con ${lista.length} producto(s) — ${resumenModo}. Ej: ${ejemplos}${extra}.`;
+    const omitidas = Number(opciones.lineasOmitidas) || 0;
+    const avisoOmitidas =
+      omitidas > 0
+        ? ` ⚠ ${omitidas} línea(s) no se entendieron y se omitirán.`
+        : "";
+    elImportPreview.textContent = `${lista.length} producto(s) detectado(s) — ${resumenModo}. Ej: ${ejemplos}${extra}.${avisoOmitidas}`;
     elImportPreview.classList.remove("hidden");
     renderizarAlertasCostoImportacion(lista, modo);
     elBtnConfirmarImportar.disabled = false;
@@ -7920,11 +7928,252 @@ async function manejarArchivoImportar(event) {
   }
 }
 
+const NUMEROS_PALABRAS_ES = {
+  cero: 0,
+  un: 1,
+  uno: 1,
+  una: 1,
+  dos: 2,
+  tres: 3,
+  cuatro: 4,
+  cinco: 5,
+  seis: 6,
+  siete: 7,
+  ocho: 8,
+  nueve: 9,
+  diez: 10,
+  once: 11,
+  doce: 12,
+  trece: 13,
+  catorce: 14,
+  quince: 15,
+  dieciseis: 16,
+  diecisiete: 17,
+  dieciocho: 18,
+  diecinueve: 19,
+  veinte: 20,
+  veintiun: 21,
+  veintiuno: 21,
+  veintiuna: 21,
+  veintidos: 22,
+  veintitres: 23,
+  veinticuatro: 24,
+  veinticinco: 25,
+  veintiseis: 26,
+  veintisiete: 27,
+  veintiocho: 28,
+  veintinueve: 29,
+  treinta: 30,
+  cuarenta: 40,
+  cincuenta: 50,
+  sesenta: 60,
+  setenta: 70,
+  ochenta: 80,
+  noventa: 90,
+  cien: 100,
+  ciento: 100,
+  doscientos: 200,
+  trescientos: 300,
+  cuatrocientos: 400,
+  quinientos: 500
+};
+
+function normalizarTokenNota(token) {
+  return String(token || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/^s\/\.?/i, "")
+    .replace(/(\d),(\d)/g, "$1.$2")
+    .replace(/[.,;:!?]+$/g, "")
+    .trim();
+}
+
+function parsearEnteroHabladoEs(tokens) {
+  if (!tokens || tokens.length === 0) return null;
+  if (tokens.length === 1 && /^\d+$/.test(tokens[0])) {
+    return parseInt(tokens[0], 10);
+  }
+  let total = 0;
+  let i = 0;
+  if (tokens[i] in NUMEROS_PALABRAS_ES && NUMEROS_PALABRAS_ES[tokens[i]] >= 100) {
+    total += NUMEROS_PALABRAS_ES[tokens[i]];
+    i++;
+  }
+  if (i < tokens.length) {
+    const val = NUMEROS_PALABRAS_ES[tokens[i]];
+    if (val === undefined || val >= 100) return null;
+    if (val >= 30 && val <= 90 && val % 10 === 0) {
+      total += val;
+      i++;
+      if (i + 1 < tokens.length && tokens[i] === "y") {
+        const u = NUMEROS_PALABRAS_ES[tokens[i + 1]];
+        if (u !== undefined && u >= 1 && u <= 9) {
+          total += u;
+          i += 2;
+        }
+      }
+    } else {
+      total += val;
+      i++;
+    }
+  }
+  return i === tokens.length ? total : null;
+}
+
+function parsearPrecioHabladoTokens(rawTokens, { requiereMoneda = false } = {}) {
+  const tokens = rawTokens.filter(Boolean);
+  if (tokens.length === 0) return null;
+
+  // Caso especial: "sol y medio" / "un sol y medio"
+  if (
+    (tokens.length === 3 && tokens[0] === "sol" && tokens[1] === "y" && (tokens[2] === "medio" || tokens[2] === "media")) ||
+    (tokens.length === 4 && tokens[0] === "un" && tokens[1] === "sol" && tokens[2] === "y" && (tokens[3] === "medio" || tokens[3] === "media"))
+  ) {
+    return 1.5;
+  }
+
+  // Caso 1: solo céntimos ("cincuenta centimos", "50 centimos")
+  const ultimo = tokens[tokens.length - 1];
+  if (ultimo === "centimo" || ultimo === "centimos") {
+    const solIdx = tokens.findIndex((t) => t === "sol" || t === "soles");
+    if (solIdx === -1) {
+      const c = parsearEnteroHabladoEs(tokens.slice(0, -1));
+      if (c !== null && c > 0 && c < 100) return redondearMoneda(c / 100);
+      return null;
+    }
+  }
+
+  // Caso 2: contiene "sol" o "soles" ("dos soles", "tres soles con cincuenta", "2.50 soles", "2 soles 50")
+  const solIdx = tokens.findIndex((t) => t === "sol" || t === "soles");
+  if (solIdx !== -1) {
+    const izq = tokens.slice(0, solIdx);
+    let der = tokens.slice(solIdx + 1);
+    if (der.length > 0 && (der[der.length - 1] === "centimo" || der[der.length - 1] === "centimos")) {
+      der = der.slice(0, -1);
+    }
+    if (der.length > 0 && (der[0] === "con" || der[0] === "y")) {
+      der = der.slice(1);
+    }
+
+    let soles = null;
+    if (izq.length === 1 && /^\d+(?:\.\d+)?$/.test(izq[0])) {
+      soles = parseFloat(izq[0]);
+    } else if (izq.length > 0) {
+      soles = parsearEnteroHabladoEs(izq);
+    }
+    if (soles === null || soles < 0) return null;
+
+    if (der.length === 0) return redondearMoneda(soles);
+    if (der.length === 1 && (der[0] === "medio" || der[0] === "media")) {
+      return redondearMoneda(soles + 0.5);
+    }
+    const cents = parsearEnteroHabladoEs(der);
+    if (cents !== null && cents >= 1 && cents < 100) {
+      return redondearMoneda(soles + cents / 100);
+    }
+    return null;
+  }
+
+  // Sin palabra de moneda: solo aceptar si fue precedido por conector explícito ("está", "cuesta", "vale", "a", "venta", etc.)
+  if (requiereMoneda) return null;
+
+  if (tokens.length === 1 && /^\d+(?:\.\d+)?$/.test(tokens[0])) {
+    return redondearMoneda(parseFloat(tokens[0]));
+  }
+
+  // "<entero> y medio" (ej. "dos y medio" -> 2.50)
+  if (
+    tokens.length >= 3 &&
+    tokens[tokens.length - 2] === "y" &&
+    (tokens[tokens.length - 1] === "medio" || tokens[tokens.length - 1] === "media")
+  ) {
+    const ent = parsearEnteroHabladoEs(tokens.slice(0, -2));
+    if (ent !== null && ent >= 0) return redondearMoneda(ent + 0.5);
+  }
+
+  // "<entero> con <centimos>" (ej. "tres con cincuenta" -> 3.50)
+  const conIdx = tokens.indexOf("con");
+  if (conIdx > 0 && conIdx < tokens.length - 1) {
+    const ent = parsearEnteroHabladoEs(tokens.slice(0, conIdx));
+    const cents = parsearEnteroHabladoEs(tokens.slice(conIdx + 1));
+    if (ent !== null && cents !== null && cents >= 1 && cents < 100) {
+      return redondearMoneda(ent + cents / 100);
+    }
+  }
+
+  // Número entero hablado completo (ej. "dos", "treinta y cinco", "ciento veinte")
+  const enteroUnico = parsearEnteroHabladoEs(tokens);
+  if (enteroUnico !== null && enteroUnico > 0) {
+    return redondearMoneda(enteroUnico);
+  }
+
+  // "<entero> <centimos>" sin "con" (ej. "cuatro cincuenta" -> 4.50, "tres veinte" -> 3.20)
+  for (let cut = tokens.length - 1; cut >= 1; cut--) {
+    const ent = parsearEnteroHabladoEs(tokens.slice(0, cut));
+    const cents = parsearEnteroHabladoEs(tokens.slice(cut));
+    if (ent !== null && ent >= 0 && cents !== null && cents >= 10 && cents <= 99) {
+      return redondearMoneda(ent + cents / 100);
+    }
+  }
+
+  return null;
+}
+
+function extraerPrecioHabladoDeLinea(texto) {
+  const tokens = String(texto || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (tokens.length < 2) return null;
+
+  const normTokens = tokens.map(normalizarTokenNota);
+  const conectores = new Set(["esta", "cuesta", "vale", "sale", "a", "en"]);
+
+  for (let i = 1; i < tokens.length; i++) {
+    const tok = normTokens[i];
+    if (conectores.has(tok)) {
+      let start = i + 1;
+      if (start < tokens.length && normTokens[start] === "a" && (tok === "esta" || tok === "sale")) {
+        start++;
+      }
+      if (start < tokens.length && /^s\/\.?$/i.test(tokens[start])) {
+        start++;
+      }
+      if (start >= tokens.length) continue;
+      const valor = parsearPrecioHabladoTokens(normTokens.slice(start), { requiereMoneda: false });
+      if (valor !== null && valor > 0) {
+        return {
+          precio: valor,
+          resto: tokens.slice(0, i).join(" ").replace(/[,;:\-]+$/, "").trim()
+        };
+      }
+    } else {
+      let start = i;
+      if (/^s\/\.?$/i.test(tokens[start])) start++;
+      if (start >= tokens.length) continue;
+      const slice = normTokens.slice(start);
+      const tieneMoneda = slice.some((t) => t === "sol" || t === "soles" || t === "centimo" || t === "centimos");
+      if (!tieneMoneda) continue;
+      const valor = parsearPrecioHabladoTokens(slice, { requiereMoneda: true });
+      if (valor !== null && valor > 0) {
+        return {
+          precio: valor,
+          resto: tokens.slice(0, i).join(" ").replace(/[,;:\-]+$/, "").trim()
+        };
+      }
+    }
+  }
+  return null;
+}
+
 function parsearLineaNotaLibre(lineaRaw) {
   let limpia = String(lineaRaw || "")
     .trim()
     .replace(/^[\u2022•·\-*+✅☑✔]+\s*/, "")
-    .replace(/\s+/g, " ");
+    .replace(/[.!?]+$/, "")
+    .replace(/\s+/g, " ")
+    .trim();
   if (!limpia || limpia.length < 2) return null;
 
   let precioVenta = null;
@@ -7933,23 +8182,23 @@ function parsearLineaNotaLibre(lineaRaw) {
   let stock = null;
   let unidad = "";
 
-  // 1. Extraer palabras clave con valor: venta 9, costo 5, mayor 4.5, stock 20
+  // 1. Extraer palabras clave con valor numérico: venta 9, costo 5, mayor 4.5, stock 20 (también soporta "soles" opcional)
   limpia = limpia.replace(
-    /\b(?:venta|pvp|precio)\s*[:=]?\s*(?:s\/\.?\s*)?(\d+(?:[.,]\d+)?)\b/gi,
+    /\b(?:venta|pvp|precio)\s*[:=]?\s*(?:a\s+)?(?:s\/\.?\s*)?(\d+(?:[.,]\d+)?)(?:\s+soles?)?\b/gi,
     (_, num) => {
       precioVenta = redondearMoneda(parseFloat(num.replace(",", ".")));
       return " ";
     }
   );
   limpia = limpia.replace(
-    /\b(?:costo|compra)\s*[:=]?\s*(?:s\/\.?\s*)?(\d+(?:[.,]\d+)?)\b/gi,
+    /\b(?:costo|compra)\s*[:=]?\s*(?:a\s+)?(?:s\/\.?\s*)?(\d+(?:[.,]\d+)?)(?:\s+soles?)?\b/gi,
     (_, num) => {
       precioCosto = redondearMoneda(parseFloat(num.replace(",", ".")));
       return " ";
     }
   );
   limpia = limpia.replace(
-    /\b(?:mayor|mayorista)\s*[:=]?\s*(?:s\/\.?\s*)?(\d+(?:[.,]\d+)?)\b/gi,
+    /\b(?:mayor|mayorista)\s*[:=]?\s*(?:a\s+)?(?:s\/\.?\s*)?(\d+(?:[.,]\d+)?)(?:\s+soles?)?\b/gi,
     (_, num) => {
       precioMayor = redondearMoneda(parseFloat(num.replace(",", ".")));
       return " ";
@@ -7963,18 +8212,18 @@ function parsearLineaNotaLibre(lineaRaw) {
     }
   );
 
-  // 2. Extraer unidad si está presente (kg, kilo, botella, lata, caja, bolsa, paquete, litro, docena, sixpack, unidad)
+  // 2. Extraer unidad si está presente (incluye "el kilo", "por kilo", "la botella", etc.)
   const unidadesMap = [
-    { re: /\b(?:kg|kilos?|granel)\b/i, u: "Kg" },
-    { re: /\b(?:botellas?|bot\.?)\b/i, u: "Botella" },
-    { re: /\b(?:latas?)\b/i, u: "Lata" },
-    { re: /\b(?:cajas?)\b/i, u: "Caja" },
-    { re: /\b(?:bolsas?)\b/i, u: "Bolsa" },
-    { re: /\b(?:paquetes?|paq\.?)\b/i, u: "Paquete" },
-    { re: /\b(?:litros?|lt\.?)\b/i, u: "Litro" },
-    { re: /\b(?:sixpack|six\s*pack)\b/i, u: "Sixpack" },
-    { re: /\b(?:docenas?|doc\.?)\b/i, u: "Docena" },
-    { re: /\b(?:unidades?|unid\.?|und\.?)\b/i, u: "Unidad" }
+    { re: /(?:\b(?:el|la|por|al|x)\s+)?\b(?:kg|kilos?|granel)\b/i, u: "Kg" },
+    { re: /(?:\b(?:el|la|por|al|x)\s+)?\b(?:botellas?|bot\.?)\b/i, u: "Botella" },
+    { re: /(?:\b(?:el|la|por|al|x)\s+)?\b(?:latas?)\b/i, u: "Lata" },
+    { re: /(?:\b(?:el|la|por|al|x)\s+)?\b(?:cajas?)\b/i, u: "Caja" },
+    { re: /(?:\b(?:el|la|por|al|x)\s+)?\b(?:bolsas?)\b/i, u: "Bolsa" },
+    { re: /(?:\b(?:el|la|por|al|x)\s+)?\b(?:paquetes?|paq\.?)\b/i, u: "Paquete" },
+    { re: /(?:\b(?:el|la|por|al|x)\s+)?\b(?:litros?|lt\.?)\b/i, u: "Litro" },
+    { re: /(?:\b(?:el|la|por|al|x)\s+)?\b(?:sixpack|six\s*pack)\b/i, u: "Sixpack" },
+    { re: /(?:\b(?:el|la|por|al|x)\s+)?\b(?:docenas?|doc\.?)\b/i, u: "Docena" },
+    { re: /(?:\b(?:el|la|por|al|x)\s+)?\b(?:unidades?|unid\.?|und\.?)\b/i, u: "Unidad" }
   ];
   for (const itemU of unidadesMap) {
     if (itemU.re.test(limpia)) {
@@ -7984,8 +8233,18 @@ function parsearLineaNotaLibre(lineaRaw) {
     }
   }
 
-  // 3. Si no hubo palabras clave de venta/costo, detectar números sueltos al final (ej. "arroz costeño 3.80 4.80" o "papa 3.50")
+  // 3. Si no hubo palabras clave de venta/costo, detectar primero frases dictadas/naturales
+  //    (ej. "Lavavajilla Sapolio 200g está dos soles", "La vajilla cuesta tres cincuenta", "Huevo a 50 céntimos")
   limpia = limpia.replace(/\s+/g, " ").trim();
+  if (precioVenta === null && precioCosto === null) {
+    const hablado = extraerPrecioHabladoDeLinea(limpia);
+    if (hablado && hablado.resto) {
+      precioVenta = hablado.precio;
+      limpia = hablado.resto;
+    }
+  }
+
+  // 4. Si aún no hay precio, detectar números sueltos al final (ej. "arroz costeño 3.80 4.80" o "papa 3.50")
   if (precioVenta === null && precioCosto === null) {
     const nums = [];
     const tokens = limpia.split(" ");
@@ -8016,14 +8275,22 @@ function parsearLineaNotaLibre(lineaRaw) {
   // Necesitamos al menos un precio (venta o costo) para considerar la línea válida
   if (precioVenta === null && precioCosto === null) return null;
 
-  // 4. Detectar categoría explícita por alias en las palabras restantes (solo si queda al menos 1 palabra de nombre)
+  // 5. Limpiar conectores sueltos al final y detectar categoría explícita por alias
   let categoria = "";
   const palabras = limpia
-    .replace(/\b(?:s\/\.?|de|el|la|por)\b/gi, " ")
+    .replace(/\bs\/\.?\b/gi, " ")
     .replace(/\s+/g, " ")
     .trim()
     .split(" ")
+    .map((w) => w.replace(/[,;:]+$/, ""))
     .filter(Boolean);
+
+  while (
+    palabras.length > 1 &&
+    /^(?:de|el|la|por|a|en|esta|está|cuesta|vale|sale|s\/\.?)$/i.test(palabras[palabras.length - 1])
+  ) {
+    palabras.pop();
+  }
 
   // Probar frases de 3 palabras (ej. "frutas y verduras", "carnes y pollos") y luego palabras individuales
   if (palabras.length >= 4) {
@@ -8102,11 +8369,18 @@ function manejarNotasImportar() {
     return;
   }
 
+  const totalLineas = texto
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean).length;
+
   // Si tiene comas, punto y coma o tabuladores, intentar CSV/filas primero
   let detectados = [];
+  let esCsv = false;
   if (/[,;\t]/.test(texto)) {
     const filas = textoAFilas(texto);
     detectados = convertirFilasAProductos(filas);
+    if (detectados.length > 0) esCsv = true;
   }
 
   // Si no tenía comas (o no matcheó como CSV), usar el lector libre espaciado sin comas
@@ -8117,11 +8391,12 @@ function manejarNotasImportar() {
   if (detectados.length === 0) {
     actualizarEstadoImportacion(
       [],
-      "No se reconocieron productos ni ajustes de stock. Prueba: 'uva frutas venta 9 costo 5 kg', 'arroz 3.8 4.8 kg' o '+29 agua loa 625'."
+      "No se reconocieron productos ni ajustes de stock. Prueba: 'Lavavajilla Sapolio 200g está dos soles', 'arroz 3.8 4.8 kg' o '+29 agua loa 625'."
     );
     return;
   }
-  actualizarEstadoImportacion(detectados);
+  const lineasOmitidas = esCsv ? 0 : Math.max(0, totalLineas - detectados.length);
+  actualizarEstadoImportacion(detectados, "", { lineasOmitidas });
 }
 
 function cambiarTabImportar(tabNombre) {
@@ -9020,7 +9295,7 @@ if (elBtnCajaWhatsapp) {
 }
 
 // --- Actualizaciones PWA (igual que FinanzasBI / PrestaControl) ---
-const APP_VERSION = "3.0.1";
+const APP_VERSION = "3.0.2";
 const elUpdateBanner = document.getElementById("update-banner");
 const elHeaderUpdateDot = document.getElementById("header-update-dot");
 const elBtnBannerActualizar = document.getElementById("btn-banner-actualizar");
